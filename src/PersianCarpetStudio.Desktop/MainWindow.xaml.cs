@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private string? _currentProjectPath;
     private readonly ScaleTransform _zoomTransform = new(1, 1);
     private readonly List<CarpetRegion> _regions = new();
+    private readonly Dictionary<int, YarnMaterialProfile> _yarnProfiles = new();
 
     public MainWindow()
     {
@@ -1147,22 +1148,128 @@ public partial class MainWindow : Window
     }
 
 
+    private void ManageYarnProfiles_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null)
+        {
+            StatusText.Text = "Open a carpet map before managing yarn profiles.";
+            return;
+        }
+
+        var analysis = CarpetAnalyzer.Analyze(_currentDocument);
+        var usedColors = analysis.Colors.Where(color => color.KnotCount > 0).ToArray();
+        var dialog = new Window
+        {
+            Title = "Yarn profiles and inventory",
+            Owner = this,
+            Width = 620,
+            Height = 620,
+            MinWidth = 480,
+            MinHeight = 400,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = new SolidColorBrush(Color.FromRgb(32, 36, 44)),
+            Foreground = Brushes.White
+        };
+
+        var root = new DockPanel { Margin = new Thickness(14) };
+        var help = new TextBlock
+        {
+            Text = "For each used color, enter its material, measured grams per 1,000 knots, and available stock in grams.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 10)
+        };
+        DockPanel.SetDock(help, Dock.Top);
+        root.Children.Add(help);
+
+        var footer = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 10, 0, 0)
+        };
+        var save = new Button { Content = "Save profiles", Padding = new Thickness(14, 7, 14, 7), MinWidth = 110 };
+        var cancel = new Button { Content = "Cancel", Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(8, 0, 0, 0) };
+        footer.Children.Add(save);
+        footer.Children.Add(cancel);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        root.Children.Add(footer);
+
+        var fields = new Dictionary<int, (TextBox Material, TextBox Calibration, TextBox Stock)>();
+        var rows = new StackPanel();
+        foreach (var usage in usedColors)
+        {
+            _yarnProfiles.TryGetValue(usage.PaletteIndex, out var existing);
+            var color = usage.Color;
+            var section = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+            var title = new TextBlock
+            {
+                Text = $"Palette {usage.PaletteIndex}  #{color.Red:X2}{color.Green:X2}{color.Blue:X2}  —  {usage.KnotCount:N0} knots",
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+            section.Children.Add(title);
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var material = new TextBox { Text = existing?.MaterialName ?? "Wool", Margin = new Thickness(0, 0, 5, 0), Padding = new Thickness(5) };
+            var calibration = new TextBox { Text = existing?.GramsPerThousandKnots.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? "", ToolTip = "grams per 1,000 knots", Margin = new Thickness(0, 0, 5, 0), Padding = new Thickness(5) };
+            var stock = new TextBox { Text = (existing?.InventoryGrams ?? 0).ToString(System.Globalization.CultureInfo.CurrentCulture), ToolTip = "available stock in grams", Padding = new Thickness(5) };
+            Grid.SetColumn(material, 0);
+            Grid.SetColumn(calibration, 1);
+            Grid.SetColumn(stock, 2);
+            row.Children.Add(material);
+            row.Children.Add(calibration);
+            row.Children.Add(stock);
+            section.Children.Add(row);
+            rows.Children.Add(section);
+            fields.Add(usage.PaletteIndex, (material, calibration, stock));
+        }
+
+        root.Children.Add(new ScrollViewer
+        {
+            Content = rows,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        });
+        dialog.Content = root;
+        cancel.Click += (_, _) => dialog.DialogResult = false;
+        save.Click += (_, _) =>
+        {
+            var updated = new Dictionary<int, YarnMaterialProfile>();
+            foreach (var pair in fields)
+            {
+                var value = pair.Value;
+                if (string.IsNullOrWhiteSpace(value.Material.Text) ||
+                    !double.TryParse(value.Calibration.Text, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.CurrentCulture, out var grams) ||
+                    !double.IsFinite(grams) || grams <= 0 ||
+                    !double.TryParse(value.Stock.Text, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.CurrentCulture, out var inventory) ||
+                    !double.IsFinite(inventory) || inventory < 0)
+                {
+                    MessageBox.Show(dialog,
+                        $"Check the material, calibration, and non-negative stock for palette index {pair.Key}.",
+                        "Invalid yarn profile", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                updated[pair.Key] = new YarnMaterialProfile(value.Material.Text.Trim(), grams, inventory);
+            }
+
+            _yarnProfiles.Clear();
+            foreach (var pair in updated) _yarnProfiles.Add(pair.Key, pair.Value);
+            dialog.DialogResult = true;
+        };
+
+        if (dialog.ShowDialog() == true)
+            StatusText.Text = $"Saved yarn profiles for {_yarnProfiles.Count} used palette color(s).";
+    }
+
     private void CalculateYarn_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null)
         {
             StatusText.Text = "Open a carpet map before calculating yarn consumption.";
-            return;
-        }
-
-        if (!double.TryParse(YarnGramsPerThousandBox.Text,
-                System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.CurrentCulture, out var gramsPerThousand) ||
-            !double.IsFinite(gramsPerThousand) || gramsPerThousand <= 0)
-        {
-            MessageBox.Show(this,
-                "Enter the measured yarn weight in grams required for 1,000 knots. Without this calibration the result cannot be reliable.",
-                "Yarn calibration required", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -1178,20 +1285,42 @@ public partial class MainWindow : Window
 
         try
         {
-            var estimate = YarnConsumptionEstimator.Estimate(_currentDocument, gramsPerThousand, wastePercent);
+            YarnConsumptionEstimate estimate;
+            var hasProfiles = _yarnProfiles.Count > 0;
+            if (hasProfiles)
+            {
+                estimate = YarnConsumptionEstimator.Estimate(_currentDocument, _yarnProfiles, wastePercent);
+            }
+            else
+            {
+                if (!double.TryParse(YarnGramsPerThousandBox.Text,
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.CurrentCulture, out var gramsPerThousand) ||
+                    !double.IsFinite(gramsPerThousand) || gramsPerThousand <= 0)
+                {
+                    MessageBox.Show(this,
+                        "Enter one shared calibration, or use Manage yarn profiles and stock to set a separate value for each used color.",
+                        "Yarn calibration required", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                estimate = YarnConsumptionEstimator.Estimate(_currentDocument, gramsPerThousand, wastePercent);
+            }
+
             var colorLines = estimate.Colors
-                .Where(color => color.KnotCount > 0)
                 .OrderByDescending(color => color.Grams)
-                .Select(color => $"#{color.Color.Red:X2}{color.Color.Green:X2}{color.Color.Blue:X2}: " +
-                    $"{color.KnotCount:N0} knots — {color.Grams:N1} g");
+                .Select(color => $"#{color.Color.Red:X2}{color.Color.Green:X2}{color.Color.Blue:X2} " +
+                    $"({color.MaterialName}): {color.KnotCount:N0} knots — {color.Grams:N1} g; " +
+                    $"stock {color.InventoryGrams:N1} g; buy {color.PurchaseGrams:N1} g");
             var message = $"Total knots: {estimate.TotalKnots:N0}\n" +
                 $"Base yarn: {estimate.BaseGrams:N1} g\n" +
                 $"Waste allowance ({wastePercent:0.##}%): {estimate.WasteGrams:N1} g\n" +
-                $"Estimated total: {estimate.TotalGrams:N1} g ({estimate.TotalGrams / 1000d:N3} kg)\n\n" +
+                $"Estimated total: {estimate.TotalGrams:N1} g ({estimate.TotalGrams / 1000d:N3} kg)\n" +
+                $"Available stock: {estimate.TotalInventoryGrams:N1} g\n" +
+                $"Estimated purchase requirement: {estimate.TotalPurchaseGrams:N1} g\n\n" +
                 "Consumption by palette color:\n" + string.Join("\n", colorLines);
-            MessageBox.Show(this, message, "Yarn consumption estimate",
+            MessageBox.Show(this, message, "Yarn consumption and stock estimate",
                 MessageBoxButton.OK, MessageBoxImage.Information);
-            StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g including {wastePercent:0.##}% allowance.";
+            StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g; purchase requirement {estimate.TotalPurchaseGrams:N1} g.";
         }
         catch (ArgumentException ex)
         {

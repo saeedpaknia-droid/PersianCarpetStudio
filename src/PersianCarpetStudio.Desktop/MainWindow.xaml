@@ -136,6 +136,7 @@
                     <TextBox x:Name="YarnGramsPerThousandBox" Text="" Padding="5" Margin="0,3,0,6"/>
                     <TextBlock Text="Waste allowance (%)" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="YarnWastePercentBox" Text="0" Padding="5" Margin="0,3,0,6"/>
+                    <Button Content="Manage yarn profiles and stock" Padding="9" Margin="0,0,0,5" Click="ManageYarnProfiles_Click"/>
                     <Button Content="Calculate yarn consumption" Padding="9" Click="CalculateYarn_Click"/>
                     <TextBlock Text="Enter a measured yarn calibration for a realistic estimate." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,5,0,0"/>
                     <TextBlock Text="Density (knots / 7 cm)" Foreground="#FFB8BEC8" Margin="0,14,0,3"/>
