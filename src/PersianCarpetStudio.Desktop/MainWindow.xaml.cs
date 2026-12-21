@@ -740,6 +740,39 @@ public partial class MainWindow : Window
         StatusText.Text = $"Centered region '{region.Name}' at ({centeredX}, {centeredY}). Save project to keep the change.";
     }
 
+    private void FlipRegionHorizontal_Click(object sender, RoutedEventArgs e)
+    {
+        TransformSelectedRegion(horizontal: true);
+    }
+
+    private void FlipRegionVertical_Click(object sender, RoutedEventArgs e)
+    {
+        TransformSelectedRegion(horizontal: false);
+    }
+
+    private void TransformSelectedRegion(bool horizontal)
+    {
+        if (_currentDocument is null || RegionListBox.SelectedIndex < 0)
+        {
+            StatusText.Text = "Select a region before mirroring it.";
+            return;
+        }
+
+        var index = RegionListBox.SelectedIndex;
+        var region = _regions[index];
+        var grid = _currentDocument.Grid;
+        var x = horizontal ? grid.Width - region.X - region.Width : region.X;
+        var y = horizontal ? region.Y : grid.Height - region.Y - region.Height;
+
+        _regions[index] = new CarpetRegion(region.Name, region.Kind, x, y,
+            region.Width, region.Height, region.ResizePolicy);
+        RenderRegions();
+        RegionListBox.SelectedIndex = index;
+        RefreshProperties();
+        var direction = horizontal ? "horizontally" : "vertically";
+        StatusText.Text = $"Mirrored region '{region.Name}' {direction}. Save project to keep the change.";
+    }
+
     private void RemoveRegion_Click(object sender, RoutedEventArgs e)
     {
         if (_regions.Count == 0) return;
