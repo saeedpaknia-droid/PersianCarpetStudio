@@ -252,6 +252,60 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ExportAllRegions_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || _regions.Count == 0)
+        {
+            StatusText.Text = "Create at least one carpet region before exporting regions.";
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "Choose the destination folder and export name",
+            Filter = "PNG image (*.png)|*.png",
+            DefaultExt = ".png",
+            FileName = "carpet_regions_export.png"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var directory = Path.GetDirectoryName(dialog.FileName);
+            if (string.IsNullOrWhiteSpace(directory))
+                throw new IOException("The destination folder could not be determined.");
+
+            Directory.CreateDirectory(directory);
+            for (var i = 0; i < _regions.Count; i++)
+            {
+                var region = _regions[i];
+                var regionGrid = new KnotGrid(region.Width, region.Height);
+                for (var y = 0; y < region.Height; y++)
+                for (var x = 0; x < region.Width; x++)
+                    regionGrid.SetColorIndex(x, y,
+                        _currentDocument.Grid.GetColorIndex(region.X + x, region.Y + y));
+
+                var regionDocument = new CarpetDocument(
+                    region.Name, regionGrid, _currentDocument.Palette, _currentDocument.Density);
+                var safeName = string.Concat(region.Name.Select(ch =>
+                    Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch)).Trim();
+                if (string.IsNullOrWhiteSpace(safeName)) safeName = "region";
+
+                var outputPath = Path.Combine(directory, $"{i + 1:00}_{safeName}.png");
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(CarpetRenderer.Render(regionDocument)));
+                using var stream = File.Create(outputPath);
+                encoder.Save(stream);
+            }
+
+            StatusText.Text = $"Exported {_regions.Count} region image(s) to: {directory}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            ShowError("Region batch export failed", ex);
+        }
+    }
+
     private void Print_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;
