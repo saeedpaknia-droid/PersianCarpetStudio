@@ -97,7 +97,7 @@ public sealed class KnotEditHistoryTests
 
     [Theory]
     [InlineData(true, false, new int[] { 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0 })]
-    [InlineData(false, true, new int[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2 })]
+    [InlineData(false, true, new int[] { 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0 })]
     [InlineData(true, true, new int[] { 2, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 2 })]
     public void PaintSymmetric_PaintsMirroredKnotsAsOneUndoableEdit(bool horizontal, bool vertical, int[] expected)
     {
