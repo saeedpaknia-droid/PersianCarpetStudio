@@ -2,7 +2,7 @@
 
 A Windows-first workspace for designing, inspecting, editing, resizing, and exporting pixel-accurate Persian handwoven carpet maps.
 
-> Status: project foundation. The first release is focused on a reliable desktop editor and deterministic carpet-grid operations. AI-assisted reconstruction will be added behind explicit, testable interfaces after the core editing model is stable.
+> Status: active development. BMP/PNG import, palette-based knot editing, undo/redo, nearest-neighbor resizing, project save/load, analysis, image export, print/PDF workflow, and zoom are implemented. Region-aware resizing and a trained AI model remain under development.
 
 ## Goals
 
@@ -48,7 +48,7 @@ dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.
 dotnet run --project src/PersianCarpetStudio.Desktop
 ```
 
-## Roadmap
+## Implemented desktop capabilities\n\n- Open BMP and PNG images and convert decoded RGBA pixels into a stable indexed knot grid.\n- Select palette colors and paint individual knots or drag across the map.\n- Undo and redo knot edits.\n- Zoom with the mouse wheel and scroll large maps.\n- Resize the knot grid using nearest-neighbor sampling without color blending.\n- Save and reopen versioned .pcstudio project files.\n- Export PNG/BMP and print through a selected Windows printer (including Microsoft Print to PDF).\n- Analyze knot totals, palette usage, and approximate physical dimensions.\n\nSee [implementation status](docs/roadmap/implementation-status.md) for what is and is not complete.\n\n## Roadmap
 
 1. **0.1 — Foundation:** solution structure, domain model, validation, CI.
 2. **0.2 — Grid and palette:** knot grid, palette management, import inspection.
