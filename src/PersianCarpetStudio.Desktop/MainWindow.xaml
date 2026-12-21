@@ -37,6 +37,9 @@
                     <Button Content="Rectangle select" Padding="9" Margin="0,3" Click="Selection_Click"/>
                     <Button Content="Clear selection" Padding="9" Margin="0,3" Click="ClearSelection_Click"/>
                     <Button Content="Fill selection" Padding="9" Margin="0,3" Click="FillSelection_Click"/>
+                    <Button Content="Copy selection" Padding="9" Margin="0,3" Click="CopySelection_Click"/>
+                    <Button Content="Cut selection" Padding="9" Margin="0,3" Click="CutSelection_Click"/>
+                    <Button Content="Paste selection" Padding="9" Margin="0,3" Click="PasteSelection_Click"/>
                     <Button Content="Reset zoom (100%)" Padding="9" Margin="0,3" Click="ResetZoom_Click"/>
                     <Button Content="Undo" Padding="9" Margin="0,3" Click="Undo_Click"/>
                     <Button Content="Redo" Padding="9" Margin="0,3" Click="Redo_Click"/>

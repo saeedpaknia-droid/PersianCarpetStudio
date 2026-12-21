@@ -6,14 +6,14 @@
 - BMP/PNG import, palette selection and knot painting.
 - Undo/redo, bounded four-connected flood fill, and nearest-neighbor resize.
 - Desktop rectangular drag selection with a visible overlay and atomic fill-selection operation.
-- Core selection copy, cut and paste with exact palette indices and atomic undo/redo.
+- Core and desktop selection copy/cut/paste with exact palette indices and atomic undo/redo.
 - Versioned project save/load.
 - PNG/BMP export and color-usage analysis.
 - Scrollable map view with mouse-wheel zoom.
 - Windows print workflow, including Microsoft Print to PDF.
 
 ## Remaining before 1.0
-- Desktop clipboard controls for selection copy/cut/paste and selection-aware move.
+- Selection-aware move operation and keyboard shortcuts.
 - Region-aware resize for medallion, corners, borders and motifs.
 - Proportion-preserving and hybrid resize modes.
 - Shape tools, palette editing and optimized large-map rendering.
@@ -21,4 +21,4 @@
 - Dedicated PDF page layout, installer and end-to-end UI tests.
 
 ## Limitations
-Nearest-neighbor resize is deterministic and color-exact, but it is not AI and does not understand carpet motifs. Core selection copy/cut/paste is implemented; desktop clipboard controls and move interaction remain pending. IMapReconstructionEngine is an extension contract only; no trained model is included.
+Nearest-neighbor resize is deterministic and color-exact, but it is not AI and does not understand carpet motifs. Selection copy/cut/paste is available in the desktop editor using an in-app clipboard; the copied selection is cleared when another project is opened. IMapReconstructionEngine is an extension contract only; no trained model is included.

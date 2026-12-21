@@ -2,7 +2,7 @@
 
 A Windows-first workspace for designing, inspecting, editing, resizing, and exporting pixel-accurate Persian handwoven carpet maps.
 
-> Status: active development. BMP/PNG import, palette-based knot editing, undo/redo, nearest-neighbor resizing, project save/load, analysis, image export, print/PDF workflow, zoom, and core selection copy/cut/paste are implemented. Region-aware resizing and a trained AI model remain under development.
+> Status: active development. BMP/PNG import, palette-based knot editing, undo/redo, nearest-neighbor resizing, project save/load, analysis, image export, print/PDF workflow, zoom, and selection copy/cut/paste are implemented. Region-aware resizing and a trained AI model remain under development.
 
 ## Goals
 
@@ -32,7 +32,7 @@ tests/
   PersianCarpetStudio.Core.Tests/
 docs/
   architecture/
-  roadmap/
+  docs/roadmap/
 models/
 .github/workflows/
 ```
@@ -52,14 +52,13 @@ dotnet run --project src/PersianCarpetStudio.Desktop
 
 - Open BMP and PNG images and convert decoded RGBA pixels into a stable indexed knot grid.
 - Select palette colors, paint individual knots or drag across the map, and flood-fill connected color regions with atomic undo/redo.
+- Select rectangular regions, copy or cut them, and paste at the selected location or the original position. These operations preserve palette indices and support Undo/Redo.
 - Undo and redo knot edits.
 - Zoom with the mouse wheel and scroll large maps.
 - Resize the knot grid using nearest-neighbor sampling without color blending.
 - Save and reopen versioned .pcstudio project files.
 - Export PNG/BMP and print through a selected Windows printer (including Microsoft Print to PDF).
 - Analyze knot totals, palette usage, and approximate physical dimensions.
-
-Core selection copy/cut/paste operations preserve exact palette indices and support atomic undo/redo. Desktop clipboard buttons are the next UI integration step.
 
 See [implementation status](docs/roadmap/implementation-status.md) for what is and is not complete.
 

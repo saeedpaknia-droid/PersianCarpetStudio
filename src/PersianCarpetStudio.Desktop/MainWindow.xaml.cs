@@ -21,6 +21,9 @@ public partial class MainWindow : Window
     private bool _selectionEnabled;
     private Point? _selectionStart;
     private KnotSelection? _selection;
+    private KnotGrid? _selectionClipboard;
+    private int _clipboardX;
+    private int _clipboardY;
     private string? _currentProjectPath;
     private readonly ScaleTransform _zoomTransform = new(1, 1);
 
@@ -147,6 +150,7 @@ public partial class MainWindow : Window
         _currentDocument = document;
         _history = new KnotEditHistory(document.Grid);
         _selectedColorIndex = 0;
+        _selectionClipboard = null;
         RefreshMap();
         RefreshProperties();
         RefreshPalette();
@@ -339,6 +343,65 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CopySelection_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selection is null || _currentDocument is null) return;
+        try
+        {
+            _selectionClipboard = _selection.CopyFrom(_currentDocument.Grid);
+            _clipboardX = _selection.Left;
+            _clipboardY = _selection.Top;
+            StatusText.Text = $"Copied {_selection.KnotCount:N0} knots to the in-app clipboard.";
+        }
+        catch (ArgumentException ex) { ShowError("Copy selection failed", ex); }
+    }
+
+    private void CutSelection_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selection is null || _history is null) return;
+        try
+        {
+            _clipboardX = _selection.Left;
+            _clipboardY = _selection.Top;
+            _selectionClipboard = _history.CutSelection(_selection);
+            RefreshMap();
+            StatusText.Text = $"Cut {_selectionClipboard.Width:N0} × {_selectionClipboard.Height:N0} knots. Undo restores the original area.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Cut selection failed", ex);
+        }
+    }
+
+    private void PasteSelection_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectionClipboard is null || _currentDocument is null || _history is null)
+        {
+            StatusText.Text = "Copy or cut a selection before pasting.";
+            return;
+        }
+
+        var destinationX = _selection?.Left ?? _clipboardX;
+        var destinationY = _selection?.Top ?? _clipboardY;
+        var maxColorIndex = _selectionClipboard.ToArray().Max();
+        if (maxColorIndex >= _currentDocument.Palette.Count)
+        {
+            ShowError("Paste failed", new ArgumentException("The copied region uses palette indices that do not exist in this project's palette."));
+            return;
+        }
+
+        try
+        {
+            var changed = _history.PasteSelection(_selectionClipboard, destinationX, destinationY);
+            RefreshMap();
+            StatusText.Text = $"Pasted {_selectionClipboard.Width:N0} × {_selectionClipboard.Height:N0} knots ({changed:N0} changed). One Undo reverses the paste.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Paste failed", ex);
+        }
+    }
+
     private void PaintAt(Point point)
     {
         if (!_pencilEnabled || _currentDocument is null || _history is null) return;
@@ -434,7 +497,7 @@ public partial class MainWindow : Window
         var lines = report.Colors.Where(c => c.KnotCount > 0)
             .OrderByDescending(c => c.KnotCount)
             .Select(c => $"#{c.Color.Red:X2}{c.Color.Green:X2}{c.Color.Blue:X2}  {c.KnotCount:N0} knots  ({c.Percentage:0.00}%)");
-        var message = $"Total knots: {report.TotalKnots:N0}\\nGrid: {report.WidthKnots:N0} × {report.HeightKnots:N0}\\nApprox. physical size: {report.WidthCentimeters:0.0} × {report.HeightCentimeters:0.0} cm\\nUsed colors: {report.UsedColorCount}\\n\\nColor usage:\\n" + string.Join("\\n", lines);
+        var message = $"Total knots: {report.TotalKnots:N0}\nGrid: {report.WidthKnots:N0} × {report.HeightKnots:N0} knots\nApprox. physical size: {report.WidthCentimeters:0.0} × {report.HeightCentimeters:0.0} cm\nUsed colors: {report.UsedColorCount}\n\nColor usage:\n" + string.Join("\n", lines);
         MessageBox.Show(this, message, "Carpet analysis", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
