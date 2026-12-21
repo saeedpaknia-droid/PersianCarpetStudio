@@ -1,54 +1,118 @@
 namespace PersianCarpetStudio.Core;
 
-/// <summary>Estimated yarn consumption for one palette color.</summary>
+/// <summary>Per-color yarn specification and measured calibration.</summary>
+public sealed record YarnMaterialProfile(
+    string MaterialName,
+    double GramsPerThousandKnots,
+    double InventoryGrams = 0);
+
+/// <summary>Estimated yarn consumption and stock requirement for one palette color.</summary>
 public sealed record YarnColorEstimate(
     int PaletteIndex,
     PaletteColor Color,
     long KnotCount,
-    double Grams);
+    double Grams,
+    string MaterialName = "Unspecified",
+    double InventoryGrams = 0,
+    double PurchaseGrams = 0);
 
-/// <summary>Estimated yarn consumption based on a measured calibration.</summary>
+/// <summary>Estimated yarn consumption based on measured calibrations.</summary>
 public sealed record YarnConsumptionEstimate(
     long TotalKnots,
     double BaseGrams,
     double WasteGrams,
     double TotalGrams,
-    IReadOnlyList<YarnColorEstimate> Colors);
+    IReadOnlyList<YarnColorEstimate> Colors)
+{
+    public double TotalInventoryGrams => Colors.Sum(color => color.InventoryGrams);
+    public double TotalPurchaseGrams => Colors.Sum(color => color.PurchaseGrams);
+}
 
 /// <summary>
-/// Estimates yarn mass from a user-measured grams-per-1,000-knots calibration.
+/// Estimates yarn mass from user-measured grams-per-1,000-knots calibrations.
 /// This is an estimate, not a physical yarn-length or material-specific simulation.
 /// </summary>
 public static class YarnConsumptionEstimator
 {
+    /// <summary>Uses one shared calibration for all colors (backward-compatible overload).</summary>
     public static YarnConsumptionEstimate Estimate(
         CarpetDocument document,
         double gramsPerThousandKnots,
         double wastePercent = 0)
     {
         ArgumentNullException.ThrowIfNull(document);
-        if (!double.IsFinite(gramsPerThousandKnots) || gramsPerThousandKnots <= 0)
-            throw new ArgumentOutOfRangeException(nameof(gramsPerThousandKnots));
-        if (!double.IsFinite(wastePercent) || wastePercent < 0 || wastePercent > 500)
-            throw new ArgumentOutOfRangeException(nameof(wastePercent));
+        ValidateWaste(wastePercent);
+        ValidateCalibration(gramsPerThousandKnots, nameof(gramsPerThousandKnots));
 
         var analysis = CarpetAnalyzer.Analyze(document);
-        var factor = gramsPerThousandKnots / 1000d;
-        var colors = analysis.Colors
-            .Select(usage => new YarnColorEstimate(
+        var profiles = analysis.Colors.ToDictionary(
+            usage => usage.PaletteIndex,
+            _ => new YarnMaterialProfile("Unspecified", gramsPerThousandKnots));
+        return Estimate(document, profiles, wastePercent);
+    }
+
+    /// <summary>
+    /// Uses an independent material calibration and stock quantity for each used palette color.
+    /// Every used color must have a profile; unused palette entries do not need one.
+    /// </summary>
+    public static YarnConsumptionEstimate Estimate(
+        CarpetDocument document,
+        IReadOnlyDictionary<int, YarnMaterialProfile> profiles,
+        double wastePercent = 0)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ValidateWaste(wastePercent);
+
+        var analysis = CarpetAnalyzer.Analyze(document);
+        var colors = new List<YarnColorEstimate>(analysis.UsedColorCount);
+        foreach (var usage in analysis.Colors)
+        {
+            if (usage.KnotCount == 0) continue;
+            if (!profiles.TryGetValue(usage.PaletteIndex, out var profile) || profile is null)
+                throw new ArgumentException(
+                    $"A yarn profile is required for used palette index {usage.PaletteIndex}.",
+                    nameof(profiles));
+            if (string.IsNullOrWhiteSpace(profile.MaterialName))
+                throw new ArgumentException($"Material name is required for palette index {usage.PaletteIndex}.", nameof(profiles));
+            ValidateCalibration(profile.GramsPerThousandKnots, nameof(profiles));
+            if (!double.IsFinite(profile.InventoryGrams) || profile.InventoryGrams < 0)
+                throw new ArgumentOutOfRangeException(nameof(profiles),
+                    $"Inventory for palette index {usage.PaletteIndex} must be a finite non-negative number.");
+
+            var baseGrams = usage.KnotCount * (profile.GramsPerThousandKnots / 1000d);
+            var requiredWithWaste = baseGrams * (1d + wastePercent / 100d);
+            colors.Add(new YarnColorEstimate(
                 usage.PaletteIndex,
                 usage.Color,
                 usage.KnotCount,
-                usage.KnotCount * factor))
-            .ToArray();
+                baseGrams,
+                profile.MaterialName.Trim(),
+                profile.InventoryGrams,
+                Math.Max(0, requiredWithWaste - profile.InventoryGrams)));
+        }
 
-        var baseGrams = colors.Sum(color => color.Grams);
-        var wasteGrams = baseGrams * wastePercent / 100d;
+        var totalBase = colors.Sum(color => color.Grams);
+        var totalWithWaste = totalBase * (1d + wastePercent / 100d);
         return new YarnConsumptionEstimate(
             analysis.TotalKnots,
-            baseGrams,
-            wasteGrams,
-            baseGrams + wasteGrams,
-            Array.AsReadOnly(colors));
+            totalBase,
+            totalWithWaste - totalBase,
+            totalWithWaste,
+            Array.AsReadOnly(colors.ToArray()));
+    }
+
+    private static void ValidateCalibration(double value, string parameterName)
+    {
+        if (!double.IsFinite(value) || value <= 0)
+            throw new ArgumentOutOfRangeException(parameterName,
+                "Grams per 1,000 knots must be a finite positive number.");
+    }
+
+    private static void ValidateWaste(double value)
+    {
+        if (!double.IsFinite(value) || value < 0 || value > 500)
+            throw new ArgumentOutOfRangeException(nameof(value),
+                "Waste allowance must be between 0 and 500 percent.");
     }
 }

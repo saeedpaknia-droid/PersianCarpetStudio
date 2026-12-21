@@ -5,16 +5,19 @@ namespace PersianCarpetStudio.Core.Tests;
 
 public sealed class YarnConsumptionEstimatorTests
 {
-    [Fact]
-    public void Estimate_CalculatesConsumptionByPaletteColorAndWaste()
+    private static CarpetDocument CreateTwoColorDocument()
     {
         var grid = new KnotGrid(2, 2);
         grid.SetColorIndex(1, 0, 1);
-        var document = new CarpetDocument("yarn", grid,
+        return new CarpetDocument("yarn", grid,
             new CarpetPalette([new PaletteColor(0, 0, 0), new PaletteColor(255, 255, 255)]),
             new CarpetDensity(14, 7));
+    }
 
-        var result = YarnConsumptionEstimator.Estimate(document, 25, 10);
+    [Fact]
+    public void Estimate_CalculatesConsumptionByPaletteColorAndWaste()
+    {
+        var result = YarnConsumptionEstimator.Estimate(CreateTwoColorDocument(), 25, 10);
 
         Assert.Equal(4, result.TotalKnots);
         Assert.Equal(0.1, result.BaseGrams, 10);
@@ -25,7 +28,40 @@ public sealed class YarnConsumptionEstimatorTests
     }
 
     [Fact]
-    public void Estimate_RejectsMissingOrInvalidCalibration()
+    public void Estimate_UsesIndependentMaterialCalibrationAndSubtractsStock()
+    {
+        var profiles = new Dictionary<int, YarnMaterialProfile>
+        {
+            [0] = new("Wool", 20, 0.05),
+            [1] = new("Silk", 100, 0)
+        };
+
+        var result = YarnConsumptionEstimator.Estimate(CreateTwoColorDocument(), profiles, 20);
+
+        Assert.Equal("Wool", result.Colors[0].MaterialName);
+        Assert.Equal(0.06, result.Colors[0].Grams, 10);
+        Assert.Equal(0.022, result.Colors[0].PurchaseGrams, 10);
+        Assert.Equal("Silk", result.Colors[1].MaterialName);
+        Assert.Equal(0.1, result.Colors[1].Grams, 10);
+        Assert.Equal(0.12, result.Colors[1].PurchaseGrams, 10);
+        Assert.Equal(0.142, result.TotalPurchaseGrams, 10);
+        Assert.Equal(0.05, result.TotalInventoryGrams, 10);
+    }
+
+    [Fact]
+    public void Estimate_RequiresProfileForEveryUsedColor()
+    {
+        var profiles = new Dictionary<int, YarnMaterialProfile>
+        {
+            [0] = new("Wool", 20)
+        };
+
+        Assert.Throws<ArgumentException>(() =>
+            YarnConsumptionEstimator.Estimate(CreateTwoColorDocument(), profiles));
+    }
+
+    [Fact]
+    public void Estimate_RejectsMissingOrInvalidCalibrationAndInventory()
     {
         var document = new CarpetDocument("yarn", new KnotGrid(1, 1),
             new CarpetPalette([new PaletteColor(0, 0, 0)]), new CarpetDensity(7, 7));
@@ -34,5 +70,8 @@ public sealed class YarnConsumptionEstimatorTests
             YarnConsumptionEstimator.Estimate(document, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             YarnConsumptionEstimator.Estimate(document, 10, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            YarnConsumptionEstimator.Estimate(document,
+                new Dictionary<int, YarnMaterialProfile> { [0] = new("Wool", 10, -1) }));
     }
 }
