@@ -624,7 +624,9 @@ public partial class MainWindow : Window
             _selection = KnotSelection.FromDrag(_currentDocument.Grid, oldSelection.Left, oldSelection.Top,
                 oldSelection.Left + newWidth - 1, oldSelection.Top + newHeight - 1);
             _selectionStart = new Point(_selection.Left, _selection.Top);
-            RefreshMap();
+            CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+            SelectionOverlay.Children.Clear();
+            UpdateSelectionPreview(_selection.Right, _selection.Bottom);
             StatusText.Text = changed == 0
                 ? $"Rotation {degrees}° did not change the selected colors."
                 : $"Rotated selection {degrees}° clockwise; {changed:N0} knots changed. Ctrl+Z reverses the operation.";

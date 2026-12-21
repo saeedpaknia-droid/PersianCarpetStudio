@@ -242,6 +242,7 @@ public sealed class KnotEditHistory
     }
 
     public bool Undo()
+    {
         if (!_undo.TryPop(out var changes)) return false;
         for (var i = changes.Length - 1; i >= 0; i--)
         {
