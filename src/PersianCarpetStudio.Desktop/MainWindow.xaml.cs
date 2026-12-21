@@ -1330,7 +1330,7 @@ public partial class MainWindow : Window
                 "Consumption by palette color:\n" + string.Join("\n", colorLines);
             MessageBox.Show(this, message, "Yarn consumption and stock estimate",
                 MessageBoxButton.OK, MessageBoxImage.Information);
-            StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g; purchase requirement {estimate.TotalPurchaseGrams:N1} g; estimated cost {estimate.TotalEstimatedPurchaseCost:N0}.
+            StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g; purchase requirement {estimate.TotalPurchaseGrams:N1} g; estimated cost {estimate.TotalEstimatedPurchaseCost:N0}.";
         }
         catch (ArgumentException ex)
         {
