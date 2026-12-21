@@ -638,6 +638,48 @@ public partial class MainWindow : Window
         }
     }
 
+    private void DuplicateRegion_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || RegionListBox.SelectedIndex < 0)
+        {
+            StatusText.Text = "Select a region before duplicating it.";
+            return;
+        }
+
+        var source = _regions[RegionListBox.SelectedIndex];
+        var grid = _currentDocument.Grid;
+        var x = source.X;
+        var y = source.Y;
+
+        // Prefer a one-knot offset while keeping the copy fully inside the map.
+        if ((long)x + source.Width < grid.Width) x++;
+        else if (x > 0) x--;
+        if ((long)y + source.Height < grid.Height) y++;
+        else if (y > 0) y--;
+
+        var baseName = $"Copy of {source.Name}";
+        var name = baseName;
+        var suffix = 2;
+        while (_regions.Any(region => string.Equals(region.Name, name, StringComparison.OrdinalIgnoreCase)))
+            name = $"{baseName} ({suffix++})";
+
+        try
+        {
+            var copy = new CarpetRegion(name, source.Kind, x, y, source.Width, source.Height,
+                source.ResizePolicy);
+            copy.ValidateAgainst(grid);
+            _regions.Add(copy);
+            RenderRegions();
+            RegionListBox.SelectedIndex = _regions.Count - 1;
+            RefreshProperties();
+            StatusText.Text = $"Duplicated '{source.Name}' as '{name}'. Adjust its position and size, then save the project.";
+        }
+        catch (ArgumentException ex)
+        {
+            ShowError("Duplicate region failed", ex);
+        }
+    }
+
     private void RemoveRegion_Click(object sender, RoutedEventArgs e)
     {
         if (_regions.Count == 0) return;
