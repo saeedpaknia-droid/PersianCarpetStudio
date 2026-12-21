@@ -37,14 +37,7 @@ public sealed class SmartCarpetResizerTests
 
         var result = SmartCarpetResizer.Resize(document, 4, 2);
 
-        Assert.Equal(0, result.Grid.GetColorIndex(0, 0));
-        Assert.Equal(0, result.Grid.GetColorIndex(1, 0));
-        Assert.Equal(1, result.Grid.GetColorIndex(2, 0));
-        Assert.Equal(1, result.Grid.GetColorIndex(3, 0));
-        Assert.Equal(1, result.Grid.GetColorIndex(0, 1));
-        Assert.Equal(1, result.Grid.GetColorIndex(1, 1));
-        Assert.Equal(0, result.Grid.GetColorIndex(2, 1));
-        Assert.Equal(0, result.Grid.GetColorIndex(3, 1));
+        Assert.Equal(new[] { 0, 0, 1, 0, 0, 1, 0, 0 }, result.Grid.ToArray());
     }
 
     [Fact]
