@@ -263,6 +263,45 @@ public sealed class KnotEditHistory
         return result.Length;
     }
 
+    /// <summary>Repeats a selection after its original block along one axis. Count is the number of additional copies; gap is the number of untouched knots between copies.</summary>
+    public int RepeatSelection(KnotSelection selection, int count, int gap, bool horizontal, int maximumCells = 1_000_000)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ValidateSelectionLimit(selection, maximumCells);
+        selection.ValidateGrid(_grid);
+        if (count < 1 || count > 1000) throw new ArgumentOutOfRangeException(nameof(count), "Repeat count must be between 1 and 1,000.");
+        if (gap < 0 || gap > 100_000) throw new ArgumentOutOfRangeException(nameof(gap), "Gap must be between 0 and 100,000 knots.");
+
+        var source = selection.CopyFrom(_grid);
+        var totalCells = checked((long)source.Width * source.Height * count);
+        if (totalCells > maximumCells)
+            throw new InvalidOperationException($"Repeated pattern exceeds the safety limit of {maximumCells:N0} knots.");
+
+        var stride = checked((long)(horizontal ? source.Width : source.Height) + gap);
+        var endX = horizontal ? (long)selection.Left + (long)count * stride - gap : (long)selection.Left + source.Width;
+        var endY = horizontal ? (long)selection.Top + source.Height : (long)selection.Top + (long)count * stride - gap;
+        if (endX > _grid.Width || endY > _grid.Height)
+            throw new ArgumentException("Repeated pattern does not fit inside the map; no knots were changed.");
+
+        var changes = new List<Change>();
+        for (var copy = 1; copy <= count; copy++)
+        {
+            var offset = checked((int)(copy * stride));
+            for (var y = 0; y < source.Height; y++)
+            for (var x = 0; x < source.Width; x++)
+            {
+                var destinationX = horizontal ? selection.Left + offset + x : selection.Left + x;
+                var destinationY = horizontal ? selection.Top + y : selection.Top + offset + y;
+                var before = _grid.GetColorIndex(destinationX, destinationY);
+                var after = source.GetColorIndex(x, y);
+                if (before != after) changes.Add(new Change(destinationX, destinationY, before, after));
+            }
+        }
+        var result = changes.ToArray();
+        Apply(result);
+        return result.Length;
+    }
+
     public bool Undo()
     {
         if (!_undo.TryPop(out var changes)) return false;

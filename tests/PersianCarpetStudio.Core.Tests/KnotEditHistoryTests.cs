@@ -121,6 +121,67 @@ public sealed class KnotEditHistoryTests
     }
 
     [Fact]
+    public void RepeatSelection_HorizontallyPreservesColorsAndSupportsUndoRedo()
+    {
+        var grid = new KnotGrid(8, 2);
+        grid.SetColorIndex(0, 0, 3);
+        grid.SetColorIndex(1, 0, 7);
+        grid.SetColorIndex(0, 1, 4);
+        grid.SetColorIndex(1, 1, 8);
+        var original = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 1, 1);
+        Assert.Equal(8, history.RepeatSelection(selection, 2, 1, horizontal: true));
+        Assert.Equal(3, grid.GetColorIndex(3, 0));
+        Assert.Equal(7, grid.GetColorIndex(4, 0));
+        Assert.Equal(4, grid.GetColorIndex(3, 1));
+        Assert.Equal(8, grid.GetColorIndex(4, 1));
+        Assert.Equal(3, grid.GetColorIndex(6, 0));
+        Assert.True(history.Undo());
+        Assert.Equal(original, grid.ToArray());
+        Assert.True(history.Redo());
+        Assert.Equal(3, grid.GetColorIndex(6, 0));
+    }
+
+    [Fact]
+    public void RepeatSelection_VerticallyHonorsGap()
+    {
+        var grid = new KnotGrid(2, 7);
+        grid.SetColorIndex(0, 0, 9);
+        grid.SetColorIndex(1, 0, 5);
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 1, 0);
+        Assert.Equal(4, history.RepeatSelection(selection, 2, 1, horizontal: false));
+        Assert.Equal(9, grid.GetColorIndex(0, 2));
+        Assert.Equal(5, grid.GetColorIndex(1, 2));
+        Assert.Equal(9, grid.GetColorIndex(0, 4));
+        Assert.Equal(0, grid.GetColorIndex(0, 1));
+    }
+
+    [Fact]
+    public void RepeatSelection_WhenCopiesDoNotFitLeavesGridAndHistoryUnchanged()
+    {
+        var grid = new KnotGrid(4, 2);
+        grid.SetColorIndex(0, 0, 6);
+        var original = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 1, 0);
+        Assert.Throws<ArgumentException>(() => history.RepeatSelection(selection, 2, 1, horizontal: true));
+        Assert.Equal(original, grid.ToArray());
+        Assert.False(history.CanUndo);
+    }
+
+    [Fact]
+    public void RepeatSelection_RejectsInvalidCountAndGap()
+    {
+        var grid = new KnotGrid(5, 1);
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 0, 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => history.RepeatSelection(selection, 0, 0, true));
+        Assert.Throws<ArgumentOutOfRangeException>(() => history.RepeatSelection(selection, 1, -1, true));
+    }
+
+    [Fact]
     public void NewPaint_ClearsRedoHistory()
     {
         var grid = new KnotGrid(2, 1);
