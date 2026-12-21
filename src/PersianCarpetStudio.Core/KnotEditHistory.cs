@@ -1,6 +1,6 @@
 namespace PersianCarpetStudio.Core;
 
-/// <summary>Undo/redo history for knot edits and atomic contiguous flood fills.</summary>
+/// <summary>Undo/redo history for knot edits and atomic region operations.</summary>
 public sealed class KnotEditHistory
 {
     private readonly KnotGrid _grid;
@@ -61,12 +61,9 @@ public sealed class KnotEditHistory
         for (var i = 0; i < cells.Count; i++)
         {
             var index = cells[i];
-            var cx = index % width;
-            var cy = index / width;
-            changes[i] = new Change(cx, cy, target, colorIndex);
-            _grid.SetColorIndex(cx, cy, colorIndex);
+            changes[i] = new Change(index % width, index / width, target, colorIndex);
         }
-        if (changes.Length > 0) { PushUndo(changes); _redo.Clear(); }
+        Apply(changes);
         return changes.Length;
 
         void Add(int nx, int ny)
@@ -75,6 +72,30 @@ public sealed class KnotEditHistory
             var index = ny * width + nx;
             if (visited.Add(index)) queue.Enqueue(index);
         }
+    }
+
+    /// <summary>Fills every knot in a rectangular selection as one atomic undo operation.</summary>
+    public int FillSelection(KnotSelection selection, int colorIndex, int maximumCells = 1_000_000)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        if (colorIndex < 0) throw new ArgumentOutOfRangeException(nameof(colorIndex));
+        if (maximumCells <= 0) throw new ArgumentOutOfRangeException(nameof(maximumCells));
+        if (selection.Left < 0 || selection.Top < 0 ||
+            selection.Right >= _grid.Width || selection.Bottom >= _grid.Height)
+            throw new ArgumentException("Selection is outside this knot grid.", nameof(selection));
+        if (selection.KnotCount > maximumCells)
+            throw new InvalidOperationException($"Selection exceeds the safety limit of {maximumCells:N0} knots.");
+
+        var changes = new List<Change>();
+        for (var y = selection.Top; y <= selection.Bottom; y++)
+        for (var x = selection.Left; x <= selection.Right; x++)
+        {
+            var previous = _grid.GetColorIndex(x, y);
+            if (previous != colorIndex) changes.Add(new Change(x, y, previous, colorIndex));
+        }
+        var result = changes.ToArray();
+        Apply(result);
+        return result.Length;
     }
 
     public bool Undo()
@@ -95,6 +116,14 @@ public sealed class KnotEditHistory
         foreach (var c in changes) _grid.SetColorIndex(c.X, c.Y, c.After);
         _undo.Push(changes);
         return true;
+    }
+
+    private void Apply(Change[] changes)
+    {
+        if (changes.Length == 0) return;
+        foreach (var c in changes) _grid.SetColorIndex(c.X, c.Y, c.After);
+        PushUndo(changes);
+        _redo.Clear();
     }
 
     private void PushUndo(Change[] changes)

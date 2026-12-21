@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 
 namespace PersianCarpetStudio.Desktop;
 
@@ -17,6 +18,9 @@ public partial class MainWindow : Window
     private int _selectedColorIndex;
     private bool _pencilEnabled = true;
     private bool _fillEnabled;
+    private bool _selectionEnabled;
+    private Point? _selectionStart;
+    private KnotSelection? _selection;
     private string? _currentProjectPath;
     private readonly ScaleTransform _zoomTransform = new(1, 1);
 
@@ -24,6 +28,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         CarpetPreview.LayoutTransform = _zoomTransform;
+        SelectionOverlay.LayoutTransform = _zoomTransform;
     }
 
     private void OpenImage_Click(object sender, RoutedEventArgs e)
@@ -151,6 +156,11 @@ public partial class MainWindow : Window
     {
         if (_currentDocument is null) return;
         CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+        SelectionOverlay.Width = _currentDocument.Grid.Width;
+        SelectionOverlay.Height = _currentDocument.Grid.Height;
+        SelectionOverlay.Children.Clear();
+        _selection = null;
+        _selectionStart = null;
         CarpetPreview.Visibility = Visibility.Visible;
         EmptyState.Visibility = Visibility.Collapsed;
     }
@@ -201,6 +211,16 @@ public partial class MainWindow : Window
     private void CarpetPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_currentDocument is null || _history is null) return;
+        if (_selectionEnabled)
+        {
+            var point = e.GetPosition(CarpetPreview);
+            if (!TryGetKnot(point, out var x, out var y)) return;
+            _selectionStart = new Point(x, y);
+            CarpetPreview.CaptureMouse();
+            UpdateSelectionPreview(x, y);
+            StatusText.Text = "Drag to select a rectangular knot region.";
+            return;
+        }
         if (_fillEnabled)
         {
             var point = e.GetPosition(CarpetPreview);
@@ -223,13 +243,100 @@ public partial class MainWindow : Window
 
     private void CarpetPreview_MouseMove(object sender, MouseEventArgs e)
     {
-        if (CarpetPreview.IsMouseCaptured && e.LeftButton == MouseButtonState.Pressed)
-            PaintAt(e.GetPosition(CarpetPreview));
+        if (!CarpetPreview.IsMouseCaptured || e.LeftButton != MouseButtonState.Pressed) return;
+        var point = e.GetPosition(CarpetPreview);
+        if (_selectionEnabled && _selectionStart is Point start)
+        {
+            if (TryGetKnot(point, out var x, out var y)) UpdateSelectionPreview(x, y);
+            return;
+        }
+        PaintAt(point);
     }
 
     private void CarpetPreview_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (_selectionEnabled && _selectionStart is Point start && _currentDocument is not null)
+        {
+            if (TryGetKnot(e.GetPosition(CarpetPreview), out var x, out var y))
+            {
+                _selection = KnotSelection.FromDrag(_currentDocument.Grid, (int)start.X, (int)start.Y, x, y);
+                UpdateSelectionPreview(x, y);
+                StatusText.Text = $"Selected {_selection.KnotCount:N0} knots ({_selection.Width:N0} × {_selection.Height:N0}).";
+            }
+            _selectionStart = null;
+        }
         if (CarpetPreview.IsMouseCaptured) CarpetPreview.ReleaseMouseCapture();
+    }
+
+    private bool TryGetKnot(Point point, out int x, out int y)
+    {
+        x = (int)Math.Floor(point.X);
+        y = (int)Math.Floor(point.Y);
+        return _currentDocument is not null &&
+            (uint)x < (uint)_currentDocument.Grid.Width &&
+            (uint)y < (uint)_currentDocument.Grid.Height;
+    }
+
+    private void UpdateSelectionPreview(int endX, int endY)
+    {
+        if (_selectionStart is not Point start) return;
+        var left = Math.Min((int)start.X, endX);
+        var top = Math.Min((int)start.Y, endY);
+        var width = Math.Abs(endX - (int)start.X) + 1;
+        var height = Math.Abs(endY - (int)start.Y) + 1;
+        SelectionOverlay.Children.Clear();
+        var outline = new Rectangle
+        {
+            Width = width,
+            Height = height,
+            Stroke = Brushes.Gold,
+            StrokeThickness = 1,
+            Fill = new SolidColorBrush(Color.FromArgb(45, 255, 215, 0)),
+            IsHitTestVisible = false
+        };
+        Canvas.SetLeft(outline, left);
+        Canvas.SetTop(outline, top);
+        SelectionOverlay.Children.Add(outline);
+    }
+
+    private void Selection_Click(object sender, RoutedEventArgs e)
+    {
+        _selectionEnabled = !_selectionEnabled;
+        _fillEnabled = false;
+        _pencilEnabled = !_selectionEnabled;
+        if (!_selectionEnabled)
+        {
+            _selectionStart = null;
+            SelectionOverlay.Children.Clear();
+        }
+        StatusText.Text = _selectionEnabled
+            ? "Rectangle selection active: drag on the map to select knots."
+            : "Knot pencil selected.";
+    }
+
+    private void ClearSelection_Click(object sender, RoutedEventArgs e)
+    {
+        _selection = null;
+        _selectionStart = null;
+        SelectionOverlay.Children.Clear();
+        StatusText.Text = "Selection cleared.";
+    }
+
+    private void FillSelection_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selection is null || _history is null) return;
+        try
+        {
+            var changed = _history.FillSelection(_selection, _selectedColorIndex);
+            RefreshMap();
+            StatusText.Text = changed == 0
+                ? "Selection already has the selected color."
+                : $"Filled selection: {changed:N0} knots. One Undo reverses the operation.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Selection fill failed", ex);
+        }
     }
 
     private void PaintAt(Point point)
@@ -267,6 +374,10 @@ public partial class MainWindow : Window
     private void FloodFill_Click(object sender, RoutedEventArgs e)
     {
         _fillEnabled = !_fillEnabled;
+        _selectionEnabled = false;
+        _selectionStart = null;
+        _selection = null;
+        SelectionOverlay.Children.Clear();
         _pencilEnabled = !_fillEnabled;
         StatusText.Text = _fillEnabled ? "Flood fill selected: click a region to replace its connected color." : "Knot pencil selected.";
     }
@@ -275,6 +386,10 @@ public partial class MainWindow : Window
     {
         _pencilEnabled = true;
         _fillEnabled = false;
+        _selectionEnabled = false;
+        _selectionStart = null;
+        _selection = null;
+        SelectionOverlay.Children.Clear();
         StatusText.Text = "Knot pencil selected.";
     }
 
