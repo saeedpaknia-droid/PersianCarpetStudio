@@ -884,6 +884,70 @@ public partial class MainWindow : Window
             : $"Created {added} border side(s). Review the frame and save the project.";
     }
 
+    private void CreateInnerFrame_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || RegionListBox.SelectedIndex < 0)
+        {
+            StatusText.Text = "Select a region to use as the inner frame boundary.";
+            return;
+        }
+
+        if (!int.TryParse(InnerFrameThicknessBox.Text, out var thickness) || thickness <= 0)
+        {
+            MessageBox.Show(this, "Enter a positive frame thickness in knots.", "Invalid frame thickness",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var source = _regions[RegionListBox.SelectedIndex];
+        if ((long)thickness * 2 >= source.Width || (long)thickness * 2 >= source.Height)
+        {
+            MessageBox.Show(this, "The selected region must be wider and taller than twice the frame thickness.",
+                "Region too small", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var innerHeight = source.Height - 2 * thickness;
+        var positions = new[]
+        {
+            (X: source.X, Y: source.Y, Width: source.Width, Height: thickness, Suffix: "Top"),
+            (X: source.X, Y: source.Y + source.Height - thickness, Width: source.Width, Height: thickness, Suffix: "Bottom"),
+            (X: source.X, Y: source.Y + thickness, Width: thickness, Height: innerHeight, Suffix: "Left"),
+            (X: source.X + source.Width - thickness, Y: source.Y + thickness, Width: thickness, Height: innerHeight, Suffix: "Right")
+        };
+
+        var added = 0;
+        foreach (var position in positions)
+        {
+            var exists = _regions.Any(region =>
+                region.Kind == CarpetRegionKind.Border &&
+                region.X == position.X && region.Y == position.Y &&
+                region.Width == position.Width && region.Height == position.Height);
+            if (exists) continue;
+
+            var baseName = $"{source.Name} — Inner {position.Suffix}";
+            var name = baseName;
+            var suffix = 2;
+            while (_regions.Any(region =>
+                string.Equals(region.Name, name, StringComparison.OrdinalIgnoreCase)))
+                name = $"{baseName} ({suffix++})";
+
+            var frameSide = new CarpetRegion(name, CarpetRegionKind.Border,
+                position.X, position.Y, position.Width, position.Height,
+                RegionResizePolicy.RepeatPattern);
+            frameSide.ValidateAgainst(_currentDocument.Grid);
+            _regions.Add(frameSide);
+            added++;
+        }
+
+        RenderRegions();
+        if (_regions.Count > 0) RegionListBox.SelectedIndex = _regions.Count - 1;
+        RefreshProperties();
+        StatusText.Text = added == 0
+            ? "Matching inner frame sides already exist."
+            : $"Created {added} inner frame side(s), {thickness} knot(s) thick. Review and save the project.";
+    }
+
     private void RemoveRegion_Click(object sender, RoutedEventArgs e)
     {
         if (_regions.Count == 0) return;

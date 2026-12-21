@@ -114,6 +114,9 @@
                     <Button Content="Mirror region vertically" Padding="8" Margin="0,2,0,5" Click="FlipRegionVertical_Click"/>
                     <Button Content="Create four-corner set" Padding="8" Margin="0,2,0,5" Click="CreateFourCorners_Click"/>
                     <Button Content="Create four-side border" Padding="8" Margin="0,2,0,5" Click="CreateFourSideBorder_Click"/>
+                    <TextBlock Text="Inner frame thickness (knots)" FontSize="11" Foreground="#FFB8BEC8" Margin="0,5,0,2"/>
+                    <TextBox x:Name="InnerFrameThicknessBox" Text="10" Padding="5" Margin="0,2,0,5"/>
+                    <Button Content="Create inner frame in selected region" Padding="8" Margin="0,2,0,5" Click="CreateInnerFrame_Click"/>
                     <Button Content="Remove selected region" Padding="8" Margin="0,2,0,5" Click="RemoveRegion_Click"/>
                     <TextBlock x:Name="RegionCountValue" Text="Regions: 0" Foreground="#FFB8BEC8" Margin="0,3,0,8"/>
                     <TextBlock Text="Resize grid (nearest neighbor)" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,8"/>
