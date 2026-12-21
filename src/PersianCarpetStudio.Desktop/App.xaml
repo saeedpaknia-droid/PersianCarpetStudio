@@ -1,0 +1,10 @@
+<Application x:Class="PersianCarpetStudio.Desktop.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <SolidColorBrush x:Key="CanvasBackground" Color="#FF20242B" />
+        <SolidColorBrush x:Key="PanelBackground" Color="#FF2B3039" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#FFC69A52" />
+    </Application.Resources>
+</Application>
