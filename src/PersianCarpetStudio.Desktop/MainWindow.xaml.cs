@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using PersianCarpetStudio.Application;
 using PersianCarpetStudio.Core;
 using System.IO;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -26,12 +27,14 @@ public partial class MainWindow : Window
     private int _clipboardY;
     private string? _currentProjectPath;
     private readonly ScaleTransform _zoomTransform = new(1, 1);
+    private readonly List<CarpetRegion> _regions = new();
 
     public MainWindow()
     {
         InitializeComponent();
         CarpetPreview.LayoutTransform = _zoomTransform;
         SelectionOverlay.LayoutTransform = _zoomTransform;
+        RegionOverlay.LayoutTransform = _zoomTransform;
     }
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -132,6 +135,8 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         try
         {
+            _currentDocument = new CarpetDocument(_currentDocument.Name, _currentDocument.Grid,
+                _currentDocument.Palette, _currentDocument.Density, _regions);
             await CarpetProjectFile.SaveAsync(_currentDocument, dialog.FileName);
             _currentProjectPath = dialog.FileName;
             StatusText.Text = $"Saved: {dialog.FileName}";
@@ -195,6 +200,8 @@ public partial class MainWindow : Window
     private void SetDocument(CarpetDocument document)
     {
         _currentDocument = document;
+        _regions.Clear();
+        _regions.AddRange(document.Regions);
         _history = new KnotEditHistory(document.Grid);
         _selectedColorIndex = 0;
         _selectionClipboard = null;
@@ -207,9 +214,12 @@ public partial class MainWindow : Window
     {
         if (_currentDocument is null) return;
         CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+        RegionOverlay.Width = _currentDocument.Grid.Width;
+        RegionOverlay.Height = _currentDocument.Grid.Height;
         SelectionOverlay.Width = _currentDocument.Grid.Width;
         SelectionOverlay.Height = _currentDocument.Grid.Height;
         SelectionOverlay.Children.Clear();
+        RenderRegions();
         _selection = null;
         _selectionStart = null;
         CarpetPreview.Visibility = Visibility.Visible;
@@ -224,6 +234,7 @@ public partial class MainWindow : Window
         HeightValue.Text = _currentDocument.Grid.Height.ToString("N0");
         PaletteValue.Text = _currentDocument.Palette.Count.ToString("N0");
         DensityValue.Text = $"{_currentDocument.Density.Horizontal:0.##} × {_currentDocument.Density.Vertical:0.##}";
+        RegionCountValue.Text = $"Regions: {_regions.Count}";
     }
 
     private void RefreshPalette()
@@ -534,6 +545,77 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or OverflowException)
         {
             ShowError("Resize failed", ex);
+        }
+    }
+
+
+    private void AddRegion_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || _selection is null)
+        {
+            StatusText.Text = "First use Rectangle select to mark an area on the carpet.";
+            return;
+        }
+        var name = RegionNameBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            MessageBox.Show(this, "Enter a name for this region.", "Region name", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var kind = (CarpetRegionKind)Math.Clamp(RegionKindBox.SelectedIndex, 0, 4);
+        var policy = kind switch
+        {
+            CarpetRegionKind.Border => RegionResizePolicy.RepeatPattern,
+            CarpetRegionKind.Corner => RegionResizePolicy.FitToBounds,
+            CarpetRegionKind.Custom => RegionResizePolicy.Independent,
+            _ => RegionResizePolicy.PreserveAspect
+        };
+        try
+        {
+            _regions.Add(new CarpetRegion(name, kind, _selection.Left, _selection.Top,
+                _selection.Width, _selection.Height, policy));
+            RenderRegions();
+            RefreshProperties();
+            StatusText.Text = $"Region '{name}' added. Save project to keep it.";
+        }
+        catch (ArgumentException ex) { ShowError("Add region failed", ex); }
+    }
+
+    private void RemoveRegion_Click(object sender, RoutedEventArgs e)
+    {
+        if (_regions.Count == 0) return;
+        var removed = _regions[^1].Name;
+        _regions.RemoveAt(_regions.Count - 1);
+        RenderRegions();
+        RefreshProperties();
+        StatusText.Text = $"Removed region '{removed}'. Save project to keep the change.";
+    }
+
+    private void RenderRegions()
+    {
+        RegionOverlay.Children.Clear();
+        foreach (var region in _regions)
+        {
+            var color = region.Kind switch
+            {
+                CarpetRegionKind.Medallion => Brushes.Gold,
+                CarpetRegionKind.Corner => Brushes.DeepSkyBlue,
+                CarpetRegionKind.Border => Brushes.Orange,
+                CarpetRegionKind.Motif => Brushes.LimeGreen,
+                _ => Brushes.Violet
+            };
+            var outline = new Rectangle
+            {
+                Width = region.Width,
+                Height = region.Height,
+                Stroke = color,
+                StrokeThickness = 2,
+                Fill = new SolidColorBrush(Color.FromArgb(22, 255, 255, 255)),
+                ToolTip = $"{region.Name} — {region.Kind} ({region.Width} × {region.Height})"
+            };
+            Canvas.SetLeft(outline, region.X);
+            Canvas.SetTop(outline, region.Y);
+            RegionOverlay.Children.Add(outline);
         }
     }
 
