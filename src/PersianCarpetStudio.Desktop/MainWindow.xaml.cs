@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private bool _pencilEnabled = true;
     private bool _fillEnabled;
     private bool _selectionEnabled;
+    private bool _eyedropperEnabled;
     private Point? _selectionStart;
     private KnotSelection? _selection;
     private KnotGrid? _selectionClipboard;
@@ -438,6 +439,16 @@ public partial class MainWindow : Window
     private void CarpetPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_currentDocument is null || _history is null) return;
+        if (_eyedropperEnabled)
+        {
+            if (TryGetKnot(e.GetPosition(CarpetPreview), out var sampleX, out var sampleY))
+            {
+                _selectedColorIndex = _currentDocument.Grid.GetColorIndex(sampleX, sampleY);
+                RefreshPalette();
+                StatusText.Text = $"Sampled palette color {_selectedColorIndex} at knot ({sampleX}, {sampleY}).";
+            }
+            return;
+        }
         if (_selectionEnabled)
         {
             var point = e.GetPosition(CarpetPreview);
@@ -673,10 +684,32 @@ public partial class MainWindow : Window
         _pencilEnabled = true;
         _fillEnabled = false;
         _selectionEnabled = false;
+        _eyedropperEnabled = false;
         _selectionStart = null;
         _selection = null;
         SelectionOverlay.Children.Clear();
         StatusText.Text = "Knot pencil selected.";
+    }
+
+    private void Eyedropper_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null)
+        {
+            StatusText.Text = "Open a carpet map before sampling a color.";
+            return;
+        }
+
+        _eyedropperEnabled = !_eyedropperEnabled;
+        _pencilEnabled = !_eyedropperEnabled;
+        _fillEnabled = false;
+        _selectionEnabled = false;
+        _selectionStart = null;
+        _selection = null;
+        SelectionOverlay.Children.Clear();
+        StatusText.Text = _eyedropperEnabled
+            ? "Color picker active: click any knot on the map to select its exact palette color."
+            : "Knot pencil selected.";
+        if (!_eyedropperEnabled) _pencilEnabled = true;
     }
 
     private void Undo_Click(object sender, RoutedEventArgs e)

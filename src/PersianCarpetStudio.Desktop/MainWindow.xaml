@@ -35,6 +35,7 @@
                 <StackPanel>
                     <TextBlock Text="EDIT TOOLS" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
                     <Button Content="Knot pencil" Padding="9" Margin="0,3" Click="Pencil_Click"/>
+                    <Button Content="Color picker (eyedropper)" Padding="9" Margin="0,3" Click="Eyedropper_Click"/>
                     <Button Content="Flood fill" Padding="9" Margin="0,3" Click="FloodFill_Click"/>
                     <Button Content="Rectangle select" Padding="9" Margin="0,3" Click="Selection_Click"/>
                     <Button Content="Clear selection" Padding="9" Margin="0,3" Click="ClearSelection_Click"/>
