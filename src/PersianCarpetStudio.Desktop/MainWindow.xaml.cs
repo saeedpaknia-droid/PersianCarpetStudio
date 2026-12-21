@@ -1146,6 +1146,59 @@ public partial class MainWindow : Window
             RegionListBox.SelectedIndex = Math.Clamp(previousSelection, 0, _regions.Count - 1);
     }
 
+
+    private void CalculateYarn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null)
+        {
+            StatusText.Text = "Open a carpet map before calculating yarn consumption.";
+            return;
+        }
+
+        if (!double.TryParse(YarnGramsPerThousandBox.Text,
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.CurrentCulture, out var gramsPerThousand) ||
+            !double.IsFinite(gramsPerThousand) || gramsPerThousand <= 0)
+        {
+            MessageBox.Show(this,
+                "Enter the measured yarn weight in grams required for 1,000 knots. Without this calibration the result cannot be reliable.",
+                "Yarn calibration required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!double.TryParse(YarnWastePercentBox.Text,
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.CurrentCulture, out var wastePercent) ||
+            !double.IsFinite(wastePercent) || wastePercent < 0 || wastePercent > 500)
+        {
+            MessageBox.Show(this, "Enter a waste allowance from 0 to 500 percent.",
+                "Invalid waste allowance", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            var estimate = YarnConsumptionEstimator.Estimate(_currentDocument, gramsPerThousand, wastePercent);
+            var colorLines = estimate.Colors
+                .Where(color => color.KnotCount > 0)
+                .OrderByDescending(color => color.Grams)
+                .Select(color => $"#{color.Color.Red:X2}{color.Color.Green:X2}{color.Color.Blue:X2}: " +
+                    $"{color.KnotCount:N0} knots — {color.Grams:N1} g");
+            var message = $"Total knots: {estimate.TotalKnots:N0}\n" +
+                $"Base yarn: {estimate.BaseGrams:N1} g\n" +
+                $"Waste allowance ({wastePercent:0.##}%): {estimate.WasteGrams:N1} g\n" +
+                $"Estimated total: {estimate.TotalGrams:N1} g ({estimate.TotalGrams / 1000d:N3} kg)\n\n" +
+                "Consumption by palette color:\n" + string.Join("\n", colorLines);
+            MessageBox.Show(this, message, "Yarn consumption estimate",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g including {wastePercent:0.##}% allowance.";
+        }
+        catch (ArgumentException ex)
+        {
+            ShowError("Yarn calculation failed", ex);
+        }
+    }
+
     private void Analyze_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;
