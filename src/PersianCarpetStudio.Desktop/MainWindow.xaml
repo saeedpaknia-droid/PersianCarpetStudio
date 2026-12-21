@@ -32,6 +32,7 @@
                 <StackPanel>
                     <TextBlock Text="EDIT TOOLS" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
                     <Button Content="Knot pencil" Padding="9" Margin="0,3" Click="Pencil_Click"/>
+                    <Button Content="Reset zoom (100%)" Padding="9" Margin="0,3" Click="ResetZoom_Click"/>
                     <Button Content="Undo" Padding="9" Margin="0,3" Click="Undo_Click"/>
                     <Button Content="Redo" Padding="9" Margin="0,3" Click="Redo_Click"/>
                     <TextBlock Text="PALETTE" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,18,0,8"/>
@@ -42,11 +43,11 @@
                 </StackPanel>
             </Border>
             <Border Grid.Column="1" Background="#FF171A20" CornerRadius="8" Padding="8">
-                <ScrollViewer x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="Map_PreviewMouseWheel">
                     <Grid>
                         <Image x:Name="CarpetPreview" Stretch="None" SnapsToDevicePixels="True"
                                RenderOptions.BitmapScalingMode="NearestNeighbor"
-                               MouseLeftButtonDown="CarpetPreview_MouseLeftButtonDown" Visibility="Collapsed"/>
+                               MouseLeftButtonDown="CarpetPreview_MouseLeftButtonDown" MouseMove="CarpetPreview_MouseMove" MouseLeftButtonUp="CarpetPreview_MouseLeftButtonUp" Visibility="Collapsed"/>
                         <TextBlock x:Name="EmptyState" Text="Open a BMP or PNG image, or a .pcstudio project."
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFB8BEC8"
                                    FontSize="17" TextWrapping="Wrap" MaxWidth="360"/>

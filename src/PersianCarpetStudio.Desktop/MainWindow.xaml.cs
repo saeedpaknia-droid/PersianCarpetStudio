@@ -17,8 +17,14 @@ public partial class MainWindow : Window
     private int _selectedColorIndex;
     private bool _pencilEnabled = true;
     private string? _currentProjectPath;
+    private readonly ScaleTransform _zoomTransform = new(1, 1);
 
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        CarpetPreview.RenderTransform = _zoomTransform;
+        CarpetPreview.RenderTransformOrigin = new Point(0, 0);
+    }
 
     private void OpenImage_Click(object sender, RoutedEventArgs e)
     {
@@ -171,15 +177,51 @@ public partial class MainWindow : Window
     private void CarpetPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (!_pencilEnabled || _currentDocument is null || _history is null) return;
-        var point = e.GetPosition(CarpetPreview);
+        CarpetPreview.CaptureMouse();
+        PaintAt(e.GetPosition(CarpetPreview));
+    }
+
+    private void CarpetPreview_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (CarpetPreview.IsMouseCaptured && e.LeftButton == MouseButtonState.Pressed)
+            PaintAt(e.GetPosition(CarpetPreview));
+    }
+
+    private void CarpetPreview_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (CarpetPreview.IsMouseCaptured) CarpetPreview.ReleaseMouseCapture();
+    }
+
+    private void PaintAt(Point point)
+    {
+        if (!_pencilEnabled || _currentDocument is null || _history is null) return;
         var x = (int)point.X;
         var y = (int)point.Y;
         if ((uint)x >= (uint)_currentDocument.Grid.Width || (uint)y >= (uint)_currentDocument.Grid.Height) return;
-        if (_history.Paint(x, y, _selectedColorIndex))
-        {
-            RefreshMap();
-            StatusText.Text = $"Painted knot ({x}, {y}) with palette index {_selectedColorIndex}.";
-        }
+        if (!_history.Paint(x, y, _selectedColorIndex)) return;
+        var color = _currentDocument.Palette[_selectedColorIndex];
+        var pixel = new[] { color.Blue, color.Green, color.Red, color.Alpha };
+        if (CarpetPreview.Source is WriteableBitmap bitmap)
+            bitmap.WritePixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+        StatusText.Text = $"Painted knot ({x}, {y}) with palette index {_selectedColorIndex}.";
+    }
+
+    private void Map_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        var factor = e.Delta > 0 ? 1.2 : 1 / 1.2;
+        var next = Math.Clamp(_zoomTransform.ScaleX * factor, 0.1, 16);
+        _zoomTransform.ScaleX = next;
+        _zoomTransform.ScaleY = next;
+        StatusText.Text = $"Zoom: {next:P0}";
+        e.Handled = true;
+    }
+
+    private void ResetZoom_Click(object sender, RoutedEventArgs e)
+    {
+        _zoomTransform.ScaleX = 1;
+        _zoomTransform.ScaleY = 1;
+        StatusText.Text = "Zoom reset to 100%.";
     }
 
     private void Pencil_Click(object sender, RoutedEventArgs e)
