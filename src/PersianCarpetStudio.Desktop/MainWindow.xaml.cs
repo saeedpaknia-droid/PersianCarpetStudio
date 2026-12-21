@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private KnotEditHistory? _history;
     private int _selectedColorIndex;
     private bool _pencilEnabled = true;
+    private bool _fillEnabled;
     private string? _currentProjectPath;
     private readonly ScaleTransform _zoomTransform = new(1, 1);
 
@@ -199,7 +200,23 @@ public partial class MainWindow : Window
 
     private void CarpetPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (!_pencilEnabled || _currentDocument is null || _history is null) return;
+        if (_currentDocument is null || _history is null) return;
+        if (_fillEnabled)
+        {
+            var point = e.GetPosition(CarpetPreview);
+            var x = (int)point.X;
+            var y = (int)point.Y;
+            if ((uint)x >= (uint)_currentDocument.Grid.Width || (uint)y >= (uint)_currentDocument.Grid.Height) return;
+            try
+            {
+                var changed = _history.FloodFill(x, y, _selectedColorIndex);
+                if (changed > 0) RefreshMap();
+                StatusText.Text = changed == 0 ? "Flood fill: region already has the selected color." : $"Flood fill changed {changed:N0} knots. One Undo reverses the whole fill.";
+            }
+            catch (InvalidOperationException ex) { ShowError("Flood fill stopped safely", ex); }
+            return;
+        }
+        if (!_pencilEnabled) return;
         CarpetPreview.CaptureMouse();
         PaintAt(e.GetPosition(CarpetPreview));
     }
@@ -247,10 +264,18 @@ public partial class MainWindow : Window
         StatusText.Text = "Zoom reset to 100%.";
     }
 
+    private void FloodFill_Click(object sender, RoutedEventArgs e)
+    {
+        _fillEnabled = !_fillEnabled;
+        _pencilEnabled = !_fillEnabled;
+        StatusText.Text = _fillEnabled ? "Flood fill selected: click a region to replace its connected color." : "Knot pencil selected.";
+    }
+
     private void Pencil_Click(object sender, RoutedEventArgs e)
     {
-        _pencilEnabled = !_pencilEnabled;
-        StatusText.Text = _pencilEnabled ? "Knot pencil enabled." : "Knot pencil disabled.";
+        _pencilEnabled = true;
+        _fillEnabled = false;
+        StatusText.Text = "Knot pencil selected.";
     }
 
     private void Undo_Click(object sender, RoutedEventArgs e)

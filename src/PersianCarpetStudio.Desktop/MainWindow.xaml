@@ -33,6 +33,7 @@
                 <StackPanel>
                     <TextBlock Text="EDIT TOOLS" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
                     <Button Content="Knot pencil" Padding="9" Margin="0,3" Click="Pencil_Click"/>
+                    <Button Content="Flood fill" Padding="9" Margin="0,3" Click="FloodFill_Click"/>
                     <Button Content="Reset zoom (100%)" Padding="9" Margin="0,3" Click="ResetZoom_Click"/>
                     <Button Content="Undo" Padding="9" Margin="0,3" Click="Undo_Click"/>
                     <Button Content="Redo" Padding="9" Margin="0,3" Click="Redo_Click"/>
