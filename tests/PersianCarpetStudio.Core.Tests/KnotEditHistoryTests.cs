@@ -47,6 +47,54 @@ public sealed class KnotEditHistoryTests
         Assert.True(history.Redo());
     }
 
+    [Theory]
+    [InlineData(90, new int[] { 4, 1, 5, 2, 6, 3 })]
+    [InlineData(180, new int[] { 6, 5, 4, 3, 2, 1 })]
+    [InlineData(270, new int[] { 3, 6, 2, 5, 1, 4 })]
+    public void RotateSelection_RotatesExactIndicesAndSupportsUndoRedo(int degrees, int[] expected)
+    {
+        var grid = new KnotGrid(4, 4);
+        for (var y = 0; y < 2; y++)
+        for (var x = 0; x < 3; x++)
+            grid.SetColorIndex(x, y, y * 3 + x + 1);
+        var original = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 2, 1);
+        history.RotateSelection(selection, degrees);
+        var actual = grid.ToArray();
+        var resultWidth = degrees == 180 ? 3 : 2;
+        var resultHeight = degrees == 180 ? 2 : 3;
+        for (var y = 0; y < resultHeight; y++)
+        for (var x = 0; x < resultWidth; x++)
+            Assert.Equal(expected[y * resultWidth + x], grid.GetColorIndex(x, y));
+        Assert.True(history.Undo());
+        Assert.Equal(original, grid.ToArray());
+        Assert.True(history.Redo());
+        Assert.Equal(actual, grid.ToArray());
+    }
+
+    [Fact]
+    public void RotateSelection_WhenRotatedBoundsDoNotFit_LeavesGridUnchanged()
+    {
+        var grid = new KnotGrid(3, 2);
+        grid.SetColorIndex(0, 0, 7);
+        var original = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 2, 1);
+        Assert.Throws<ArgumentException>(() => history.RotateSelection(selection, 90));
+        Assert.Equal(original, grid.ToArray());
+        Assert.False(history.CanUndo);
+    }
+
+    [Fact]
+    public void RotateSelection_RejectsUnsupportedAngle()
+    {
+        var grid = new KnotGrid(2, 2);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 1, 1);
+        var history = new KnotEditHistory(grid);
+        Assert.Throws<ArgumentOutOfRangeException>(() => history.RotateSelection(selection, 45));
+    }
+
     [Fact]
     public void NewPaint_ClearsRedoHistory()
     {

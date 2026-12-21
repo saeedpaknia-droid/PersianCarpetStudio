@@ -42,6 +42,9 @@
                     <Button Content="Fill selection" Padding="9" Margin="0,3" Click="FillSelection_Click"/>
                     <Button Content="Mirror selection horizontally" Padding="9" Margin="0,3" Click="MirrorSelectionHorizontal_Click"/>
                     <Button Content="Mirror selection vertically" Padding="9" Margin="0,3" Click="MirrorSelectionVertical_Click"/>
+                    <Button Content="Rotate selection 90°" Padding="9" Margin="0,3" Click="RotateSelection90_Click"/>
+                    <Button Content="Rotate selection 180°" Padding="9" Margin="0,3" Click="RotateSelection180_Click"/>
+                    <Button Content="Rotate selection 270°" Padding="9" Margin="0,3" Click="RotateSelection270_Click"/>
                     <Button Content="Copy selection" Padding="9" Margin="0,3" Click="CopySelection_Click"/>
                     <Button Content="Cut selection" Padding="9" Margin="0,3" Click="CutSelection_Click"/>
                     <Button Content="Paste selection" Padding="9" Margin="0,3" Click="PasteSelection_Click"/>

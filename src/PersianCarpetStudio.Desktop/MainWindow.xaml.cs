@@ -604,6 +604,37 @@ public partial class MainWindow : Window
         }
     }
 
+    private void RotateSelection90_Click(object sender, RoutedEventArgs e) => RotateSelection(90);
+    private void RotateSelection180_Click(object sender, RoutedEventArgs e) => RotateSelection(180);
+    private void RotateSelection270_Click(object sender, RoutedEventArgs e) => RotateSelection(270);
+
+    private void RotateSelection(int degrees)
+    {
+        if (_currentDocument is null || _selection is null || _history is null)
+        {
+            StatusText.Text = "Select a rectangular area before rotating it.";
+            return;
+        }
+        try
+        {
+            var oldSelection = _selection;
+            var changed = _history.RotateSelection(oldSelection, degrees);
+            var newWidth = degrees == 180 ? oldSelection.Width : oldSelection.Height;
+            var newHeight = degrees == 180 ? oldSelection.Height : oldSelection.Width;
+            _selection = KnotSelection.FromDrag(_currentDocument.Grid, oldSelection.Left, oldSelection.Top,
+                oldSelection.Left + newWidth - 1, oldSelection.Top + newHeight - 1);
+            _selectionStart = new Point(_selection.Left, _selection.Top);
+            RefreshMap();
+            StatusText.Text = changed == 0
+                ? $"Rotation {degrees}° did not change the selected colors."
+                : $"Rotated selection {degrees}° clockwise; {changed:N0} knots changed. Ctrl+Z reverses the operation.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Rotate selection failed", ex);
+        }
+    }
+
     private void CopySelection_Click(object sender, RoutedEventArgs e)    {
         if (_selection is null || _currentDocument is null) return;
         try

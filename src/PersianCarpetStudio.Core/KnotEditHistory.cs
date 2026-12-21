@@ -193,7 +193,55 @@ public sealed class KnotEditHistory
         return result.Length;
     }
 
-    public bool Undo()    {
+    /// <summary>Rotates a selection clockwise by 90, 180, or 270 degrees, anchored at its top-left corner.</summary>
+    public int RotateSelection(KnotSelection selection, int clockwiseDegrees, int maximumCells = 1_000_000)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ValidateSelectionLimit(selection, maximumCells);
+        selection.ValidateGrid(_grid);
+        if (clockwiseDegrees is not (90 or 180 or 270))
+            throw new ArgumentOutOfRangeException(nameof(clockwiseDegrees), "Rotation must be 90, 180, or 270 degrees clockwise.");
+
+        var source = selection.CopyFrom(_grid);
+        var rotatedWidth = clockwiseDegrees == 180 ? source.Width : source.Height;
+        var rotatedHeight = clockwiseDegrees == 180 ? source.Height : source.Width;
+        if ((long)selection.Left + rotatedWidth > _grid.Width ||
+            (long)selection.Top + rotatedHeight > _grid.Height)
+            throw new ArgumentException("The rotated selection does not fit inside the map from its current top-left corner.");
+
+        var finalValues = new Dictionary<int, int>();
+        for (var y = 0; y < selection.Height; y++)
+        for (var x = 0; x < selection.Width; x++)
+            finalValues[(selection.Top + y) * _grid.Width + selection.Left + x] = 0;
+
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+        {
+            var (destinationX, destinationY) = clockwiseDegrees switch
+            {
+                90 => (source.Height - 1 - y, x),
+                180 => (source.Width - 1 - x, source.Height - 1 - y),
+                270 => (y, source.Width - 1 - x),
+                _ => throw new InvalidOperationException()
+            };
+            var index = (selection.Top + destinationY) * _grid.Width + selection.Left + destinationX;
+            finalValues[index] = source.GetColorIndex(x, y);
+        }
+
+        var changes = new List<Change>();
+        foreach (var pair in finalValues)
+        {
+            var x = pair.Key % _grid.Width;
+            var y = pair.Key / _grid.Width;
+            var before = _grid.GetColorIndex(x, y);
+            if (before != pair.Value) changes.Add(new Change(x, y, before, pair.Value));
+        }
+        var result = changes.ToArray();
+        Apply(result);
+        return result.Length;
+    }
+
+    public bool Undo()
         if (!_undo.TryPop(out var changes)) return false;
         for (var i = changes.Length - 1; i >= 0; i--)
         {
