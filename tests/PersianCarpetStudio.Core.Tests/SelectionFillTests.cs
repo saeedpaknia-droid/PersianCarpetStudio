@@ -14,8 +14,8 @@ public sealed class SelectionFillTests
         var selection = KnotSelection.FromDrag(grid, 2, 2, 1, 0);
         var history = new KnotEditHistory(grid);
 
-        Assert.Equal(4, history.FillSelection(selection, 2));
-        Assert.Equal(new[] { 1, 0, 0, 0, 0, 2, 2, 0, 0, 2, 2, 1 }, grid.ToArray());
+        Assert.Equal(6, history.FillSelection(selection, 2));
+        Assert.Equal(new[] { 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 2, 1 }, grid.ToArray());
         Assert.True(history.Undo());
         Assert.Equal(new[] { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }, grid.ToArray());
         Assert.True(history.Redo());
