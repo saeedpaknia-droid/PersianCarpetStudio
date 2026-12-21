@@ -5,6 +5,7 @@ using System.IO;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -1335,6 +1336,157 @@ public partial class MainWindow : Window
         catch (ArgumentException ex)
         {
             ShowError("Yarn calculation failed", ex);
+        }
+    }
+
+    private void PrintYarnReport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null)
+        {
+            StatusText.Text = "Open a carpet map before printing a yarn report.";
+            return;
+        }
+
+        if (!double.TryParse(YarnWastePercentBox.Text,
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.CurrentCulture, out var wastePercent) ||
+            !double.IsFinite(wastePercent) || wastePercent < 0 || wastePercent > 500)
+        {
+            MessageBox.Show(this, "Enter a waste allowance from 0 to 500 percent.",
+                "Invalid waste allowance", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        YarnConsumptionEstimate estimate;
+        try
+        {
+            if (_yarnProfiles.Count > 0)
+            {
+                estimate = YarnConsumptionEstimator.Estimate(_currentDocument, _yarnProfiles, wastePercent);
+            }
+            else
+            {
+                if (!double.TryParse(YarnGramsPerThousandBox.Text,
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.CurrentCulture, out var calibration) ||
+                    !double.IsFinite(calibration) || calibration <= 0)
+                {
+                    MessageBox.Show(this,
+                        "Set yarn profiles for each used color, or enter a shared grams-per-1,000-knots calibration.",
+                        "Yarn calibration required", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                estimate = YarnConsumptionEstimator.Estimate(_currentDocument, calibration, wastePercent);
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            ShowError("Yarn report calculation failed", ex);
+            return;
+        }
+
+        var currencyUnit = YarnCurrencyUnitBox.Text.Trim();
+        if (estimate.TotalEstimatedPurchaseCost > 0 && string.IsNullOrWhiteSpace(currencyUnit))
+        {
+            MessageBox.Show(this, "Enter the currency name used for the purchase prices (for example, toman or euro).",
+                "Currency unit required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            YarnCurrencyUnitBox.Focus();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(currencyUnit)) currencyUnit = "not specified";
+
+        var analysis = CarpetAnalyzer.Analyze(_currentDocument);
+        var document = new FlowDocument
+        {
+            PagePadding = new Thickness(36),
+            ColumnWidth = 1000,
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 10
+        };
+        document.Blocks.Add(new Paragraph(new Run("PERSIAN CARPET STUDIO — YARN & MATERIAL COST REPORT"))
+        {
+            FontSize = 17,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 0, 0, 12)
+        });
+        document.Blocks.Add(new Paragraph(new Run($"Project: {_currentDocument.Name}"))
+        {
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold
+        });
+        document.Blocks.Add(new Paragraph(new Run(
+            $"Map: {analysis.WidthKnots:N0} × {analysis.HeightKnots:N0} knots    " +
+            $"Approx. size: {analysis.WidthCentimeters:0.0} × {analysis.HeightCentimeters:0.0} cm    " +
+            $"Density: {_currentDocument.Density.Horizontal:0.##} × {_currentDocument.Density.Vertical:0.##} knots / 7 cm"))
+        {
+            Margin = new Thickness(0, 0, 0, 10)
+        });
+
+        var table = new Table { CellSpacing = 0 };
+        var headers = new[] { "Color", "Material", "Knots", "Base (g)", "Waste (g)", "Stock (g)", "Buy (g)", "Price/kg", $"Cost ({currencyUnit})" };
+        foreach (var _ in headers) table.Columns.Add(new TableColumn());
+        var headerGroup = new TableRowGroup();
+        var headerRow = new TableRow { Background = System.Windows.Media.Brushes.LightGray };
+        foreach (var header in headers)
+            headerRow.Cells.Add(new TableCell(new Paragraph(new Run(header)) { FontWeight = FontWeights.Bold, Margin = new Thickness(3) }));
+        headerGroup.Rows.Add(headerRow);
+        table.RowGroups.Add(headerGroup);
+
+        var rows = new TableRowGroup();
+        foreach (var color in estimate.Colors.OrderByDescending(item => item.Grams))
+        {
+            _yarnProfiles.TryGetValue(color.PaletteIndex, out var profile);
+            var hex = $"#{color.Color.Red:X2}{color.Color.Green:X2}{color.Color.Blue:X2}";
+            var row = new TableRow();
+            var values = new[]
+            {
+                hex, color.MaterialName, color.KnotCount.ToString("N0"),
+                color.Grams.ToString("N1"), (color.Grams * wastePercent / 100d).ToString("N1"),
+                color.InventoryGrams.ToString("N1"), color.PurchaseGrams.ToString("N1"),
+                (profile?.PricePerKilogram ?? 0).ToString("N0"),
+                color.EstimatedPurchaseCost.ToString("N0")
+            };
+            foreach (var value in values)
+                row.Cells.Add(new TableCell(new Paragraph(new Run(value)) { Margin = new Thickness(3) }));
+            rows.Rows.Add(row);
+        }
+        table.RowGroups.Add(rows);
+        document.Blocks.Add(table);
+
+        document.Blocks.Add(new Paragraph(new Run(
+            $"TOTALS    Knots: {estimate.TotalKnots:N0}    Base yarn: {estimate.BaseGrams:N1} g    " +
+            $"Waste: {estimate.WasteGrams:N1} g    Required: {estimate.TotalGrams:N1} g ({estimate.TotalGrams / 1000d:N3} kg)    " +
+            $"Stock: {estimate.TotalInventoryGrams:N1} g    Purchase: {estimate.TotalPurchaseGrams:N1} g    " +
+            $"Estimated cost: {estimate.TotalEstimatedPurchaseCost:N0} {currencyUnit}"))
+        {
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 12, 0, 8)
+        });
+        document.Blocks.Add(new Paragraph(new Run(
+            $"Estimate basis: measured calibration in grams per 1,000 knots; waste allowance {wastePercent:0.##}%. " +
+            "Results are estimates and depend on the accuracy of the entered calibration, stock, and purchase prices."))
+        {
+            FontStyle = FontStyles.Italic,
+            FontSize = 9
+        });
+        document.Blocks.Add(new Paragraph(new Run($"Generated: {DateTime.Now:g}"))
+        {
+            FontSize = 8,
+            Foreground = System.Windows.Media.Brushes.Gray
+        });
+
+        var dialog = new PrintDialog();
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var paginator = ((IDocumentPaginatorSource)document).DocumentPaginator;
+            paginator.PageSize = new Size(dialog.PrintableAreaWidth, dialog.PrintableAreaHeight);
+            dialog.PrintDocument(paginator, $"Yarn report - {_currentDocument.Name}");
+            StatusText.Text = "Yarn cost report sent to the selected printer.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            ShowError("Yarn report print failed", ex);
         }
     }
 

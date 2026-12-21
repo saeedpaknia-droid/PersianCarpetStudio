@@ -137,7 +137,10 @@
                     <TextBlock Text="Waste allowance (%)" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="YarnWastePercentBox" Text="0" Padding="5" Margin="0,3,0,6"/>
                     <Button Content="Manage yarn profiles and stock" Padding="9" Margin="0,0,0,5" Click="ManageYarnProfiles_Click"/>
+                    <TextBlock Text="Currency unit for entered prices (e.g. toman, euro)" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap" Margin="0,6,0,2"/>
+                    <TextBox x:Name="YarnCurrencyUnitBox" Text="" Padding="5" Margin="0,2,0,6"/>
                     <Button Content="Calculate yarn consumption" Padding="9" Click="CalculateYarn_Click"/>
+                    <Button Content="Print yarn and cost report" Padding="9" Margin="0,5,0,0" Click="PrintYarnReport_Click"/>
                     <TextBlock Text="Enter a measured yarn calibration for a realistic estimate." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,5,0,0"/>
                     <TextBlock Text="Density (knots / 7 cm)" Foreground="#FFB8BEC8" Margin="0,14,0,3"/>
                     <TextBlock x:Name="DensityValue" Text="—"/>
