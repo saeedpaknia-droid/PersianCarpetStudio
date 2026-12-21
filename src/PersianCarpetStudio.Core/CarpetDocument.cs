@@ -1,9 +1,12 @@
 namespace PersianCarpetStudio.Core;
 
-/// <summary>A validated carpet map: knot grid, palette, and independent density.</summary>
+/// <summary>A validated carpet map: knot grid, palette, density, and semantic regions.</summary>
 public sealed class CarpetDocument
 {
-    public CarpetDocument(string name, KnotGrid grid, CarpetPalette palette, CarpetDensity density)
+    private readonly CarpetRegion[] _regions;
+
+    public CarpetDocument(string name, KnotGrid grid, CarpetPalette palette, CarpetDensity density,
+        IEnumerable<CarpetRegion>? regions = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("A project name is required.", nameof(name));
@@ -22,10 +25,17 @@ public sealed class CarpetDocument
                     $"Grid cell ({x}, {y}) references palette index {index}, but the palette has {palette.Count} colors.",
                     nameof(grid));
         }
+
+        _regions = regions?.ToArray() ?? Array.Empty<CarpetRegion>();
+        if (_regions.Any(region => region is null))
+            throw new ArgumentException("Region collection cannot contain null entries.", nameof(regions));
+        foreach (var region in _regions)
+            region.ValidateAgainst(grid);
     }
 
     public string Name { get; }
     public KnotGrid Grid { get; }
     public CarpetPalette Palette { get; }
     public CarpetDensity Density { get; }
+    public IReadOnlyList<CarpetRegion> Regions => Array.AsReadOnly(_regions);
 }

@@ -7,7 +7,7 @@ namespace PersianCarpetStudio.Application;
 /// <summary>Versioned JSON persistence for lossless carpet projects.</summary>
 public static class CarpetProjectFile
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -32,7 +32,8 @@ public static class CarpetProjectFile
             document.Grid.ToArray(),
             document.Palette.ToArray(),
             document.Density.Horizontal,
-            document.Density.Vertical);
+            document.Density.Vertical,
+            document.Regions.ToArray());
         try
         {
             await using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
@@ -51,7 +52,7 @@ public static class CarpetProjectFile
         await using var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
         var data = await JsonSerializer.DeserializeAsync<ProjectData>(stream, Options, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidDataException("The project file is empty or invalid.");
-        if (data.SchemaVersion != CurrentSchemaVersion)
+        if (data.SchemaVersion is < 1 or > CurrentSchemaVersion)
             throw new InvalidDataException($"Unsupported project schema version: {data.SchemaVersion}.");
         if (data.Width <= 0 || data.Height <= 0 || data.Cells is null || data.Palette is null)
             throw new InvalidDataException("The project file is missing required grid or palette data.");
@@ -67,7 +68,8 @@ public static class CarpetProjectFile
             data.Name,
             grid,
             new CarpetPalette(data.Palette),
-            new CarpetDensity(data.HorizontalDensity, data.VerticalDensity));
+            new CarpetDensity(data.HorizontalDensity, data.VerticalDensity),
+            data.Regions);
     }
 
     private sealed record ProjectData(
@@ -78,5 +80,6 @@ public static class CarpetProjectFile
         int[]? Cells,
         PaletteColor[]? Palette,
         double HorizontalDensity,
-        double VerticalDensity);
+        double VerticalDensity,
+        CarpetRegion[]? Regions = null);
 }

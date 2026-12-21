@@ -7,15 +7,23 @@ namespace PersianCarpetStudio.Core.Tests;
 public sealed class CarpetProjectFileTests
 {
     [Fact]
-    public async Task SaveAndLoad_PreservesGridPaletteAndDensity()
+    public async Task SaveAndLoad_PreservesGridPaletteDensityAndRegions()
     {
-        var grid = new KnotGrid(2, 2);
+        var grid = new KnotGrid(8, 6);
         grid.SetColorIndex(1, 0, 1);
         grid.SetColorIndex(0, 1, 1);
+        var regions = new[]
+        {
+            new CarpetRegion("ترنج", CarpetRegionKind.Medallion, 2, 1, 4, 4,
+                RegionResizePolicy.PreserveAspect),
+            new CarpetRegion("حاشیه بالا", CarpetRegionKind.Border, 0, 0, 8, 1,
+                RegionResizePolicy.RepeatPattern)
+        };
         var source = new CarpetDocument("sample",
             grid,
             new CarpetPalette([new PaletteColor(10, 20, 30), new PaletteColor(200, 150, 100, 128)]),
-            new CarpetDensity(31, 29));
+            new CarpetDensity(31, 29),
+            regions);
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
 
         try
@@ -27,6 +35,7 @@ public sealed class CarpetProjectFileTests
             Assert.Equal(source.Palette.ToArray(), loaded.Palette.ToArray());
             Assert.Equal(31, loaded.Density.Horizontal);
             Assert.Equal(29, loaded.Density.Vertical);
+            Assert.Equal(regions, loaded.Regions);
         }
         finally
         {
