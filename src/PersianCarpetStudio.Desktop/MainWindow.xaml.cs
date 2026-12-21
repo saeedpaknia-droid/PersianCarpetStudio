@@ -1,52 +1,227 @@
 using Microsoft.Win32;
-using System.Windows;
+using PersianCarpetStudio.Application;
 using PersianCarpetStudio.Core;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace PersianCarpetStudio.Desktop;
 
 public partial class MainWindow : Window
 {
     private CarpetDocument? _currentDocument;
+    private KnotEditHistory? _history;
+    private int _selectedColorIndex;
+    private bool _pencilEnabled = true;
+    private string? _currentProjectPath;
 
-    public MainWindow()
-    {
-        InitializeComponent();
-    }
+    public MainWindow() => InitializeComponent();
 
     private void OpenImage_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
             Title = "Open a carpet map image",
-            Filter = "Carpet map images (*.bmp;*.png)|*.bmp;*.png|Bitmap images (*.bmp)|*.bmp|PNG images (*.png)|*.png",
-            CheckFileExists = true,
-            Multiselect = false
+            Filter = "Carpet map images (*.bmp;*.png)|*.bmp;*.png|All files (*.*)|*.*",
+            CheckFileExists = true
         };
-
-        if (dialog.ShowDialog(this) != true)
-            return;
-
+        if (dialog.ShowDialog(this) != true) return;
         try
         {
             var imported = CarpetImageImporter.Load(dialog.FileName);
-            _currentDocument = imported.Document;
-            CarpetPreview.Source = imported.Preview;
-            CarpetPreview.Visibility = Visibility.Visible;
-            EmptyState.Visibility = Visibility.Collapsed;
-
-            WidthValue.Text = _currentDocument.Grid.Width.ToString("N0");
-            HeightValue.Text = _currentDocument.Grid.Height.ToString("N0");
-            PaletteValue.Text = _currentDocument.Palette.Count.ToString("N0");
-            ProjectStatus.Text = _currentDocument.Name;
-            StatusText.Text =
-                $"Imported {dialog.SafeFileName} • {_currentDocument.Grid.Width:N0} × {_currentDocument.Grid.Height:N0} • {_currentDocument.Palette.Count:N0} exact RGBA colors";
+            SetDocument(imported.Document);
+            _currentProjectPath = null;
+            StatusText.Text = $"Imported {dialog.SafeFileName}; exact decoded RGBA colors retained.";
         }
-        catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException or
-            ArgumentException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
         {
-            MessageBox.Show(this, $"The image could not be imported.\n\n{exception.Message}",
-                "Import failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("Import failed", ex);
         }
     }
+
+    private async void OpenProject_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "Persian Carpet Studio (*.pcstudio)|*.pcstudio|JSON files (*.json)|*.json", CheckFileExists = true };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var document = await CarpetProjectFile.LoadAsync(dialog.FileName);
+            SetDocument(document);
+            _currentProjectPath = dialog.FileName;
+            StatusText.Text = $"Opened project: {dialog.SafeFileName}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException or NotSupportedException or System.Text.Json.JsonException)
+        {
+            ShowError("Open project failed", ex);
+        }
+    }
+
+    private async void SaveProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Persian Carpet Studio (*.pcstudio)|*.pcstudio",
+            DefaultExt = ".pcstudio",
+            FileName = _currentProjectPath is null ? _currentDocument.Name + ".pcstudio" : Path.GetFileName(_currentProjectPath)
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            await CarpetProjectFile.SaveAsync(_currentDocument, dialog.FileName);
+            _currentProjectPath = dialog.FileName;
+            StatusText.Text = $"Saved: {dialog.FileName}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError("Save failed", ex);
+        }
+    }
+
+    private void ExportImage_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        var dialog = new SaveFileDialog
+        {
+            Filter = "PNG image (*.png)|*.png|BMP image (*.bmp)|*.bmp",
+            DefaultExt = ".png",
+            FileName = _currentDocument.Name + ".png"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            BitmapEncoder encoder = Path.GetExtension(dialog.FileName).Equals(".bmp", StringComparison.OrdinalIgnoreCase)
+                ? new BmpBitmapEncoder()
+                : new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(CarpetRenderer.Render(_currentDocument)));
+            using var stream = File.Create(dialog.FileName);
+            encoder.Save(stream);
+            StatusText.Text = $"Exported pixel grid: {dialog.FileName}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            ShowError("Export failed", ex);
+        }
+    }
+
+    private void SetDocument(CarpetDocument document)
+    {
+        _currentDocument = document;
+        _history = new KnotEditHistory(document.Grid);
+        _selectedColorIndex = 0;
+        RefreshMap();
+        RefreshProperties();
+        RefreshPalette();
+    }
+
+    private void RefreshMap()
+    {
+        if (_currentDocument is null) return;
+        CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+        CarpetPreview.Visibility = Visibility.Visible;
+        EmptyState.Visibility = Visibility.Collapsed;
+    }
+
+    private void RefreshProperties()
+    {
+        if (_currentDocument is null) return;
+        ProjectNameValue.Text = _currentDocument.Name;
+        WidthValue.Text = _currentDocument.Grid.Width.ToString("N0");
+        HeightValue.Text = _currentDocument.Grid.Height.ToString("N0");
+        PaletteValue.Text = _currentDocument.Palette.Count.ToString("N0");
+        DensityValue.Text = $"{_currentDocument.Density.Horizontal:0.##} × {_currentDocument.Density.Vertical:0.##}";
+    }
+
+    private void RefreshPalette()
+    {
+        PalettePanel.Children.Clear();
+        if (_currentDocument is null) return;
+        for (var i = 0; i < _currentDocument.Palette.Count; i++)
+        {
+            var color = _currentDocument.Palette[i];
+            var button = new Button
+            {
+                Width = 29,
+                Height = 29,
+                Margin = new Thickness(2),
+                Padding = new Thickness(0),
+                BorderThickness = new Thickness(i == _selectedColorIndex ? 3 : 1),
+                BorderBrush = i == _selectedColorIndex ? Brushes.White : Brushes.Gray,
+                Background = new SolidColorBrush(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue)),
+                ToolTip = $"Palette {i}: #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
+                Tag = i
+            };
+            button.Click += PaletteColor_Click;
+            PalettePanel.Children.Add(button);
+        }
+        var selected = _currentDocument.Palette[_selectedColorIndex];
+        SelectedColorText.Text = $"Selected #{selected.Red:X2}{selected.Green:X2}{selected.Blue:X2} (index {_selectedColorIndex})";
+    }
+
+    private void PaletteColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: int index }) return;
+        _selectedColorIndex = index;
+        RefreshPalette();
+    }
+
+    private void CarpetPreview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_pencilEnabled || _currentDocument is null || _history is null) return;
+        var point = e.GetPosition(CarpetPreview);
+        var x = (int)point.X;
+        var y = (int)point.Y;
+        if ((uint)x >= (uint)_currentDocument.Grid.Width || (uint)y >= (uint)_currentDocument.Grid.Height) return;
+        if (_history.Paint(x, y, _selectedColorIndex))
+        {
+            RefreshMap();
+            StatusText.Text = $"Painted knot ({x}, {y}) with palette index {_selectedColorIndex}.";
+        }
+    }
+
+    private void Pencil_Click(object sender, RoutedEventArgs e)
+    {
+        _pencilEnabled = !_pencilEnabled;
+        StatusText.Text = _pencilEnabled ? "Knot pencil enabled." : "Knot pencil disabled.";
+    }
+
+    private void Undo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_history?.Undo() == true) { RefreshMap(); StatusText.Text = "Undo completed."; }
+    }
+
+    private void Redo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_history?.Redo() == true) { RefreshMap(); StatusText.Text = "Redo completed."; }
+    }
+
+    private void Resize_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        if (!int.TryParse(ResizeWidthBox.Text, out var width) || !int.TryParse(ResizeHeightBox.Text, out var height) ||
+            width <= 0 || height <= 0 || (long)width * height > 40_000_000)
+        {
+            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is 40 million knots.", "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            _currentDocument = CarpetResizer.ResizeNearestNeighbor(_currentDocument, width, height);
+            _history = new KnotEditHistory(_currentDocument.Grid);
+            RefreshMap();
+            RefreshProperties();
+            RefreshPalette();
+            StatusText.Text = $"Resized to {width:N0} × {height:N0} using nearest-neighbor sampling. Save to keep the new dimensions.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or OverflowException)
+        {
+            ShowError("Resize failed", ex);
+        }
+    }
+
+    private void ShowError(string title, Exception exception) =>
+        MessageBox.Show(this, exception.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
 }
