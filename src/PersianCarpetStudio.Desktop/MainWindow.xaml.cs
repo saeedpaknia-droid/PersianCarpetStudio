@@ -1176,7 +1176,7 @@ public partial class MainWindow : Window
         var root = new DockPanel { Margin = new Thickness(14) };
         var help = new TextBlock
         {
-            Text = "For each used color, enter its material, measured grams per 1,000 knots, and available stock in grams.",
+            Text = "For each used color, enter material, grams per 1,000 knots, stock in grams, and purchase price per kilogram.",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 10)
         };
@@ -1196,7 +1196,7 @@ public partial class MainWindow : Window
         DockPanel.SetDock(footer, Dock.Bottom);
         root.Children.Add(footer);
 
-        var fields = new Dictionary<int, (TextBox Material, TextBox Calibration, TextBox Stock)>();
+        var fields = new Dictionary<int, (TextBox Material, TextBox Calibration, TextBox Stock, TextBox Price)>();
         var rows = new StackPanel();
         foreach (var usage in usedColors)
         {
@@ -1211,21 +1211,25 @@ public partial class MainWindow : Window
             };
             section.Children.Add(title);
             var row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var material = new TextBox { Text = existing?.MaterialName ?? "Wool", Margin = new Thickness(0, 0, 5, 0), Padding = new Thickness(5) };
             var calibration = new TextBox { Text = existing?.GramsPerThousandKnots.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? "", ToolTip = "grams per 1,000 knots", Margin = new Thickness(0, 0, 5, 0), Padding = new Thickness(5) };
-            var stock = new TextBox { Text = (existing?.InventoryGrams ?? 0).ToString(System.Globalization.CultureInfo.CurrentCulture), ToolTip = "available stock in grams", Padding = new Thickness(5) };
+            var stock = new TextBox { Text = (existing?.InventoryGrams ?? 0).ToString(System.Globalization.CultureInfo.CurrentCulture), ToolTip = "available stock in grams", Margin = new Thickness(0, 0, 5, 0), Padding = new Thickness(5) };
+            var price = new TextBox { Text = (existing?.PricePerKilogram ?? 0).ToString(System.Globalization.CultureInfo.CurrentCulture), ToolTip = "purchase price per kilogram", Padding = new Thickness(5) };
             Grid.SetColumn(material, 0);
             Grid.SetColumn(calibration, 1);
             Grid.SetColumn(stock, 2);
+            Grid.SetColumn(price, 3);
             row.Children.Add(material);
             row.Children.Add(calibration);
             row.Children.Add(stock);
+            row.Children.Add(price);
             section.Children.Add(row);
             rows.Children.Add(section);
-            fields.Add(usage.PaletteIndex, (material, calibration, stock));
+            fields.Add(usage.PaletteIndex, (material, calibration, stock, price));
         }
 
         root.Children.Add(new ScrollViewer
@@ -1248,14 +1252,17 @@ public partial class MainWindow : Window
                     !double.IsFinite(grams) || grams <= 0 ||
                     !double.TryParse(value.Stock.Text, System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.CurrentCulture, out var inventory) ||
-                    !double.IsFinite(inventory) || inventory < 0)
+                    !double.IsFinite(inventory) || inventory < 0 ||
+                    !double.TryParse(value.Price.Text, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.CurrentCulture, out var pricePerKilogram) ||
+                    !double.IsFinite(pricePerKilogram) || pricePerKilogram < 0)
                 {
                     MessageBox.Show(dialog,
-                        $"Check the material, calibration, and non-negative stock for palette index {pair.Key}.",
+                        $"Check material, calibration, stock, and non-negative price for palette index {pair.Key}.",
                         "Invalid yarn profile", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
-                updated[pair.Key] = new YarnMaterialProfile(value.Material.Text.Trim(), grams, inventory);
+                updated[pair.Key] = new YarnMaterialProfile(value.Material.Text.Trim(), grams, inventory, pricePerKilogram);
             }
 
             _yarnProfiles.Clear();
@@ -1312,17 +1319,18 @@ public partial class MainWindow : Window
                 .OrderByDescending(color => color.Grams)
                 .Select(color => $"#{color.Color.Red:X2}{color.Color.Green:X2}{color.Color.Blue:X2} " +
                     $"({color.MaterialName}): {color.KnotCount:N0} knots — {color.Grams:N1} g; " +
-                    $"stock {color.InventoryGrams:N1} g; buy {color.PurchaseGrams:N1} g");
+                    $"stock {color.InventoryGrams:N1} g; buy {color.PurchaseGrams:N1} g; cost {color.EstimatedPurchaseCost:N0}");
             var message = $"Total knots: {estimate.TotalKnots:N0}\n" +
                 $"Base yarn: {estimate.BaseGrams:N1} g\n" +
                 $"Waste allowance ({wastePercent:0.##}%): {estimate.WasteGrams:N1} g\n" +
                 $"Estimated total: {estimate.TotalGrams:N1} g ({estimate.TotalGrams / 1000d:N3} kg)\n" +
                 $"Available stock: {estimate.TotalInventoryGrams:N1} g\n" +
-                $"Estimated purchase requirement: {estimate.TotalPurchaseGrams:N1} g\n\n" +
+                $"Estimated purchase requirement: {estimate.TotalPurchaseGrams:N1} g\n" +
+                $"Estimated purchase cost: {estimate.TotalEstimatedPurchaseCost:N0} (currency follows entered price)\n\n" +
                 "Consumption by palette color:\n" + string.Join("\n", colorLines);
             MessageBox.Show(this, message, "Yarn consumption and stock estimate",
                 MessageBoxButton.OK, MessageBoxImage.Information);
-            StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g; purchase requirement {estimate.TotalPurchaseGrams:N1} g.";
+            StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g; purchase requirement {estimate.TotalPurchaseGrams:N1} g; estimated cost {estimate.TotalEstimatedPurchaseCost:N0}.
         }
         catch (ArgumentException ex)
         {

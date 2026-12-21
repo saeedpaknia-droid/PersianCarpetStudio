@@ -4,7 +4,8 @@ namespace PersianCarpetStudio.Core;
 public sealed record YarnMaterialProfile(
     string MaterialName,
     double GramsPerThousandKnots,
-    double InventoryGrams = 0);
+    double InventoryGrams = 0,
+    double PricePerKilogram = 0);
 
 /// <summary>Estimated yarn consumption and stock requirement for one palette color.</summary>
 public sealed record YarnColorEstimate(
@@ -14,7 +15,8 @@ public sealed record YarnColorEstimate(
     double Grams,
     string MaterialName = "Unspecified",
     double InventoryGrams = 0,
-    double PurchaseGrams = 0);
+    double PurchaseGrams = 0,
+    double EstimatedPurchaseCost = 0);
 
 /// <summary>Estimated yarn consumption based on measured calibrations.</summary>
 public sealed record YarnConsumptionEstimate(
@@ -26,6 +28,7 @@ public sealed record YarnConsumptionEstimate(
 {
     public double TotalInventoryGrams => Colors.Sum(color => color.InventoryGrams);
     public double TotalPurchaseGrams => Colors.Sum(color => color.PurchaseGrams);
+    public double TotalEstimatedPurchaseCost => Colors.Sum(color => color.EstimatedPurchaseCost);
 }
 
 /// <summary>
@@ -80,6 +83,10 @@ public static class YarnConsumptionEstimator
                 throw new ArgumentOutOfRangeException(nameof(profiles),
                     $"Inventory for palette index {usage.PaletteIndex} must be a finite non-negative number.");
 
+            if (!double.IsFinite(profile.PricePerKilogram) || profile.PricePerKilogram < 0)
+                throw new ArgumentOutOfRangeException(nameof(profiles),
+                    $"Price per kilogram for palette index {usage.PaletteIndex} must be finite and non-negative.");
+
             var baseGrams = usage.KnotCount * (profile.GramsPerThousandKnots / 1000d);
             var requiredWithWaste = baseGrams * (1d + wastePercent / 100d);
             colors.Add(new YarnColorEstimate(
@@ -89,7 +96,8 @@ public static class YarnConsumptionEstimator
                 baseGrams,
                 profile.MaterialName.Trim(),
                 profile.InventoryGrams,
-                Math.Max(0, requiredWithWaste - profile.InventoryGrams)));
+                Math.Max(0, requiredWithWaste - profile.InventoryGrams),
+                Math.Max(0, requiredWithWaste - profile.InventoryGrams) / 1000d * profile.PricePerKilogram));
         }
 
         var totalBase = colors.Sum(color => color.Grams);

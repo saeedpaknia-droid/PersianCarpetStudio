@@ -32,8 +32,8 @@ public sealed class YarnConsumptionEstimatorTests
     {
         var profiles = new Dictionary<int, YarnMaterialProfile>
         {
-            [0] = new("Wool", 20, 0.05),
-            [1] = new("Silk", 100, 0)
+            [0] = new("Wool", 20, 0.05, 200000),
+            [1] = new("Silk", 100, 0, 800000)
         };
 
         var result = YarnConsumptionEstimator.Estimate(CreateTwoColorDocument(), profiles, 20);
@@ -46,6 +46,22 @@ public sealed class YarnConsumptionEstimatorTests
         Assert.Equal(0.12, result.Colors[1].PurchaseGrams, 10);
         Assert.Equal(0.142, result.TotalPurchaseGrams, 10);
         Assert.Equal(0.05, result.TotalInventoryGrams, 10);
+        Assert.Equal(4.4, result.Colors[0].EstimatedPurchaseCost, 10);
+        Assert.Equal(96, result.Colors[1].EstimatedPurchaseCost, 10);
+        Assert.Equal(100.4, result.TotalEstimatedPurchaseCost, 10);
+    }
+
+    [Fact]
+    public void Estimate_RejectsNegativeOrNonFinitePrice()
+    {
+        var document = CreateTwoColorDocument();
+        var profiles = new Dictionary<int, YarnMaterialProfile>
+        {
+            [0] = new("Wool", 20, 0, -1),
+            [1] = new("Silk", 100, 0, 0)
+        };
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            YarnConsumptionEstimator.Estimate(document, profiles));
     }
 
     [Fact]
