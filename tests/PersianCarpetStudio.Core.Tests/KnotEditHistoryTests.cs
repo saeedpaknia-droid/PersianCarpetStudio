@@ -1,3 +1,4 @@
+using Xunit;
 using PersianCarpetStudio.Core;
 
 namespace PersianCarpetStudio.Core.Tests;
