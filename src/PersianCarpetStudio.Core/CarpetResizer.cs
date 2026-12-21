@@ -20,18 +20,6 @@ public static class CarpetResizer
             }
         }
 
-        var regions = source.Regions.Select(region =>
-        {
-            var left = (int)Math.Round((double)region.X * width / source.Grid.Width);
-            var top = (int)Math.Round((double)region.Y * height / source.Grid.Height);
-            var right = (int)Math.Round((double)region.RightExclusive * width / source.Grid.Width);
-            var bottom = (int)Math.Round((double)region.BottomExclusive * height / source.Grid.Height);
-            left = Math.Clamp(left, 0, width - 1);
-            top = Math.Clamp(top, 0, height - 1);
-            right = Math.Clamp(right, left + 1, width);
-            bottom = Math.Clamp(bottom, top + 1, height);
-            return new CarpetRegion(region.Name, region.Kind, left, top, right - left, bottom - top, region.ResizePolicy);
-        }).ToArray();
-        return new CarpetDocument(source.Name, resized, source.Palette, source.Density, regions);
+        return new CarpetDocument(source.Name, resized, source.Palette, source.Density);
     }
 }

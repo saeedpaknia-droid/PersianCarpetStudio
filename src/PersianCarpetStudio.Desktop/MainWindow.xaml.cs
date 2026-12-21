@@ -536,6 +536,8 @@ public partial class MainWindow : Window
         try
         {
             _currentDocument = CarpetResizer.ResizeNearestNeighbor(_currentDocument, width, height);
+            _regions.Clear();
+            _regions.AddRange(_currentDocument.Regions);
             _history = new KnotEditHistory(_currentDocument.Grid);
             RefreshMap();
             RefreshProperties();
