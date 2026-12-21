@@ -52,7 +52,45 @@ public partial class MainWindow : Window
             }
         }
 
-        if ((Keyboard.Modifiers & ModifierKeys.Alt) == 0 || _selection is null || _history is null || _currentDocument is null)
+        if (_currentDocument is null) return;
+
+        // Alt+Shift+Arrow moves the selected semantic region by one knot.
+        if (Keyboard.Modifiers == (ModifierKeys.Alt | ModifierKeys.Shift) &&
+            RegionListBox.SelectedIndex >= 0)
+        {
+            var regionIndex = RegionListBox.SelectedIndex;
+            var region = _regions[regionIndex];
+            var (regionDx, regionDy) = e.Key switch
+            {
+                Key.Left => (-1, 0),
+                Key.Right => (1, 0),
+                Key.Up => (0, -1),
+                Key.Down => (0, 1),
+                _ => (0, 0)
+            };
+            if (regionDx != 0 || regionDy != 0)
+            {
+                var nextX = Math.Clamp(region.X + regionDx, 0, _currentDocument.Grid.Width - region.Width);
+                var nextY = Math.Clamp(region.Y + regionDy, 0, _currentDocument.Grid.Height - region.Height);
+                if (nextX != region.X || nextY != region.Y)
+                {
+                    _regions[regionIndex] = new CarpetRegion(region.Name, region.Kind, nextX, nextY,
+                        region.Width, region.Height, region.ResizePolicy);
+                    RenderRegions();
+                    RegionListBox.SelectedIndex = regionIndex;
+                    RefreshProperties();
+                    StatusText.Text = $"Moved region '{region.Name}' to ({nextX}, {nextY}). Save project to keep the change.";
+                }
+                else
+                {
+                    StatusText.Text = "The selected region is already at that map boundary.";
+                }
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if ((Keyboard.Modifiers & ModifierKeys.Alt) == 0 || _selection is null || _history is null)
             return;
 
         var (dx, dy) = e.Key switch

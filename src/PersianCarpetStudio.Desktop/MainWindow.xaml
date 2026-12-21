@@ -107,6 +107,7 @@
                         </StackPanel>
                     </UniformGrid>
                     <Button Content="Apply region changes" Padding="8" Margin="0,2,0,5" Click="UpdateRegion_Click"/>
+                    <TextBlock Text="Move selected region: Alt + Shift + Arrow keys (one knot)" FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,2,0,5"/>
                     <Button Content="Duplicate selected region" Padding="8" Margin="0,2,0,5" Click="DuplicateRegion_Click"/>
                     <Button Content="Remove selected region" Padding="8" Margin="0,2,0,5" Click="RemoveRegion_Click"/>
                     <TextBlock x:Name="RegionCountValue" Text="Regions: 0" Foreground="#FFB8BEC8" Margin="0,3,0,8"/>
