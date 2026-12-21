@@ -80,4 +80,51 @@ public sealed class SelectionClipboardTests
 
         Assert.Throws<ArgumentException>(() => history.FillSelection(selection, 2));
     }
+    [Fact]
+    public void MoveSelection_ClearsSourceAndCopiesExactColors_AndUndoRedoAreAtomic()
+    {
+        var grid = new KnotGrid(5, 3);
+        grid.SetColorIndex(0, 1, 4);
+        grid.SetColorIndex(1, 1, 7);
+        grid.SetColorIndex(2, 1, 9);
+        var selection = KnotSelection.FromDrag(grid, 0, 1, 1, 1);
+        var history = new KnotEditHistory(grid);
+
+        Assert.Equal(4, history.MoveSelection(selection, 2, 1));
+        Assert.Equal(new[] { 0, 0, 0, 0, 0, 0, 0, 4, 7, 9, 0, 0, 0, 0, 0 }, grid.ToArray());
+        Assert.True(history.Undo());
+        Assert.Equal(new[] { 0, 0, 0, 0, 0, 4, 7, 9, 0, 0, 0, 0, 0, 0, 0 }, grid.ToArray());
+        Assert.True(history.Redo());
+        Assert.Equal(new[] { 0, 0, 0, 0, 0, 0, 0, 4, 7, 9, 0, 0, 0, 0, 0 }, grid.ToArray());
+    }
+
+    [Fact]
+    public void MoveSelection_HandlesOverlappingSourceAndDestination()
+    {
+        var grid = new KnotGrid(4, 1);
+        grid.SetColorIndex(0, 0, 1);
+        grid.SetColorIndex(1, 0, 2);
+        grid.SetColorIndex(2, 0, 3);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 2, 0);
+        var history = new KnotEditHistory(grid);
+
+        history.MoveSelection(selection, 1, 0);
+
+        Assert.Equal(new[] { 0, 1, 2, 3 }, grid.ToArray());
+        Assert.True(history.Undo());
+        Assert.Equal(new[] { 1, 2, 3, 0 }, grid.ToArray());
+    }
+
+    [Fact]
+    public void MoveSelection_RejectsOutOfBoundsWithoutChangingGrid()
+    {
+        var grid = new KnotGrid(3, 2, 1);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 1, 0);
+        var history = new KnotEditHistory(grid);
+
+        Assert.Throws<ArgumentException>(() => history.MoveSelection(selection, 2, 0));
+        Assert.Equal(new[] { 1, 1, 1, 1, 1, 1 }, grid.ToArray());
+        Assert.False(history.CanUndo);
+    }
+
 }

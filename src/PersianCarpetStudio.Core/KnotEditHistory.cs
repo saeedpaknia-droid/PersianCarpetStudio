@@ -137,6 +137,40 @@ public sealed class KnotEditHistory
         return result.Length;
     }
 
+    /// <summary>Moves a rectangular selection to a new origin, clearing the source and recording one atomic edit.</summary>
+    public int MoveSelection(KnotSelection selection, int destinationX, int destinationY, int maximumCells = 1_000_000)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ValidateSelectionLimit(selection, maximumCells);
+        selection.ValidateGrid(_grid);
+        if (destinationX < 0) throw new ArgumentOutOfRangeException(nameof(destinationX));
+        if (destinationY < 0) throw new ArgumentOutOfRangeException(nameof(destinationY));
+        if ((long)destinationX + selection.Width > _grid.Width || (long)destinationY + selection.Height > _grid.Height)
+            throw new ArgumentException("Moved region does not fit inside the destination grid.");
+
+        var source = selection.CopyFrom(_grid);
+        var finalValues = new Dictionary<int, int>();
+        for (var y = selection.Top; y <= selection.Bottom; y++)
+        for (var x = selection.Left; x <= selection.Right; x++)
+            finalValues[y * _grid.Width + x] = 0;
+
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            finalValues[(destinationY + y) * _grid.Width + destinationX + x] = source.GetColorIndex(x, y);
+
+        var changes = new List<Change>();
+        foreach (var pair in finalValues)
+        {
+            var x = pair.Key % _grid.Width;
+            var y = pair.Key / _grid.Width;
+            var before = _grid.GetColorIndex(x, y);
+            if (before != pair.Value) changes.Add(new Change(x, y, before, pair.Value));
+        }
+        var result = changes.ToArray();
+        Apply(result);
+        return result.Length;
+    }
+
     public bool Undo()
     {
         if (!_undo.TryPop(out var changes)) return false;

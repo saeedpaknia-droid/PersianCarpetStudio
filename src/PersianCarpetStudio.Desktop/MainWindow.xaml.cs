@@ -34,6 +34,53 @@ public partial class MainWindow : Window
         SelectionOverlay.LayoutTransform = _zoomTransform;
     }
 
+    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.FocusedElement is TextBox) return;
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            switch (e.Key)
+            {
+                case Key.C: CopySelection_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.X: CutSelection_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.V: PasteSelection_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.Z: Undo_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.Y: Redo_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+            }
+        }
+
+        if ((Keyboard.Modifiers & ModifierKeys.Alt) == 0 || _selection is null || _history is null || _currentDocument is null)
+            return;
+
+        var (dx, dy) = e.Key switch
+        {
+            Key.Left => (-1, 0),
+            Key.Right => (1, 0),
+            Key.Up => (0, -1),
+            Key.Down => (0, 1),
+            _ => (0, 0)
+        };
+        if (dx == 0 && dy == 0) return;
+
+        var destinationX = _selection.Left + dx;
+        var destinationY = _selection.Top + dy;
+        try
+        {
+            var changed = _history.MoveSelection(_selection, destinationX, destinationY);
+            _selection = KnotSelection.FromDrag(_currentDocument.Grid, destinationX, destinationY,
+                destinationX + _selection.Width - 1, destinationY + _selection.Height - 1);
+            _selectionStart = new Point(_selection.Left, _selection.Top);
+            UpdateSelectionPreview(_selection.Right, _selection.Bottom);
+            CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+            StatusText.Text = $"Moved selection by ({dx}, {dy}) knot(s); {changed:N0} knots changed. Ctrl+Z reverses the move.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Move selection failed", ex);
+        }
+        e.Handled = true;
+    }
+
     private void OpenImage_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
@@ -323,7 +370,7 @@ public partial class MainWindow : Window
         _selection = null;
         _selectionStart = null;
         SelectionOverlay.Children.Clear();
-        StatusText.Text = "Selection cleared.";
+        StatusText.Text = "Selection cleared. Shortcuts: Ctrl+C copy, Ctrl+X cut, Ctrl+V paste, Alt+Arrow move, Ctrl+Z undo, Ctrl+Y redo.";
     }
 
     private void FillSelection_Click(object sender, RoutedEventArgs e)

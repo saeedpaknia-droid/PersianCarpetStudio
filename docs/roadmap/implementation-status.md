@@ -6,14 +6,15 @@
 - BMP/PNG import, palette selection and knot painting.
 - Undo/redo, bounded four-connected flood fill, and nearest-neighbor resize.
 - Desktop rectangular drag selection with a visible overlay and atomic fill-selection operation.
-- Core and desktop selection copy/cut/paste with exact palette indices and atomic undo/redo.
+- Core and desktop selection copy/cut/paste/move with exact palette indices and atomic undo/redo.
+- Keyboard shortcuts: Ctrl+C/X/V, Ctrl+Z/Y; Alt+Arrow moves the selected rectangle by one knot.
 - Versioned project save/load.
 - PNG/BMP export and color-usage analysis.
 - Scrollable map view with mouse-wheel zoom.
 - Windows print workflow, including Microsoft Print to PDF.
 
 ## Remaining before 1.0
-- Selection-aware move operation and keyboard shortcuts.
+- Drag-to-move selection, configurable movement increments and shortcut customization.
 - Region-aware resize for medallion, corners, borders and motifs.
 - Proportion-preserving and hybrid resize modes.
 - Shape tools, palette editing and optimized large-map rendering.

@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Persian Carpet Studio" Height="780" Width="1280"
         MinHeight="600" MinWidth="900" Background="{StaticResource CanvasBackground}"
-        Foreground="#FFF1EEE8">
+        Foreground="#FFF1EEE8" PreviewKeyDown="MainWindow_PreviewKeyDown">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
