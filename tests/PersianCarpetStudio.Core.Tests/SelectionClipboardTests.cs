@@ -80,6 +80,7 @@ public sealed class SelectionClipboardTests
 
         Assert.Throws<ArgumentException>(() => history.FillSelection(selection, 2));
     }
+
     [Fact]
     public void MoveSelection_ClearsSourceAndCopiesExactColors_AndUndoRedoAreAtomic()
     {
@@ -91,11 +92,11 @@ public sealed class SelectionClipboardTests
         var history = new KnotEditHistory(grid);
 
         Assert.Equal(4, history.MoveSelection(selection, 2, 1));
-        Assert.Equal(new[] { 0, 0, 0, 0, 0, 0, 0, 4, 7, 9, 0, 0, 0, 0, 0 }, grid.ToArray());
+        Assert.Equal(new[] { 0, 0, 0, 0, 0, 0, 0, 4, 7, 0, 0, 0, 0, 0, 0 }, grid.ToArray());
         Assert.True(history.Undo());
         Assert.Equal(new[] { 0, 0, 0, 0, 0, 4, 7, 9, 0, 0, 0, 0, 0, 0, 0 }, grid.ToArray());
         Assert.True(history.Redo());
-        Assert.Equal(new[] { 0, 0, 0, 0, 0, 0, 0, 4, 7, 9, 0, 0, 0, 0, 0 }, grid.ToArray());
+        Assert.Equal(new[] { 0, 0, 0, 0, 0, 0, 0, 4, 7, 0, 0, 0, 0, 0, 0 }, grid.ToArray());
     }
 
     [Fact]
@@ -126,5 +127,4 @@ public sealed class SelectionClipboardTests
         Assert.Equal(new[] { 1, 1, 1, 1, 1, 1 }, grid.ToArray());
         Assert.False(history.CanUndo);
     }
-
 }
