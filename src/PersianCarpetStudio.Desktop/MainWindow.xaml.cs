@@ -1490,6 +1490,118 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ExportYarnCsv_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null)
+        {
+            StatusText.Text = "Open a carpet map before exporting a yarn report.";
+            return;
+        }
+
+        if (!double.TryParse(YarnWastePercentBox.Text,
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.CurrentCulture, out var wastePercent) ||
+            !double.IsFinite(wastePercent) || wastePercent < 0 || wastePercent > 500)
+        {
+            MessageBox.Show(this, "Enter a waste allowance from 0 to 500 percent.",
+                "Invalid waste allowance", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        YarnConsumptionEstimate estimate;
+        try
+        {
+            if (_yarnProfiles.Count > 0)
+            {
+                estimate = YarnConsumptionEstimator.Estimate(_currentDocument, _yarnProfiles, wastePercent);
+            }
+            else
+            {
+                if (!double.TryParse(YarnGramsPerThousandBox.Text,
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.CurrentCulture, out var calibration) ||
+                    !double.IsFinite(calibration) || calibration <= 0)
+                {
+                    MessageBox.Show(this, "Set yarn profiles or enter a shared yarn calibration first.",
+                        "Yarn calibration required", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                estimate = YarnConsumptionEstimator.Estimate(_currentDocument, calibration, wastePercent);
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            ShowError("Yarn CSV export failed", ex);
+            return;
+        }
+
+        var currencyUnit = YarnCurrencyUnitBox.Text.Trim();
+        if (estimate.TotalEstimatedPurchaseCost > 0 && string.IsNullOrWhiteSpace(currencyUnit))
+        {
+            MessageBox.Show(this, "Enter the currency unit used for purchase prices before exporting.",
+                "Currency unit required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            YarnCurrencyUnitBox.Focus();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(currencyUnit)) currencyUnit = "not specified";
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export yarn consumption and cost",
+            FileName = $"{_currentDocument.Name}-yarn-report.csv",
+            DefaultExt = ".csv",
+            Filter = "CSV file (*.csv)|*.csv"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        static string Csv(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+        var lines = new List<string>
+        {
+            Csv("Project") + "," + Csv(_currentDocument.Name),
+            Csv("Currency unit") + "," + Csv(currencyUnit),
+            Csv("Waste allowance (%)") + "," + wastePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
+            "",
+            string.Join(",", new[] { "Palette index", "Color", "Material", "Knots", "Base grams", "Waste grams", "Stock grams", "Purchase grams", "Price per kg", "Estimated cost" }.Select(Csv))
+        };
+        foreach (var color in estimate.Colors.OrderByDescending(item => item.Grams))
+        {
+            _yarnProfiles.TryGetValue(color.PaletteIndex, out var profile);
+            var fields = new[]
+            {
+                color.PaletteIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                $"#{color.Color.Red:X2}{color.Color.Green:X2}{color.Color.Blue:X2}",
+                color.MaterialName,
+                color.KnotCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                color.Grams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
+                (color.Grams * wastePercent / 100d).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
+                color.InventoryGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
+                color.PurchaseGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
+                (profile?.PricePerKilogram ?? 0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
+                color.EstimatedPurchaseCost.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+            };
+            lines.Add(string.Join(",", fields.Select(Csv)));
+        }
+        lines.Add("");
+        lines.Add(Csv("Total knots") + "," + estimate.TotalKnots.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        lines.Add(Csv("Base yarn grams") + "," + estimate.BaseGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+        lines.Add(Csv("Waste grams") + "," + estimate.WasteGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+        lines.Add(Csv("Total required grams") + "," + estimate.TotalGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+        lines.Add(Csv("Available stock grams") + "," + estimate.TotalInventoryGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+        lines.Add(Csv("Purchase grams") + "," + estimate.TotalPurchaseGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+        lines.Add(Csv($"Estimated total cost ({currencyUnit})") + "," + estimate.TotalEstimatedPurchaseCost.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+        lines.Add(Csv("Note") + "," + Csv("Estimates depend on measured grams-per-1,000-knots calibration, stock, and entered prices."));
+
+        try
+        {
+            File.WriteAllText(dialog.FileName, string.Join(Environment.NewLine, lines), new System.Text.UTF8Encoding(true));
+            StatusText.Text = $"Yarn report exported: {dialog.FileName}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowError("Yarn CSV export failed", ex);
+        }
+    }
+
     private void Analyze_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;
