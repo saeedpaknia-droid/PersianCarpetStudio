@@ -23,7 +23,12 @@ public sealed class CarpetProjectFileTests
             grid,
             new CarpetPalette([new PaletteColor(10, 20, 30), new PaletteColor(200, 150, 100, 128)]),
             new CarpetDensity(31, 29),
-            regions);
+            regions,
+            new Dictionary<int, YarnMaterialProfile>
+            {
+                [0] = new("Wool", 2.5, 120),
+                [1] = new("Silk", 1.2, 45)
+            });
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
 
         try
@@ -36,6 +41,7 @@ public sealed class CarpetProjectFileTests
             Assert.Equal(31, loaded.Density.Horizontal);
             Assert.Equal(29, loaded.Density.Vertical);
             Assert.Equal(regions, loaded.Regions);
+            Assert.Equal(source.YarnProfiles.OrderBy(pair => pair.Key), loaded.YarnProfiles.OrderBy(pair => pair.Key));
         }
         finally
         {

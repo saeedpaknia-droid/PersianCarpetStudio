@@ -4,9 +4,11 @@ namespace PersianCarpetStudio.Core;
 public sealed class CarpetDocument
 {
     private readonly CarpetRegion[] _regions;
+    private readonly Dictionary<int, YarnMaterialProfile> _yarnProfiles;
 
     public CarpetDocument(string name, KnotGrid grid, CarpetPalette palette, CarpetDensity density,
-        IEnumerable<CarpetRegion>? regions = null)
+        IEnumerable<CarpetRegion>? regions = null,
+        IReadOnlyDictionary<int, YarnMaterialProfile>? yarnProfiles = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("A project name is required.", nameof(name));
@@ -31,6 +33,15 @@ public sealed class CarpetDocument
             throw new ArgumentException("Region collection cannot contain null entries.", nameof(regions));
         foreach (var region in _regions)
             region.ValidateAgainst(grid);
+
+        _yarnProfiles = yarnProfiles is null
+            ? new Dictionary<int, YarnMaterialProfile>()
+            : new Dictionary<int, YarnMaterialProfile>(yarnProfiles);
+        foreach (var pair in _yarnProfiles)
+        {
+            if ((uint)pair.Key >= (uint)palette.Count || pair.Value is null)
+                throw new ArgumentException("Yarn profiles must reference valid palette entries.", nameof(yarnProfiles));
+        }
     }
 
     public string Name { get; }
@@ -38,4 +49,6 @@ public sealed class CarpetDocument
     public CarpetPalette Palette { get; }
     public CarpetDensity Density { get; }
     public IReadOnlyList<CarpetRegion> Regions => Array.AsReadOnly(_regions);
+    public IReadOnlyDictionary<int, YarnMaterialProfile> YarnProfiles =>
+        new System.Collections.ObjectModel.ReadOnlyDictionary<int, YarnMaterialProfile>(_yarnProfiles);
 }

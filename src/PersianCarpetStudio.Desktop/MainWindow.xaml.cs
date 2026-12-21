@@ -175,7 +175,7 @@ public partial class MainWindow : Window
         try
         {
             _currentDocument = new CarpetDocument(_currentDocument.Name, _currentDocument.Grid,
-                _currentDocument.Palette, _currentDocument.Density, _regions);
+                _currentDocument.Palette, _currentDocument.Density, _regions, _yarnProfiles);
             await CarpetProjectFile.SaveAsync(_currentDocument, dialog.FileName);
             _currentProjectPath = dialog.FileName;
             StatusText.Text = $"Saved: {dialog.FileName}";
@@ -364,6 +364,8 @@ public partial class MainWindow : Window
         _currentDocument = document;
         _regions.Clear();
         _regions.AddRange(document.Regions);
+        _yarnProfiles.Clear();
+        foreach (var pair in document.YarnProfiles) _yarnProfiles.Add(pair.Key, pair.Value);
         _history = new KnotEditHistory(document.Grid);
         _selectedColorIndex = 0;
         _selectionClipboard = null;

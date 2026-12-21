@@ -7,7 +7,7 @@ namespace PersianCarpetStudio.Application;
 /// <summary>Versioned JSON persistence for lossless carpet projects.</summary>
 public static class CarpetProjectFile
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -33,7 +33,8 @@ public static class CarpetProjectFile
             document.Palette.ToArray(),
             document.Density.Horizontal,
             document.Density.Vertical,
-            document.Regions.ToArray());
+            document.Regions.ToArray(),
+            document.YarnProfiles.ToDictionary(pair => pair.Key, pair => pair.Value));
         try
         {
             await using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
@@ -69,7 +70,8 @@ public static class CarpetProjectFile
             grid,
             new CarpetPalette(data.Palette),
             new CarpetDensity(data.HorizontalDensity, data.VerticalDensity),
-            data.Regions);
+            data.Regions,
+            data.YarnProfiles);
     }
 
     private sealed record ProjectData(
@@ -81,5 +83,6 @@ public static class CarpetProjectFile
         PaletteColor[]? Palette,
         double HorizontalDensity,
         double VerticalDensity,
-        CarpetRegion[]? Regions = null);
+        CarpetRegion[]? Regions = null,
+        Dictionary<int, YarnMaterialProfile>? YarnProfiles = null);
 }
