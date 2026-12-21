@@ -260,18 +260,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        var dialog = new SaveFileDialog
+        var dialog = new OpenFolderDialog
         {
-            Title = "Choose the destination folder and export name",
-            Filter = "PNG image (*.png)|*.png",
-            DefaultExt = ".png",
-            FileName = "carpet_regions_export.png"
+            Title = "Choose a folder for the region images and JSON manifest",
+            Multiselect = false
         };
         if (dialog.ShowDialog(this) != true) return;
 
         try
         {
-            var directory = Path.GetDirectoryName(dialog.FileName);
+            var directory = dialog.FolderName;
             if (string.IsNullOrWhiteSpace(directory))
                 throw new IOException("The destination folder could not be determined.");
 
