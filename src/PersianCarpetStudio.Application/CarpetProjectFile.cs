@@ -1,0 +1,82 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using PersianCarpetStudio.Core;
+
+namespace PersianCarpetStudio.Application;
+
+/// <summary>Versioned JSON persistence for lossless carpet projects.</summary>
+public static class CarpetProjectFile
+{
+    public const int CurrentSchemaVersion = 1;
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = false,
+        NumberHandling = JsonNumberHandling.Strict
+    };
+
+    public static async Task SaveAsync(CarpetDocument document, string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var fullPath = Path.GetFullPath(path);
+        var directory = Path.GetDirectoryName(fullPath)!;
+        Directory.CreateDirectory(directory);
+        var temporaryPath = fullPath + ".tmp";
+        var data = new ProjectData(
+            CurrentSchemaVersion,
+            document.Name,
+            document.Grid.Width,
+            document.Grid.Height,
+            document.Grid.ToArray(),
+            document.Palette.ToArray(),
+            document.Density.Horizontal,
+            document.Density.Vertical);
+        try
+        {
+            await using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
+                await JsonSerializer.SerializeAsync(stream, data, Options, cancellationToken).ConfigureAwait(false);
+            File.Move(temporaryPath, fullPath, true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+        }
+    }
+
+    public static async Task<CarpetDocument> LoadAsync(string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        await using var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
+        var data = await JsonSerializer.DeserializeAsync<ProjectData>(stream, Options, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidDataException("The project file is empty or invalid.");
+        if (data.SchemaVersion != CurrentSchemaVersion)
+            throw new InvalidDataException($"Unsupported project schema version: {data.SchemaVersion}.");
+        if (data.Width <= 0 || data.Height <= 0 || data.Cells is null || data.Palette is null)
+            throw new InvalidDataException("The project file is missing required grid or palette data.");
+        if (data.Cells.Length != checked(data.Width * data.Height))
+            throw new InvalidDataException("The knot data length does not match the grid dimensions.");
+
+        var grid = new KnotGrid(data.Width, data.Height);
+        for (var y = 0; y < data.Height; y++)
+        for (var x = 0; x < data.Width; x++)
+            grid.SetColorIndex(x, y, data.Cells[(y * data.Width) + x]);
+
+        return new CarpetDocument(
+            data.Name,
+            grid,
+            new CarpetPalette(data.Palette),
+            new CarpetDensity(data.HorizontalDensity, data.VerticalDensity));
+    }
+
+    private sealed record ProjectData(
+        int SchemaVersion,
+        string Name,
+        int Width,
+        int Height,
+        int[]? Cells,
+        PaletteColor[]? Palette,
+        double HorizontalDensity,
+        double VerticalDensity);
+}

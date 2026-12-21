@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/PersianCarpetStudio.Core/PersianCarpetStudio.Core.csproj" />
+    <ProjectReference Include="../../src/PersianCarpetStudio.Application/PersianCarpetStudio.Application.csproj" />
   </ItemGroup>
 </Project>
