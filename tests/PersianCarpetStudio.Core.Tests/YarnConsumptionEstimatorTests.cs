@@ -65,6 +65,24 @@ public sealed class YarnConsumptionEstimatorTests
     }
 
     [Fact]
+    public void Estimate_UsesAvailableStockBeforeCalculatingPurchaseCost()
+    {
+        var document = new CarpetDocument("stock", new KnotGrid(2, 1),
+            new CarpetPalette([new PaletteColor(10, 20, 30)]), new CarpetDensity(7, 7));
+        var profiles = new Dictionary<int, YarnMaterialProfile>
+        {
+            [0] = new("Wool", 100, 0.25, 500000)
+        };
+
+        var result = YarnConsumptionEstimator.Estimate(document, profiles, 25);
+
+        Assert.Equal(0.2, result.TotalGrams, 10);
+        Assert.Equal(0.25, result.TotalInventoryGrams, 10);
+        Assert.Equal(0, result.TotalPurchaseGrams, 10);
+        Assert.Equal(0, result.TotalEstimatedPurchaseCost, 10);
+    }
+
+    [Fact]
     public void Estimate_RequiresProfileForEveryUsedColor()
     {
         var profiles = new Dictionary<int, YarnMaterialProfile>
