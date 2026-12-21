@@ -13,7 +13,7 @@ A Windows-first workspace for designing, inspecting, editing, resizing, and expo
 - Keep image processing deterministic and testable.
 - Add optional AI inference without making the basic editor depend on a GPU or network.
 
-## Initial technical direction
+## Technical direction
 
 - Desktop: C# and WPF
 - Runtime: .NET 8
@@ -21,23 +21,31 @@ A Windows-first workspace for designing, inspecting, editing, resizing, and expo
 - Tests: xUnit
 - Future image/AI adapters: OpenCV and ONNX Runtime, introduced only when justified by implemented features
 
-## Planned solution layout
+## Solution layout
 
 ```
 src/
   PersianCarpetStudio.Core/
   PersianCarpetStudio.Application/
-  PersianCarpetStudio.Infrastructure/
   PersianCarpetStudio.Desktop/
 tests/
   PersianCarpetStudio.Core.Tests/
 docs/
   architecture/
   roadmap/
-assets/
 models/
-scripts/
 .github/workflows/
+```
+
+## Build on Windows
+
+Install the .NET 8 SDK, then run:
+
+```powershell
+dotnet restore PersianCarpetStudio.sln
+dotnet build PersianCarpetStudio.sln -c Release
+dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.csproj -c Release
+dotnet run --project src/PersianCarpetStudio.Desktop
 ```
 
 ## Roadmap
@@ -51,10 +59,6 @@ scripts/
 7. **0.7 — AI-assisted reconstruction:** optional ONNX-based workflows.
 8. **0.8 — Export:** print layouts and PDF/image export.
 9. **1.0 — Stable release:** performance, accessibility, packaging, documentation.
-
-## Development
-
-The initial target is Windows 10/11 x64. Build instructions will be added with the first solution and project files.
 
 ## Project principles
 
