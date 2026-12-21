@@ -586,8 +586,9 @@ public partial class MainWindow : Window
     private void RemoveRegion_Click(object sender, RoutedEventArgs e)
     {
         if (_regions.Count == 0) return;
-        var removed = _regions[^1].Name;
-        _regions.RemoveAt(_regions.Count - 1);
+        var index = RegionListBox.SelectedIndex >= 0 ? RegionListBox.SelectedIndex : _regions.Count - 1;
+        var removed = _regions[index].Name;
+        _regions.RemoveAt(index);
         RenderRegions();
         RefreshProperties();
         StatusText.Text = $"Removed region '{removed}'. Save project to keep the change.";
@@ -596,8 +597,12 @@ public partial class MainWindow : Window
     private void RenderRegions()
     {
         RegionOverlay.Children.Clear();
-        foreach (var region in _regions)
+        var previousSelection = RegionListBox.SelectedIndex;
+        RegionListBox.Items.Clear();
+        for (var index = 0; index < _regions.Count; index++)
         {
+            var region = _regions[index];
+            RegionListBox.Items.Add($"{index + 1}. {region.Name} — {region.Kind} ({region.Width} × {region.Height})");
             var color = region.Kind switch
             {
                 CarpetRegionKind.Medallion => Brushes.Gold,
@@ -619,6 +624,8 @@ public partial class MainWindow : Window
             Canvas.SetTop(outline, region.Y);
             RegionOverlay.Children.Add(outline);
         }
+        if (_regions.Count > 0)
+            RegionListBox.SelectedIndex = Math.Clamp(previousSelection, 0, _regions.Count - 1);
     }
 
     private void Analyze_Click(object sender, RoutedEventArgs e)

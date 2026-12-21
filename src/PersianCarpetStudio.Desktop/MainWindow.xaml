@@ -56,6 +56,7 @@
                         <Image x:Name="CarpetPreview" Stretch="None" SnapsToDevicePixels="True"
                                RenderOptions.BitmapScalingMode="NearestNeighbor"
                                MouseLeftButtonDown="CarpetPreview_MouseLeftButtonDown" MouseMove="CarpetPreview_MouseMove" MouseLeftButtonUp="CarpetPreview_MouseLeftButtonUp" Visibility="Collapsed"/>
+                        <Canvas x:Name="RegionOverlay" IsHitTestVisible="False"/>
                         <Canvas x:Name="SelectionOverlay" IsHitTestVisible="False"/>
                         <TextBlock x:Name="EmptyState" Text="Open a BMP or PNG image, or a .pcstudio project."
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFB8BEC8"
@@ -75,6 +76,19 @@
                     <TextBlock Text="Palette colors" Foreground="#FFB8BEC8"/>
                     <TextBlock x:Name="PaletteValue" Text="—" Margin="0,3,0,12"/>
                     <Separator Margin="0,6"/>
+                    <TextBlock Text="CARPET REGIONS" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,6"/>
+                    <TextBox x:Name="RegionNameBox" Text="ترنج" Margin="0,2,0,5" Padding="5"/>
+                    <ComboBox x:Name="RegionKindBox" SelectedIndex="0" Margin="0,2,0,5" Padding="4">
+                        <ComboBoxItem Content="Medallion"/>
+                        <ComboBoxItem Content="Corner"/>
+                        <ComboBoxItem Content="Border"/>
+                        <ComboBoxItem Content="Motif"/>
+                        <ComboBoxItem Content="Custom"/>
+                    </ComboBox>
+                    <Button Content="Add selected area as region" Padding="8" Margin="0,2,0,5" Click="AddRegion_Click"/>
+                    <ListBox x:Name="RegionListBox" Height="105" Margin="0,3,0,5" ToolTip="Select a region to remove it."/>
+                    <Button Content="Remove selected region" Padding="8" Margin="0,2,0,5" Click="RemoveRegion_Click"/>
+                    <TextBlock x:Name="RegionCountValue" Text="Regions: 0" Foreground="#FFB8BEC8" Margin="0,3,0,8"/>
                     <TextBlock Text="Resize grid (nearest neighbor)" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,8"/>
                     <TextBlock Text="New width"/>
                     <TextBox x:Name="ResizeWidthBox" Text="1000" Margin="0,3,0,7" Padding="5"/>
