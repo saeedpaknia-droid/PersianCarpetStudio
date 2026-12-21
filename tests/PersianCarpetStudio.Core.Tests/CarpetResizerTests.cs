@@ -28,4 +28,24 @@ public sealed class CarpetResizerTests
         Assert.Equal(30, result.Density.Horizontal);
         Assert.Equal(28, result.Density.Vertical);
     }
+    [Fact]
+    public void ResizeNearestNeighbor_ScalesSemanticRegionBounds()
+    {
+        var grid = new KnotGrid(10, 10);
+        var region = new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 1, 2, 2, 3,
+            RegionResizePolicy.PreserveAspect);
+        var document = new CarpetDocument("test", grid,
+            new CarpetPalette([new PaletteColor(0, 0, 0)]),
+            new CarpetDensity(30, 28), [region]);
+
+        var result = CarpetResizer.ResizeNearestNeighbor(document, 20, 30);
+
+        var resizedRegion = Assert.Single(result.Regions);
+        Assert.Equal(2, resizedRegion.X);
+        Assert.Equal(6, resizedRegion.Y);
+        Assert.Equal(4, resizedRegion.Width);
+        Assert.Equal(9, resizedRegion.Height);
+        resizedRegion.ValidateAgainst(result.Grid);
+    }
+
 }
