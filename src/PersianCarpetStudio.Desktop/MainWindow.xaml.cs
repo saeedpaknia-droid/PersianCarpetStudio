@@ -565,13 +565,7 @@ public partial class MainWindow : Window
             return;
         }
         var kind = (CarpetRegionKind)Math.Clamp(RegionKindBox.SelectedIndex, 0, 4);
-        var policy = kind switch
-        {
-            CarpetRegionKind.Border => RegionResizePolicy.RepeatPattern,
-            CarpetRegionKind.Corner => RegionResizePolicy.FitToBounds,
-            CarpetRegionKind.Custom => RegionResizePolicy.Independent,
-            _ => RegionResizePolicy.PreserveAspect
-        };
+        var policy = GetResizePolicy(kind);
         try
         {
             _regions.Add(new CarpetRegion(name, kind, _selection.Left, _selection.Top,
@@ -581,6 +575,67 @@ public partial class MainWindow : Window
             StatusText.Text = $"Region '{name}' added. Save project to keep it.";
         }
         catch (ArgumentException ex) { ShowError("Add region failed", ex); }
+    }
+
+    private static RegionResizePolicy GetResizePolicy(CarpetRegionKind kind) => kind switch
+    {
+        CarpetRegionKind.Border => RegionResizePolicy.RepeatPattern,
+        CarpetRegionKind.Corner => RegionResizePolicy.FitToBounds,
+        CarpetRegionKind.Custom => RegionResizePolicy.Independent,
+        _ => RegionResizePolicy.PreserveAspect
+    };
+
+    private void RegionListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var index = RegionListBox.SelectedIndex;
+        if ((uint)index >= (uint)_regions.Count) return;
+        var region = _regions[index];
+        RegionNameBox.Text = region.Name;
+        RegionKindBox.SelectedIndex = (int)region.Kind;
+        RegionXBox.Text = region.X.ToString();
+        RegionYBox.Text = region.Y.ToString();
+        RegionWidthBox.Text = region.Width.ToString();
+        RegionHeightBox.Text = region.Height.ToString();
+    }
+
+    private void UpdateRegion_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || RegionListBox.SelectedIndex < 0)
+        {
+            StatusText.Text = "Select a region from the list before editing it.";
+            return;
+        }
+        if (!int.TryParse(RegionXBox.Text, out var x) ||
+            !int.TryParse(RegionYBox.Text, out var y) ||
+            !int.TryParse(RegionWidthBox.Text, out var width) ||
+            !int.TryParse(RegionHeightBox.Text, out var height) ||
+            x < 0 || y < 0 || width <= 0 || height <= 0)
+        {
+            MessageBox.Show(this, "Enter valid non-negative X/Y coordinates and positive width/height.", "Invalid region bounds", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var name = RegionNameBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            MessageBox.Show(this, "Enter a name for this region.", "Region name", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var kind = (CarpetRegionKind)Math.Clamp(RegionKindBox.SelectedIndex, 0, 4);
+        try
+        {
+            var updated = new CarpetRegion(name, kind, x, y, width, height, GetResizePolicy(kind));
+            updated.ValidateAgainst(_currentDocument.Grid);
+            var index = RegionListBox.SelectedIndex;
+            _regions[index] = updated;
+            RenderRegions();
+            RegionListBox.SelectedIndex = index;
+            RefreshProperties();
+            StatusText.Text = $"Updated region '{name}'. Save project to keep the change.";
+        }
+        catch (ArgumentException ex)
+        {
+            ShowError("Update region failed", ex);
+        }
     }
 
     private void RemoveRegion_Click(object sender, RoutedEventArgs e)

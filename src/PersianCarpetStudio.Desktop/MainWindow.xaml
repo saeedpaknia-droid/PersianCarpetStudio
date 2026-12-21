@@ -86,7 +86,27 @@
                         <ComboBoxItem Content="Custom"/>
                     </ComboBox>
                     <Button Content="Add selected area as region" Padding="8" Margin="0,2,0,5" Click="AddRegion_Click"/>
-                    <ListBox x:Name="RegionListBox" Height="105" Margin="0,3,0,5" ToolTip="Select a region to remove it."/>
+                    <ListBox x:Name="RegionListBox" Height="105" Margin="0,3,0,5" ToolTip="Select a region to edit or remove." SelectionChanged="RegionListBox_SelectionChanged"/>
+                    <TextBlock Text="Selected region position and size (knots)" Foreground="#FFB8BEC8" Margin="0,6,0,3" TextWrapping="Wrap"/>
+                    <UniformGrid Columns="2" Margin="0,2,0,5">
+                        <StackPanel Margin="0,0,4,0">
+                            <TextBlock Text="X"/>
+                            <TextBox x:Name="RegionXBox" Text="0" Padding="5"/>
+                        </StackPanel>
+                        <StackPanel Margin="4,0,0,0">
+                            <TextBlock Text="Y"/>
+                            <TextBox x:Name="RegionYBox" Text="0" Padding="5"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,5,4,0">
+                            <TextBlock Text="Width"/>
+                            <TextBox x:Name="RegionWidthBox" Text="1" Padding="5"/>
+                        </StackPanel>
+                        <StackPanel Margin="4,5,0,0">
+                            <TextBlock Text="Height"/>
+                            <TextBox x:Name="RegionHeightBox" Text="1" Padding="5"/>
+                        </StackPanel>
+                    </UniformGrid>
+                    <Button Content="Apply region changes" Padding="8" Margin="0,2,0,5" Click="UpdateRegion_Click"/>
                     <Button Content="Remove selected region" Padding="8" Margin="0,2,0,5" Click="RemoveRegion_Click"/>
                     <TextBlock x:Name="RegionCountValue" Text="Regions: 0" Foreground="#FFB8BEC8" Margin="0,3,0,8"/>
                     <TextBlock Text="Resize grid (nearest neighbor)" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,8"/>
