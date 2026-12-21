@@ -71,6 +71,7 @@
                     <TextBlock Text="New height"/>
                     <TextBox x:Name="ResizeHeightBox" Text="1500" Margin="0,3,0,8" Padding="5"/>
                     <Button Content="Resize map" Padding="9" Click="Resize_Click"/>
+                    <Button Content="Analyze map" Padding="9" Margin="0,6,0,0" Click="Analyze_Click"/>
                     <TextBlock Text="Density (knots / 7 cm)" Foreground="#FFB8BEC8" Margin="0,14,0,3"/>
                     <TextBlock x:Name="DensityValue" Text="—"/>
                 </StackPanel>

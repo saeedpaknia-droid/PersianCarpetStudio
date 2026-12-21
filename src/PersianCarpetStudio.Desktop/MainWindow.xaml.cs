@@ -222,6 +222,17 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Analyze_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        var report = CarpetAnalyzer.Analyze(_currentDocument);
+        var lines = report.Colors.Where(c => c.KnotCount > 0)
+            .OrderByDescending(c => c.KnotCount)
+            .Select(c => $"#{c.Color.Red:X2}{c.Color.Green:X2}{c.Color.Blue:X2}  {c.KnotCount:N0} knots  ({c.Percentage:0.00}%)");
+        var message = $"Total knots: {report.TotalKnots:N0}\\nGrid: {report.WidthKnots:N0} × {report.HeightKnots:N0}\\nApprox. physical size: {report.WidthCentimeters:0.0} × {report.HeightCentimeters:0.0} cm\\nUsed colors: {report.UsedColorCount}\\n\\nColor usage:\\n" + string.Join("\\n", lines);
+        MessageBox.Show(this, message, "Carpet analysis", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private void ShowError(string title, Exception exception) =>
         MessageBox.Show(this, exception.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
 }
