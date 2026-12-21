@@ -718,6 +718,28 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CenterRegion_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || RegionListBox.SelectedIndex < 0)
+        {
+            StatusText.Text = "Select a region before centering it.";
+            return;
+        }
+
+        var index = RegionListBox.SelectedIndex;
+        var region = _regions[index];
+        var grid = _currentDocument.Grid;
+        var centeredX = (grid.Width - region.Width) / 2;
+        var centeredY = (grid.Height - region.Height) / 2;
+
+        _regions[index] = new CarpetRegion(region.Name, region.Kind, centeredX, centeredY,
+            region.Width, region.Height, region.ResizePolicy);
+        RenderRegions();
+        RegionListBox.SelectedIndex = index;
+        RefreshProperties();
+        StatusText.Text = $"Centered region '{region.Name}' at ({centeredX}, {centeredY}). Save project to keep the change.";
+    }
+
     private void RemoveRegion_Click(object sender, RoutedEventArgs e)
     {
         if (_regions.Count == 0) return;
