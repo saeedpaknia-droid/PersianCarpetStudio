@@ -541,6 +541,7 @@ public partial class MainWindow : Window
     {
         _selectionEnabled = !_selectionEnabled;
         _fillEnabled = false;
+        _eyedropperEnabled = false;
         _pencilEnabled = !_selectionEnabled;
         if (!_selectionEnabled)
         {
@@ -672,6 +673,7 @@ public partial class MainWindow : Window
     {
         _fillEnabled = !_fillEnabled;
         _selectionEnabled = false;
+        _eyedropperEnabled = false;
         _selectionStart = null;
         _selection = null;
         SelectionOverlay.Children.Clear();
