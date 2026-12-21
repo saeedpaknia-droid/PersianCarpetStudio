@@ -276,6 +276,7 @@ public partial class MainWindow : Window
                 throw new IOException("The destination folder could not be determined.");
 
             Directory.CreateDirectory(directory);
+            var exportedRegions = new List<object>();
             for (var i = 0; i < _regions.Count; i++)
             {
                 var region = _regions[i];
@@ -291,14 +292,43 @@ public partial class MainWindow : Window
                     Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch)).Trim();
                 if (string.IsNullOrWhiteSpace(safeName)) safeName = "region";
 
-                var outputPath = Path.Combine(directory, $"{i + 1:00}_{safeName}.png");
+                var fileName = $"{i + 1:00}_{safeName}.png";
+                var outputPath = Path.Combine(directory, fileName);
                 var encoder = new PngBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(CarpetRenderer.Render(regionDocument)));
-                using var stream = File.Create(outputPath);
-                encoder.Save(stream);
+                using (var stream = File.Create(outputPath))
+                    encoder.Save(stream);
+
+                exportedRegions.Add(new
+                {
+                    index = i + 1,
+                    name = region.Name,
+                    kind = region.Kind.ToString(),
+                    resizePolicy = region.ResizePolicy.ToString(),
+                    x = region.X,
+                    y = region.Y,
+                    width = region.Width,
+                    height = region.Height,
+                    image = fileName
+                });
             }
 
-            StatusText.Text = $"Exported {_regions.Count} region image(s) to: {directory}";
+            var manifest = new
+            {
+                format = "PersianCarpetStudio.RegionExport",
+                version = 1,
+                projectName = _currentDocument.Name,
+                sourceGrid = new { width = _currentDocument.Grid.Width, height = _currentDocument.Grid.Height },
+                density = new { horizontal = _currentDocument.Density.Horizontal, vertical = _currentDocument.Density.Vertical },
+                exportedAtUtc = DateTimeOffset.UtcNow,
+                regions = exportedRegions
+            };
+            var manifestPath = Path.Combine(directory, "regions-manifest.json");
+            var json = System.Text.Json.JsonSerializer.Serialize(manifest,
+                new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(manifestPath, json, System.Text.Encoding.UTF8);
+
+            StatusText.Text = $"Exported {_regions.Count} region image(s) and metadata manifest to: {directory}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
