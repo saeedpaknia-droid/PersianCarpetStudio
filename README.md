@@ -2,7 +2,7 @@
 
 A Windows-first workspace for designing, inspecting, editing, resizing, and exporting pixel-accurate Persian handwoven carpet maps.
 
-> Status: active development. BMP/PNG import, palette-based knot editing, undo/redo, nearest-neighbor resizing, project save/load, analysis, image export, print/PDF workflow, and zoom are implemented. Region-aware resizing and a trained AI model remain under development.
+> Status: active development. BMP/PNG import, palette-based knot editing, undo/redo, nearest-neighbor resizing, project save/load, analysis, image export, print/PDF workflow, zoom, and core selection copy/cut/paste are implemented. Region-aware resizing and a trained AI model remain under development.
 
 ## Goals
 
@@ -48,7 +48,22 @@ dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.
 dotnet run --project src/PersianCarpetStudio.Desktop
 ```
 
-## Implemented desktop capabilities\n\n- Open BMP and PNG images and convert decoded RGBA pixels into a stable indexed knot grid.\n- Select palette colors, paint individual knots or drag across the map, and flood-fill connected color regions with atomic undo/redo.\n- Undo and redo knot edits.\n- Zoom with the mouse wheel and scroll large maps.\n- Resize the knot grid using nearest-neighbor sampling without color blending.\n- Save and reopen versioned .pcstudio project files.\n- Export PNG/BMP and print through a selected Windows printer (including Microsoft Print to PDF).\n- Analyze knot totals, palette usage, and approximate physical dimensions.\n\nSee [implementation status](docs/roadmap/implementation-status.md) for what is and is not complete.\n\n## Roadmap
+## Implemented desktop capabilities
+
+- Open BMP and PNG images and convert decoded RGBA pixels into a stable indexed knot grid.
+- Select palette colors, paint individual knots or drag across the map, and flood-fill connected color regions with atomic undo/redo.
+- Undo and redo knot edits.
+- Zoom with the mouse wheel and scroll large maps.
+- Resize the knot grid using nearest-neighbor sampling without color blending.
+- Save and reopen versioned .pcstudio project files.
+- Export PNG/BMP and print through a selected Windows printer (including Microsoft Print to PDF).
+- Analyze knot totals, palette usage, and approximate physical dimensions.
+
+Core selection copy/cut/paste operations preserve exact palette indices and support atomic undo/redo. Desktop clipboard buttons are the next UI integration step.
+
+See [implementation status](docs/roadmap/implementation-status.md) for what is and is not complete.
+
+## Roadmap
 
 1. **0.1 — Foundation:** solution structure, domain model, validation, CI.
 2. **0.2 — Grid and palette:** knot grid, palette management, import inspection.

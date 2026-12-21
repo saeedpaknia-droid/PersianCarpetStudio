@@ -79,12 +79,8 @@ public sealed class KnotEditHistory
     {
         ArgumentNullException.ThrowIfNull(selection);
         if (colorIndex < 0) throw new ArgumentOutOfRangeException(nameof(colorIndex));
-        if (maximumCells <= 0) throw new ArgumentOutOfRangeException(nameof(maximumCells));
-        if (selection.Left < 0 || selection.Top < 0 ||
-            selection.Right >= _grid.Width || selection.Bottom >= _grid.Height)
-            throw new ArgumentException("Selection is outside this knot grid.", nameof(selection));
-        if (selection.KnotCount > maximumCells)
-            throw new InvalidOperationException($"Selection exceeds the safety limit of {maximumCells:N0} knots.");
+        ValidateSelectionLimit(selection, maximumCells);
+        selection.ValidateGrid(_grid);
 
         var changes = new List<Change>();
         for (var y = selection.Top; y <= selection.Bottom; y++)
@@ -92,6 +88,49 @@ public sealed class KnotEditHistory
         {
             var previous = _grid.GetColorIndex(x, y);
             if (previous != colorIndex) changes.Add(new Change(x, y, previous, colorIndex));
+        }
+        var result = changes.ToArray();
+        Apply(result);
+        return result.Length;
+    }
+
+    /// <summary>Cuts a selection to an independent grid and clears it to palette index zero.</summary>
+    public KnotGrid CutSelection(KnotSelection selection, int maximumCells = 1_000_000)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ValidateSelectionLimit(selection, maximumCells);
+        selection.ValidateGrid(_grid);
+        var copy = selection.CopyFrom(_grid);
+        var changes = new List<Change>();
+        for (var y = selection.Top; y <= selection.Bottom; y++)
+        for (var x = selection.Left; x <= selection.Right; x++)
+        {
+            var previous = _grid.GetColorIndex(x, y);
+            if (previous != 0) changes.Add(new Change(x, y, previous, 0));
+        }
+        Apply(changes.ToArray());
+        return copy;
+    }
+
+    /// <summary>Pastes a copied grid at the destination as one undoable operation.</summary>
+    public int PasteSelection(KnotGrid source, int destinationX, int destinationY, int maximumCells = 1_000_000)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (destinationX < 0) throw new ArgumentOutOfRangeException(nameof(destinationX));
+        if (destinationY < 0) throw new ArgumentOutOfRangeException(nameof(destinationY));
+        if (maximumCells <= 0) throw new ArgumentOutOfRangeException(nameof(maximumCells));
+        if ((long)source.Width * source.Height > maximumCells)
+            throw new InvalidOperationException($"Paste exceeds the safety limit of {maximumCells:N0} knots.");
+        if ((long)destinationX + source.Width > _grid.Width || (long)destinationY + source.Height > _grid.Height)
+            throw new ArgumentException("Pasted region does not fit inside the destination grid.");
+
+        var changes = new List<Change>();
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+        {
+            var previous = _grid.GetColorIndex(destinationX + x, destinationY + y);
+            var next = source.GetColorIndex(x, y);
+            if (previous != next) changes.Add(new Change(destinationX + x, destinationY + y, previous, next));
         }
         var result = changes.ToArray();
         Apply(result);
@@ -116,6 +155,13 @@ public sealed class KnotEditHistory
         foreach (var c in changes) _grid.SetColorIndex(c.X, c.Y, c.After);
         _undo.Push(changes);
         return true;
+    }
+
+    private static void ValidateSelectionLimit(KnotSelection selection, int maximumCells)
+    {
+        if (maximumCells <= 0) throw new ArgumentOutOfRangeException(nameof(maximumCells));
+        if (selection.KnotCount > maximumCells)
+            throw new InvalidOperationException($"Selection exceeds the safety limit of {maximumCells:N0} knots.");
     }
 
     private void Apply(Change[] changes)
