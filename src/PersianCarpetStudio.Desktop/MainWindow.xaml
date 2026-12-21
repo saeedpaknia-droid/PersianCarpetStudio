@@ -53,6 +53,7 @@
                         <Image x:Name="CarpetPreview" Stretch="None" SnapsToDevicePixels="True"
                                RenderOptions.BitmapScalingMode="NearestNeighbor"
                                MouseLeftButtonDown="CarpetPreview_MouseLeftButtonDown" MouseMove="CarpetPreview_MouseMove" MouseLeftButtonUp="CarpetPreview_MouseLeftButtonUp" Visibility="Collapsed"/>
+                        <Canvas x:Name="SelectionOverlay" IsHitTestVisible="False"/>
                         <TextBlock x:Name="EmptyState" Text="Open a BMP or PNG image, or a .pcstudio project."
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFB8BEC8"
                                    FontSize="17" TextWrapping="Wrap" MaxWidth="360"/>
