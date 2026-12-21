@@ -95,6 +95,31 @@ public sealed class KnotEditHistoryTests
         Assert.Throws<ArgumentOutOfRangeException>(() => history.RotateSelection(selection, 45));
     }
 
+    [Theory]
+    [InlineData(true, false, new int[] { 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0 })]
+    [InlineData(false, true, new int[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2 })]
+    [InlineData(true, true, new int[] { 2, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 2 })]
+    public void PaintSymmetric_PaintsMirroredKnotsAsOneUndoableEdit(bool horizontal, bool vertical, int[] expected)
+    {
+        var grid = new KnotGrid(4, 3);
+        var history = new KnotEditHistory(grid);
+        Assert.Equal(horizontal && vertical ? 4 : 2, history.PaintSymmetric(0, 0, 2, horizontal, vertical));
+        Assert.Equal(expected, grid.ToArray());
+        Assert.True(history.Undo());
+        Assert.All(grid.ToArray(), value => Assert.Equal(0, value));
+        Assert.True(history.Redo());
+        Assert.Equal(expected, grid.ToArray());
+    }
+
+    [Fact]
+    public void PaintSymmetric_CenterAxisDoesNotCreateDuplicateChanges()
+    {
+        var grid = new KnotGrid(3, 3);
+        var history = new KnotEditHistory(grid);
+        Assert.Equal(1, history.PaintSymmetric(1, 1, 5, true, true));
+        Assert.Equal(5, grid.GetColorIndex(1, 1));
+    }
+
     [Fact]
     public void NewPaint_ClearsRedoHistory()
     {

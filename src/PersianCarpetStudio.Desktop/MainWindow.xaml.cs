@@ -701,12 +701,13 @@ public partial class MainWindow : Window
         var x = (int)point.X;
         var y = (int)point.Y;
         if ((uint)x >= (uint)_currentDocument.Grid.Width || (uint)y >= (uint)_currentDocument.Grid.Height) return;
-        if (!_history.Paint(x, y, _selectedColorIndex)) return;
-        var color = _currentDocument.Palette[_selectedColorIndex];
-        var pixel = new[] { color.Blue, color.Green, color.Red, color.Alpha };
-        if (CarpetPreview.Source is WriteableBitmap bitmap)
-            bitmap.WritePixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
-        StatusText.Text = $"Painted knot ({x}, {y}) with palette index {_selectedColorIndex}.";
+        var horizontal = MirrorHorizontalCheckBox.IsChecked == true;
+        var vertical = MirrorVerticalCheckBox.IsChecked == true;
+        var changed = _history.PaintSymmetric(x, y, _selectedColorIndex, horizontal, vertical);
+        if (changed == 0) return;
+        CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+        var symmetry = horizontal && vertical ? "both axes" : horizontal ? "left/right" : vertical ? "top/bottom" : "off";
+        StatusText.Text = $"Painted knot ({x}, {y}) with palette index {_selectedColorIndex}; symmetry: {symmetry}; {changed} knots changed. Ctrl+Z reverses the stroke point.";
     }
 
     private void Map_PreviewMouseWheel(object sender, MouseWheelEventArgs e)

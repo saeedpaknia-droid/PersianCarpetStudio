@@ -29,6 +29,28 @@ public sealed class KnotEditHistory
         return true;
     }
 
+    /// <summary>Paints a knot and its selected horizontal/vertical mirror counterparts as one undoable edit.</summary>
+    public int PaintSymmetric(int x, int y, int colorIndex, bool mirrorHorizontal, bool mirrorVertical)
+    {
+        if (colorIndex < 0) throw new ArgumentOutOfRangeException(nameof(colorIndex));
+        _ = _grid.GetColorIndex(x, y);
+        var points = new HashSet<(int X, int Y)> { (x, y) };
+        if (mirrorHorizontal) points.Add((_grid.Width - 1 - x, y));
+        if (mirrorVertical) points.Add((x, _grid.Height - 1 - y));
+        if (mirrorHorizontal && mirrorVertical)
+            points.Add((_grid.Width - 1 - x, _grid.Height - 1 - y));
+
+        var changes = new List<Change>();
+        foreach (var point in points)
+        {
+            var before = _grid.GetColorIndex(point.X, point.Y);
+            if (before != colorIndex) changes.Add(new Change(point.X, point.Y, before, colorIndex));
+        }
+        var result = changes.ToArray();
+        Apply(result);
+        return result.Length;
+    }
+
     /// <summary>Replaces the 4-connected region; a complete fill is one undo operation.</summary>
     public int FloodFill(int x, int y, int colorIndex, int maximumCells = 1_000_000)
     {

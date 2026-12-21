@@ -35,6 +35,9 @@
                 <StackPanel>
                     <TextBlock Text="EDIT TOOLS" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
                     <Button Content="Knot pencil" Padding="9" Margin="0,3" Click="Pencil_Click"/>
+                    <TextBlock Text="SYMMETRIC DRAWING" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,14,0,6"/>
+                    <CheckBox x:Name="MirrorHorizontalCheckBox" Content="Mirror left / right" Margin="2,3" Foreground="#FFF1EEE8"/>
+                    <CheckBox x:Name="MirrorVerticalCheckBox" Content="Mirror top / bottom" Margin="2,3" Foreground="#FFF1EEE8"/>
                     <Button Content="Color picker (eyedropper)" Padding="9" Margin="0,3" Click="Eyedropper_Click"/>
                     <Button Content="Flood fill" Padding="9" Margin="0,3" Click="FloodFill_Click"/>
                     <Button Content="Rectangle select" Padding="9" Margin="0,3" Click="Selection_Click"/>
