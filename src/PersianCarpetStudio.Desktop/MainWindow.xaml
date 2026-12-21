@@ -12,15 +12,13 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,16">
             <StackPanel>
-                <TextBlock Text="PERSIAN CARPET STUDIO" FontSize="22" FontWeight="SemiBold"
-                           Foreground="{StaticResource AccentBrush}" />
-                <TextBlock Text="Pixel-accurate handwoven carpet map workspace"
-                           Foreground="#FFB8BEC8" Margin="0,4,0,0" />
+                <TextBlock Text="PERSIAN CARPET STUDIO" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                <TextBlock Text="Pixel-accurate handwoven carpet map workspace" Foreground="#FFB8BEC8" Margin="0,4,0,0" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
-                <Button Content="New project" Padding="16,9" Margin="6,0" />
-                <Button Content="Open" Padding="16,9" Margin="6,0" />
-                <Button Content="Save" Padding="16,9" Margin="6,0" />
+                <Button Content="New project" Padding="16,9" Margin="6,0" IsEnabled="False" />
+                <Button Content="Open image" Padding="16,9" Margin="6,0" Click="OpenImage_Click" />
+                <Button Content="Save project" Padding="16,9" Margin="6,0" IsEnabled="False" />
             </StackPanel>
         </DockPanel>
         <Grid Grid.Row="1">
@@ -32,39 +30,42 @@
             <Border Grid.Column="0" Background="{StaticResource PanelBackground}" CornerRadius="8" Padding="14" Margin="0,0,12,0">
                 <StackPanel>
                     <TextBlock Text="TOOLS" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,14"/>
-                    <Button Content="Select" HorizontalContentAlignment="Left" Padding="10" Margin="0,3"/>
-                    <Button Content="Knot pencil" HorizontalContentAlignment="Left" Padding="10" Margin="0,3"/>
-                    <Button Content="Color fill" HorizontalContentAlignment="Left" Padding="10" Margin="0,3"/>
-                    <Button Content="Region selection" HorizontalContentAlignment="Left" Padding="10" Margin="0,3"/>
-                    <Button Content="Zoom and pan" HorizontalContentAlignment="Left" Padding="10" Margin="0,3"/>
+                    <Button Content="Select" HorizontalContentAlignment="Left" Padding="10" Margin="0,3" IsEnabled="False"/>
+                    <Button Content="Knot pencil" HorizontalContentAlignment="Left" Padding="10" Margin="0,3" IsEnabled="False"/>
+                    <Button Content="Color fill" HorizontalContentAlignment="Left" Padding="10" Margin="0,3" IsEnabled="False"/>
+                    <Button Content="Region selection" HorizontalContentAlignment="Left" Padding="10" Margin="0,3" IsEnabled="False"/>
+                    <Button Content="Zoom and pan" HorizontalContentAlignment="Left" Padding="10" Margin="0,3" IsEnabled="False"/>
+                    <TextBlock Text="Editing tools are being built after the import pipeline." TextWrapping="Wrap" Margin="0,14,0,0" Foreground="#FF9EA6B2" FontSize="11"/>
                 </StackPanel>
             </Border>
-            <Border Grid.Column="1" Background="#FF171A20" CornerRadius="8" Padding="18">
+            <Border Grid.Column="1" Background="#FF171A20" CornerRadius="8" Padding="12">
                 <Grid>
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="Your carpet map will appear here" FontSize="20"
-                                   HorizontalAlignment="Center" Foreground="#FFE7D8B9"/>
-                        <TextBlock Text="Create a project or import an existing pixel-accurate map to begin."
-                                   Margin="0,10,0,0" Foreground="#FF9EA6B2" TextAlignment="Center"/>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <Image x:Name="CarpetPreview" Stretch="None" Visibility="Collapsed" SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    </ScrollViewer>
+                    <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="Your carpet map will appear here" FontSize="20" HorizontalAlignment="Center" Foreground="#FFE7D8B9"/>
+                        <TextBlock Text="Open a BMP or PNG image to inspect its exact pixel colors." Margin="0,10,0,0" Foreground="#FF9EA6B2" TextAlignment="Center"/>
                     </StackPanel>
                 </Grid>
             </Border>
             <Border Grid.Column="2" Background="{StaticResource PanelBackground}" CornerRadius="8" Padding="14" Margin="12,0,0,0">
                 <StackPanel>
                     <TextBlock Text="PROJECT PROPERTIES" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,14"/>
-                    <TextBlock Text="Grid width (knots)" Foreground="#FFB8BEC8"/>
-                    <TextBox Text="1000" Padding="7" Margin="0,5,0,12"/>
-                    <TextBlock Text="Grid height (knots)" Foreground="#FFB8BEC8"/>
-                    <TextBox Text="1500" Padding="7" Margin="0,5,0,12"/>
-                    <TextBlock Text="Horizontal density" Foreground="#FFB8BEC8"/>
-                    <TextBox Text="30" Padding="7" Margin="0,5,0,12"/>
-                    <TextBlock Text="Vertical density" Foreground="#FFB8BEC8"/>
-                    <TextBox Text="30" Padding="7" Margin="0,5,0,12"/>
-                    <TextBlock Text="Density unit: knots / 7 cm" FontSize="11" Foreground="#FF9EA6B2"/>
+                    <TextBlock Text="Image width (pixels)" Foreground="#FFB8BEC8"/>
+                    <TextBlock x:Name="WidthValue" Text="—" FontSize="16" Margin="0,4,0,12"/>
+                    <TextBlock Text="Image height (pixels)" Foreground="#FFB8BEC8"/>
+                    <TextBlock x:Name="HeightValue" Text="—" FontSize="16" Margin="0,4,0,12"/>
+                    <TextBlock Text="Unique colors" Foreground="#FFB8BEC8"/>
+                    <TextBlock x:Name="PaletteValue" Text="—" FontSize="16" Margin="0,4,0,12"/>
+                    <TextBlock Text="Horizontal density (knots / 7 cm)" Foreground="#FFB8BEC8" TextWrapping="Wrap"/>
+                    <TextBlock Text="30" FontSize="16" Margin="0,4,0,12"/>
+                    <TextBlock Text="Vertical density (knots / 7 cm)" Foreground="#FFB8BEC8" TextWrapping="Wrap"/>
+                    <TextBlock Text="30" FontSize="16" Margin="0,4,0,12"/>
+                    <TextBlock x:Name="ProjectStatus" Text="No image loaded" FontSize="11" Foreground="#FF9EA6B2" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
         </Grid>
-        <TextBlock Grid.Row="2" Text="Foundation build • Editing, project files and resizing are planned next"
-                   Margin="2,14,0,0" Foreground="#FF9EA6B2" FontSize="11"/>
+        <TextBlock Grid.Row="2" x:Name="StatusText" Text="Foundation • Open BMP/PNG to inspect exact pixel colors" Margin="2,14,0,0" Foreground="#FF9EA6B2" FontSize="11"/>
     </Grid>
 </Window>
