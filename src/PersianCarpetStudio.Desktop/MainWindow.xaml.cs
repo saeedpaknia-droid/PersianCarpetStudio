@@ -113,6 +113,30 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Print_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        var dialog = new PrintDialog();
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var image = new Image { Source = CarpetRenderer.Render(_currentDocument), Stretch = Stretch.Uniform };
+            var page = new Viewbox
+            {
+                Width = dialog.PrintableAreaWidth,
+                Height = dialog.PrintableAreaHeight,
+                Stretch = Stretch.Uniform,
+                Child = image
+            };
+            dialog.PrintVisual(page, _currentDocument.Name);
+            StatusText.Text = "Print job sent. Choose Microsoft Print to PDF to create a PDF file.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            ShowError("Print failed", ex);
+        }
+    }
+
     private void SetDocument(CarpetDocument document)
     {
         _currentDocument = document;
