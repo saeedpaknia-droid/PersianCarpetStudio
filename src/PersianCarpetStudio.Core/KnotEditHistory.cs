@@ -171,8 +171,29 @@ public sealed class KnotEditHistory
         return result.Length;
     }
 
-    public bool Undo()
+    /// <summary>Mirrors a rectangular selection in place as one undoable edit.</summary>
+    public int MirrorSelection(KnotSelection selection, bool horizontal, int maximumCells = 1_000_000)
     {
+        ArgumentNullException.ThrowIfNull(selection);
+        ValidateSelectionLimit(selection, maximumCells);
+        selection.ValidateGrid(_grid);
+        var changes = new List<Change>();
+        for (var y = 0; y < selection.Height; y++)
+        for (var x = 0; x < selection.Width; x++)
+        {
+            var sourceX = horizontal ? selection.Width - 1 - x : x;
+            var sourceY = horizontal ? y : selection.Height - 1 - y;
+            var before = _grid.GetColorIndex(selection.Left + x, selection.Top + y);
+            var after = _grid.GetColorIndex(selection.Left + sourceX, selection.Top + sourceY);
+            if (before != after)
+                changes.Add(new Change(selection.Left + x, selection.Top + y, before, after));
+        }
+        var result = changes.ToArray();
+        Apply(result);
+        return result.Length;
+    }
+
+    public bool Undo()    {
         if (!_undo.TryPop(out var changes)) return false;
         for (var i = changes.Length - 1; i >= 0; i--)
         {

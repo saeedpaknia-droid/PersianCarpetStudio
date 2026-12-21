@@ -578,8 +578,33 @@ public partial class MainWindow : Window
         }
     }
 
-    private void CopySelection_Click(object sender, RoutedEventArgs e)
+    private void MirrorSelectionHorizontal_Click(object sender, RoutedEventArgs e) => MirrorSelection(true);
+
+    private void MirrorSelectionVertical_Click(object sender, RoutedEventArgs e) => MirrorSelection(false);
+
+    private void MirrorSelection(bool horizontal)
     {
+        if (_selection is null || _history is null)
+        {
+            StatusText.Text = "Select a rectangular area before mirroring.";
+            return;
+        }
+
+        try
+        {
+            var changed = _history.MirrorSelection(_selection, horizontal);
+            RefreshMap();
+            StatusText.Text = changed == 0
+                ? "The selected area is already symmetrical in that direction."
+                : $"Mirrored selection {(horizontal ? "horizontally" : "vertically")}: {changed:N0} knots changed. Ctrl+Z reverses the operation.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Mirror selection failed", ex);
+        }
+    }
+
+    private void CopySelection_Click(object sender, RoutedEventArgs e)    {
         if (_selection is null || _currentDocument is null) return;
         try
         {
