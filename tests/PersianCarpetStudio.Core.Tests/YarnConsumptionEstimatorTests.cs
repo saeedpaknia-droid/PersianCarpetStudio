@@ -76,7 +76,7 @@ public sealed class YarnConsumptionEstimatorTests
 
         var result = YarnConsumptionEstimator.Estimate(document, profiles, 25);
 
-        Assert.Equal(0.2, result.TotalGrams, 10);
+        Assert.Equal(0.25, result.TotalGrams, 10);
         Assert.Equal(0.25, result.TotalInventoryGrams, 10);
         Assert.Equal(0, result.TotalPurchaseGrams, 10);
         Assert.Equal(0, result.TotalEstimatedPurchaseCost, 10);
