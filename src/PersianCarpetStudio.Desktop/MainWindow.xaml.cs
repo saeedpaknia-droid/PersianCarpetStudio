@@ -828,6 +828,62 @@ public partial class MainWindow : Window
             : $"Created {added} corner region(s). Review the four corners and save the project.";
     }
 
+    private void CreateFourSideBorder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || RegionListBox.SelectedIndex < 0)
+        {
+            StatusText.Text = "Select a border region before creating the four-side border.";
+            return;
+        }
+
+        var source = _regions[RegionListBox.SelectedIndex];
+        if (source.Kind != CarpetRegionKind.Border)
+        {
+            StatusText.Text = "The selected region must have the Border type.";
+            return;
+        }
+
+        var grid = _currentDocument.Grid;
+        var positions = new[]
+        {
+            (X: 0, Y: 0, Width: grid.Width, Height: source.Height, Suffix: "Top"),
+            (X: 0, Y: grid.Height - source.Height, Width: grid.Width, Height: source.Height, Suffix: "Bottom"),
+            (X: 0, Y: 0, Width: source.Width, Height: grid.Height, Suffix: "Left"),
+            (X: grid.Width - source.Width, Y: 0, Width: source.Width, Height: grid.Height, Suffix: "Right")
+        };
+
+        var added = 0;
+        foreach (var position in positions)
+        {
+            var exists = _regions.Any(region =>
+                region.Kind == CarpetRegionKind.Border &&
+                region.X == position.X && region.Y == position.Y &&
+                region.Width == position.Width && region.Height == position.Height);
+            if (exists) continue;
+
+            var baseName = $"{source.Name} — {position.Suffix}";
+            var name = baseName;
+            var suffix = 2;
+            while (_regions.Any(region =>
+                string.Equals(region.Name, name, StringComparison.OrdinalIgnoreCase)))
+                name = $"{baseName} ({suffix++})";
+
+            var border = new CarpetRegion(name, CarpetRegionKind.Border,
+                position.X, position.Y, position.Width, position.Height,
+                RegionResizePolicy.RepeatPattern);
+            border.ValidateAgainst(grid);
+            _regions.Add(border);
+            added++;
+        }
+
+        RenderRegions();
+        if (_regions.Count > 0) RegionListBox.SelectedIndex = _regions.Count - 1;
+        RefreshProperties();
+        StatusText.Text = added == 0
+            ? "All four border sides already exist."
+            : $"Created {added} border side(s). Review the frame and save the project.";
+    }
+
     private void RemoveRegion_Click(object sender, RoutedEventArgs e)
     {
         if (_regions.Count == 0) return;

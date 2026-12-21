@@ -113,6 +113,7 @@
                     <Button Content="Mirror region horizontally" Padding="8" Margin="0,2,0,5" Click="FlipRegionHorizontal_Click"/>
                     <Button Content="Mirror region vertically" Padding="8" Margin="0,2,0,5" Click="FlipRegionVertical_Click"/>
                     <Button Content="Create four-corner set" Padding="8" Margin="0,2,0,5" Click="CreateFourCorners_Click"/>
+                    <Button Content="Create four-side border" Padding="8" Margin="0,2,0,5" Click="CreateFourSideBorder_Click"/>
                     <Button Content="Remove selected region" Padding="8" Margin="0,2,0,5" Click="RemoveRegion_Click"/>
                     <TextBlock x:Name="RegionCountValue" Text="Regions: 0" Foreground="#FFB8BEC8" Margin="0,3,0,8"/>
                     <TextBlock Text="Resize grid (nearest neighbor)" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,8"/>
