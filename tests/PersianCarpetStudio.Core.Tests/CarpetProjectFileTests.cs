@@ -26,8 +26,8 @@ public sealed class CarpetProjectFileTests
             regions,
             new Dictionary<int, YarnMaterialProfile>
             {
-                [0] = new("Wool", 2.5, 120),
-                [1] = new("Silk", 1.2, 45)
+                [0] = new("Wool", 2.5, 120, 450000),
+                [1] = new("Silk", 1.2, 45, 1800000)
             });
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
 
@@ -42,6 +42,8 @@ public sealed class CarpetProjectFileTests
             Assert.Equal(29, loaded.Density.Vertical);
             Assert.Equal(regions, loaded.Regions);
             Assert.Equal(source.YarnProfiles.OrderBy(pair => pair.Key), loaded.YarnProfiles.OrderBy(pair => pair.Key));
+            Assert.Equal(450000, loaded.YarnProfiles[0].PricePerKilogram);
+            Assert.Equal(1800000, loaded.YarnProfiles[1].PricePerKilogram);
         }
         finally
         {
