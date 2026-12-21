@@ -211,6 +211,47 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ExportSelection_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || _selection is null)
+        {
+            StatusText.Text = "Select a rectangular area before exporting it.";
+            return;
+        }
+
+        try
+        {
+            var selectedGrid = _selection.CopyFrom(_currentDocument.Grid);
+            var selectedDocument = new CarpetDocument(
+                $"{_currentDocument.Name}_selection",
+                selectedGrid,
+                _currentDocument.Palette,
+                _currentDocument.Density);
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "Export selected carpet area",
+                Filter = "PNG image (*.png)|*.png|BMP image (*.bmp)|*.bmp",
+                DefaultExt = ".png",
+                FileName = $"{_currentDocument.Name}_selection.png"
+            };
+            if (dialog.ShowDialog(this) != true) return;
+
+            BitmapEncoder encoder = Path.GetExtension(dialog.FileName)
+                .Equals(".bmp", StringComparison.OrdinalIgnoreCase)
+                ? new BmpBitmapEncoder()
+                : new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(CarpetRenderer.Render(selectedDocument)));
+            using var stream = File.Create(dialog.FileName);
+            encoder.Save(stream);
+            StatusText.Text = $"Exported selection ({_selection.Width:N0} × {_selection.Height:N0} knots): {dialog.FileName}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            ShowError("Selection export failed", ex);
+        }
+    }
+
     private void Print_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;
