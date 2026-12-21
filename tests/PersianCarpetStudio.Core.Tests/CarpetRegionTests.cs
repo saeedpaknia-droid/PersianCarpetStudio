@@ -1,4 +1,5 @@
 using PersianCarpetStudio.Core;
+using Xunit;
 
 namespace PersianCarpetStudio.Core.Tests;
 
