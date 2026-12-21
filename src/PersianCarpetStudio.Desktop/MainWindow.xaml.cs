@@ -773,6 +773,61 @@ public partial class MainWindow : Window
         StatusText.Text = $"Mirrored region '{region.Name}' {direction}. Save project to keep the change.";
     }
 
+    private void CreateFourCorners_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || RegionListBox.SelectedIndex < 0)
+        {
+            StatusText.Text = "Select a corner region before creating the four-corner set.";
+            return;
+        }
+
+        var source = _regions[RegionListBox.SelectedIndex];
+        if (source.Kind != CarpetRegionKind.Corner)
+        {
+            StatusText.Text = "The selected region must have the Corner type.";
+            return;
+        }
+
+        var grid = _currentDocument.Grid;
+        var positions = new[]
+        {
+            (X: 0, Y: 0, Suffix: "Top-left"),
+            (X: grid.Width - source.Width, Y: 0, Suffix: "Top-right"),
+            (X: 0, Y: grid.Height - source.Height, Suffix: "Bottom-left"),
+            (X: grid.Width - source.Width, Y: grid.Height - source.Height, Suffix: "Bottom-right")
+        };
+
+        var added = 0;
+        foreach (var position in positions)
+        {
+            var alreadyExists = _regions.Any(region =>
+                region.Kind == CarpetRegionKind.Corner &&
+                region.X == position.X && region.Y == position.Y &&
+                region.Width == source.Width && region.Height == source.Height);
+            if (alreadyExists) continue;
+
+            var baseName = $"{source.Name} — {position.Suffix}";
+            var name = baseName;
+            var suffix = 2;
+            while (_regions.Any(region =>
+                string.Equals(region.Name, name, StringComparison.OrdinalIgnoreCase)))
+                name = $"{baseName} ({suffix++})";
+
+            var corner = new CarpetRegion(name, CarpetRegionKind.Corner,
+                position.X, position.Y, source.Width, source.Height, source.ResizePolicy);
+            corner.ValidateAgainst(grid);
+            _regions.Add(corner);
+            added++;
+        }
+
+        RenderRegions();
+        if (_regions.Count > 0) RegionListBox.SelectedIndex = _regions.Count - 1;
+        RefreshProperties();
+        StatusText.Text = added == 0
+            ? "All four corner positions already have matching regions."
+            : $"Created {added} corner region(s). Review the four corners and save the project.";
+    }
+
     private void RemoveRegion_Click(object sender, RoutedEventArgs e)
     {
         if (_regions.Count == 0) return;
