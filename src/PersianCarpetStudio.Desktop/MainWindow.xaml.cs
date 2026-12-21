@@ -712,6 +712,36 @@ public partial class MainWindow : Window
     }
 
 
+
+    private void SmartResize_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        if (!int.TryParse(ResizeWidthBox.Text, out var width) ||
+            !int.TryParse(ResizeHeightBox.Text, out var height) ||
+            width <= 0 || height <= 0 || (long)width * height > 40_000_000)
+        {
+            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is 40 million knots.",
+                "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            _currentDocument = SmartCarpetResizer.Resize(_currentDocument, width, height);
+            _regions.Clear();
+            _regions.AddRange(_currentDocument.Regions);
+            _history = new KnotEditHistory(_currentDocument.Grid);
+            RefreshMap();
+            RefreshProperties();
+            RefreshPalette();
+            StatusText.Text = $"Smart resize complete: {width:N0} × {height:N0}. Semantic regions used their resize policies; save to keep the result.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or OverflowException)
+        {
+            ShowError("Smart resize failed", ex);
+        }
+    }
+
     private void AddRegion_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null || _selection is null)
