@@ -22,8 +22,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        CarpetPreview.RenderTransform = _zoomTransform;
-        CarpetPreview.RenderTransformOrigin = new Point(0, 0);
+        CarpetPreview.LayoutTransform = _zoomTransform;
     }
 
     private void OpenImage_Click(object sender, RoutedEventArgs e)
