@@ -33,7 +33,7 @@ public sealed class KnotEditHistoryTests
         var history = new KnotEditHistory(grid);
         var selection = KnotSelection.FromDrag(grid, 0, 0, 2, 1);
 
-        Assert.Equal(horizontal ? 4 : 4, history.MirrorSelection(selection, horizontal));
+        Assert.Equal(4, history.MirrorSelection(selection, horizontal));
         if (horizontal)
         {
             Assert.Equal(new[] { 3, 2, 1, 6, 5, 4 }, grid.ToArray());
@@ -98,7 +98,7 @@ public sealed class KnotEditHistoryTests
     [Theory]
     [InlineData(true, false, new int[] { 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0 })]
     [InlineData(false, true, new int[] { 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0 })]
-    [InlineData(true, true, new int[] { 2, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 2 })]
+    [InlineData(true, true, new int[] { 2, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 2 })]
     public void PaintSymmetric_PaintsMirroredKnotsAsOneUndoableEdit(bool horizontal, bool vertical, int[] expected)
     {
         var grid = new KnotGrid(4, 3);
