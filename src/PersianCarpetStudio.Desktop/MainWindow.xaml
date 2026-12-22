@@ -162,6 +162,9 @@
                     <TextBox x:Name="ResizeWidthBox" Text="1000" Margin="0,3,0,7" Padding="5"/>
                     <TextBlock Text="New height"/>
                     <TextBox x:Name="ResizeHeightBox" Text="1500" Margin="0,3,0,8" Padding="5"/>
+                    <TextBlock Text="Maximum weaving colors (1–256)"/>
+                    <TextBox x:Name="MaxPaletteColorsBox" Text="32" Margin="0,3,0,8" Padding="5"/>
+                    <Button Content="Convert image to knot map" Padding="9" Click="ConvertToKnotMap_Click"/>
                     <Button Content="Resize map (nearest neighbor)" Padding="9" Click="Resize_Click"/>
                     <Button Content="Smart resize (preserve motifs)" Padding="9" Margin="0,5,0,0" Click="SmartResize_Click"/>
                     <Button Content="Analyze map" Padding="9" Margin="0,6,0,0" Click="Analyze_Click"/>

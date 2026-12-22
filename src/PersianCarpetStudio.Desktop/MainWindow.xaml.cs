@@ -860,6 +860,42 @@ public partial class MainWindow : Window
 
 
 
+    private void ConvertToKnotMap_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        if (!int.TryParse(ResizeWidthBox.Text, out var width) ||
+            !int.TryParse(ResizeHeightBox.Text, out var height) ||
+            !int.TryParse(MaxPaletteColorsBox.Text, out var maximumColors) ||
+            width <= 0 || height <= 0 || (long)width * height > 40_000_000 ||
+            maximumColors is < 1 or > 256)
+        {
+            MessageBox.Show(this, "Enter valid dimensions (up to 40 million knots) and a palette limit from 1 to 256.",
+                "Invalid conversion settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            var reduced = _currentDocument.Palette.Count > maximumColors;
+            _currentDocument = CarpetMapConverter.Convert(_currentDocument, width, height, maximumColors);
+            _regions.Clear();
+            _regions.AddRange(_currentDocument.Regions);
+            _yarnProfiles.Clear();
+            foreach (var pair in _currentDocument.YarnProfiles) _yarnProfiles[pair.Key] = pair.Value;
+            _history = new KnotEditHistory(_currentDocument.Grid);
+            RefreshMap();
+            RefreshProperties();
+            RefreshPalette();
+            StatusText.Text = reduced
+                ? $"Knot map created at {width:N0} × {height:N0} with at most {maximumColors} colors. Color consolidation reset per-color yarn profiles; recalibrate them."
+                : $"Knot map created at {width:N0} × {height:N0}; exact colors retained.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or OverflowException)
+        {
+            ShowError("Knot map conversion failed", ex);
+        }
+    }
+
     private void SmartResize_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;
