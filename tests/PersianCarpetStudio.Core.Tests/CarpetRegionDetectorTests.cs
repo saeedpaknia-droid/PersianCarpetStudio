@@ -267,6 +267,8 @@ public sealed class CarpetRegionDetectorTests
         Assert.True(suggestion.Region.Height >= 34,
             $"Expected the outer vertical lobes to remain in bounds, got {suggestion.Region.Height}.");
         Assert.Contains("motif bounding-box fill", suggestion.Evidence);
+        Assert.Contains("radial protrusion peaks:", suggestion.Evidence);
+        Assert.DoesNotContain("radial protrusion peaks: 0", suggestion.Evidence);
         suggestion.Region.ValidateAgainst(grid);
     }
 
