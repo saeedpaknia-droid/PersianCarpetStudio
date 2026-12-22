@@ -88,3 +88,8 @@ The Windows Desktop Package workflow publishes a self-contained win-x64 build, c
 - No interpolation that invents intermediate colors in pixel-accurate modes.
 - Keep source images and original knot data recoverable.
 - Every core operation should have automated tests.
+
+
+## AI training handoff
+
+The current AI implementation status, first confirmed carpet-map candidate, exact uploaded output filenames, validation gaps, and next training steps are recorded in [the AI training handoff](docs/AI_TRAINING_HANDOFF_2026-12-22.md).
