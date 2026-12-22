@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using PersianCarpetStudio.Application;
+using PersianCarpetStudio.Core;
 using System.IO;
 using System.Windows;
 
