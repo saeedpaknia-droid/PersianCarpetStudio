@@ -144,11 +144,20 @@ public sealed class SmartResizePreviewWindow : Window
         root.Children.Add(toolbar);
 
         var content = new Grid();
-        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var panelCount = baseline is null ? 2 : 3;
+        for (var index = 0; index < panelCount; index++)
+            content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
         content.Children.Add(CreatePanel("ORIGINAL MAP", original));
+        if (baseline is not null)
+        {
+            var standard = CreatePanel("STANDARD NEAREST-NEIGHBOR", baseline);
+            Grid.SetColumn(standard, 1);
+            content.Children.Add(standard);
+        }
+
         var after = CreatePanel("SMART RESIZE RESULT", candidate);
-        Grid.SetColumn(after, 1);
+        Grid.SetColumn(after, baseline is null ? 1 : 2);
         content.Children.Add(after);
         root.Children.Add(content);
         Content = root;
