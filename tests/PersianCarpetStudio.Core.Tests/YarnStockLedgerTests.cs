@@ -56,6 +56,19 @@ public sealed class YarnStockLedgerTests
             YarnStockLedger.ValidateMovement(invalid));
     }
 
+
+    [Fact]
+    public void Ledger_RejectsBackdatedConsumptionBeforePurchase()
+    {
+        var purchase = YarnStockLedger.Purchase(0, 100, 100000,
+            DateTimeOffset.Parse("2026-12-22T12:00:00Z"));
+        var earlierConsumption = YarnStockLedger.Consumption(0, 50,
+            DateTimeOffset.Parse("2026-12-22T09:00:00Z"));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            YarnStockLedger.Append(0, new[] { purchase }, earlierConsumption));
+    }
+
     [Fact]
     public void Ledger_RejectsNegativeOpeningStock()
     {
