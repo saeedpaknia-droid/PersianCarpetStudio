@@ -329,7 +329,7 @@ public sealed class KnotEditHistory
                 TileVertical(row * (source.Width + rowGap));
         if ((sides & CarpetBorderSides.Right) != 0)
             for (var row = 0; row < rows; row++)
-                TileVertical(_grid.Width - source.Height - row * (source.Width + rowGap));
+                TileVertical(_grid.Width - source.Height - row * (source.Height + rowGap));
 
         if (cells.Count > maximumCells)
             throw new InvalidOperationException($"Multi-row border exceeds the safety limit of {maximumCells:N0} knots.");
