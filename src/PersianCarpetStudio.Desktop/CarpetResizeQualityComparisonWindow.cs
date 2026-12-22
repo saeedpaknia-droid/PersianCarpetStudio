@@ -26,7 +26,18 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         if (!reference.Palette.ToArray().SequenceEqual(candidate.Palette.ToArray()))
             throw new ArgumentException("The two projects must use the same palette colors in the same order.");
 
-        var report = CarpetResizeQualityAnalyzer.Analyze(reference.Grid, candidate.Grid, 1, reference.Regions);
+        // Automatically inferred regions are shown as review-only proposals. Saved regions remain
+        // authoritative; identical proposals are not duplicated in the report.
+        var suggestions = CarpetRegionDetector.Suggest(reference)
+            .Where(suggestion => !reference.Regions.Any(saved =>
+                saved.Name == suggestion.Region.Name && saved.Kind == suggestion.Region.Kind &&
+                saved.X == suggestion.Region.X && saved.Y == suggestion.Region.Y &&
+                saved.Width == suggestion.Region.Width && saved.Height == suggestion.Region.Height))
+            .ToArray();
+        var suggestedKeys = suggestions.Select(s => (
+            s.Region.Name, s.Region.Kind, s.Region.X, s.Region.Y, s.Region.Width, s.Region.Height)).ToHashSet();
+        var regionsForReport = reference.Regions.Concat(suggestions.Select(s => s.Region));
+        var report = CarpetResizeQualityAnalyzer.Analyze(reference.Grid, candidate.Grid, 1, regionsForReport);
         var root = new DockPanel { Margin = new Thickness(18) };
         var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         heading.Children.Add(new TextBlock { Text = "RESIZE QUALITY REPORT", FontSize = 21, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)) });
@@ -62,7 +73,32 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         if (report.RegionMetrics.Count == 0)
             regionalPanel.Children.Add(new TextBlock { Text = "No saved semantic regions. Add or accept region suggestions to enable this breakdown.", Foreground = Brushes.LightGray, TextWrapping = TextWrapping.Wrap });
         foreach (var region in report.RegionMetrics)
-            regionalPanel.Children.Add(new TextBlock { Text = $"{region.Name} ({region.Kind}) — exact match {region.ExactMatchPercent:0.0}% | H transitions {region.ReferenceHorizontalTransitions:N0} → {region.CandidateHorizontalTransitions:N0} | V transitions {region.ReferenceVerticalTransitions:N0} → {region.CandidateVerticalTransitions:N0}", Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 3, 2, 3) });
+        {
+            var key = (region.Name, region.Kind, region.X, region.Y, region.Width, region.Height);
+            var isSuggested = suggestedKeys.Contains(key);
+            var prefix = isSuggested ? "SUGGESTED — REVIEW: " : "SAVED REGION: ";
+            regionalPanel.Children.Add(new TextBlock
+            {
+                Text = $"{prefix}{region.Name} ({region.Kind}) — exact match {region.ExactMatchPercent:0.0}% | H transitions {region.ReferenceHorizontalTransitions:N0} → {region.CandidateHorizontalTransitions:N0} | V transitions {region.ReferenceVerticalTransitions:N0} → {region.CandidateVerticalTransitions:N0}",
+                Foreground = isSuggested ? new SolidColorBrush(Color.FromRgb(230, 190, 115)) : Brushes.White,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(2, 3, 2, 3)
+            });
+            if (isSuggested)
+            {
+                var suggestion = suggestions.First(s => s.Region.Name == region.Name &&
+                    s.Region.Kind == region.Kind && s.Region.X == region.X && s.Region.Y == region.Y &&
+                    s.Region.Width == region.Width && s.Region.Height == region.Height);
+                regionalPanel.Children.Add(new TextBlock
+                {
+                    Text = $"Heuristic confidence: {suggestion.Confidence:P0}. {suggestion.Evidence}",
+                    Foreground = Brushes.LightGray,
+                    FontSize = 11,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(12, 0, 2, 5)
+                });
+            }
+        }
         Grid.SetRow(regionalPanel, 4); Grid.SetColumnSpan(regionalPanel, 2); metrics.Children.Add(regionalPanel);
         Grid.SetRow(metrics, 1); Grid.SetColumnSpan(metrics, 2); content.Children.Add(metrics);
         root.Children.Add(content); Content = root;
