@@ -191,24 +191,39 @@ public static class CarpetRegionDetector
     private static double RectangleContrast(KnotGrid grid, int x, int y, int width, int height)
     {
         var center = Histogram(grid, x, y, width, height);
-        var outsideCounts = new double[center.Length];
-        for (var py = 0; py < grid.Height; py++)
-        for (var px = 0; px < grid.Width; px++)
+        var ringThickness = Math.Max(1, Math.Min(width, height) / 8);
+        var ringLeft = Math.Max(0, x - ringThickness);
+        var ringTop = Math.Max(0, y - ringThickness);
+        var ringRight = Math.Min(grid.Width, x + width + ringThickness);
+        var ringBottom = Math.Min(grid.Height, y + height + ringThickness);
+        var maxColor = center.Length - 1;
+
+        // Compare the candidate center with its immediate surrounding field, not
+        // with the entire carpet (whose borders/corners can distort the score).
+        for (var py = ringTop; py < ringBottom; py++)
+        for (var px = ringLeft; px < ringRight; px++)
         {
             if (px >= x && px < x + width && py >= y && py < y + height) continue;
-            var color = grid.GetColorIndex(px, py);
-            if (color >= outsideCounts.Length) Array.Resize(ref outsideCounts, color + 1);
-            outsideCounts[color]++;
+            maxColor = Math.Max(maxColor, grid.GetColorIndex(px, py));
         }
 
-        // Histogram distance is a conservative proxy for separation from the field.
-        // It does not claim to recognize a medallion's semantic shape.
-        return 1 - Cosine(center, outsideCounts);
+        var surrounding = new double[maxColor + 1];
+        for (var py = ringTop; py < ringBottom; py++)
+        for (var px = ringLeft; px < ringRight; px++)
+        {
+            if (px >= x && px < x + width && py >= y && py < y + height) continue;
+            surrounding[grid.GetColorIndex(px, py)]++;
+        }
+
+        // Histogram distance is a local separation cue, not semantic shape recognition.
+        return 1 - Cosine(center, surrounding);
     }
 
     private static double RectangleSymmetry(KnotGrid grid, int x, int y, int width, int height)
     {
         long matches = 0, pairs = 0;
+
+        // Bilateral symmetry is common in carpet medallions.
         for (var py = 0; py < height; py++)
         for (var px = 0; px < width / 2; px++)
         {
@@ -221,6 +236,20 @@ public static class CarpetRegionDetector
             pairs++;
             if (grid.GetColorIndex(x + px, y + py) == grid.GetColorIndex(x + px, y + height - 1 - py)) matches++;
         }
+
+        // Also measure 180-degree rotational symmetry. This helps recognize
+        // medallions whose dominant structure is rotational rather than bilateral.
+        for (var py = 0; py < height; py++)
+        for (var px = 0; px < width; px++)
+        {
+            var oppositeX = width - 1 - px;
+            var oppositeY = height - 1 - py;
+            if (py * width + px >= oppositeY * width + oppositeX) continue;
+            pairs++;
+            if (grid.GetColorIndex(x + px, y + py) ==
+                grid.GetColorIndex(x + oppositeX, y + oppositeY)) matches++;
+        }
+
         return pairs == 0 ? 1 : matches / (double)pairs;
     }
 }
