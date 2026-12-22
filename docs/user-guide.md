@@ -39,5 +39,5 @@
 ## 7. Windows package
 - Open the repository's Actions page.
 - Choose the latest successful Windows Desktop Package run.
-- Download the PersianCarpetStudio-win-x64 artifact, extract the ZIP, and launch PersianCarpetStudio.Desktop.exe.
-- The package is portable and self-contained. It is not yet a signed MSI installer.
+- Download PersianCarpetStudio-Windows-x64. Run PersianCarpetStudio-Setup-win-x64.exe to install, or extract PersianCarpetStudio-win-x64.zip and launch PersianCarpetStudio.Desktop.exe.
+- The installer is not code-signed, so Windows SmartScreen may show a warning.

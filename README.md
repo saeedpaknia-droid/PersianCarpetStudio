@@ -68,7 +68,7 @@ See [implementation status](docs/roadmap/implementation-status.md) and the [user
 
 ## Windows package
 
-The Windows Desktop Package workflow publishes a self-contained win-x64 build and uploads a ZIP artifact named PersianCarpetStudio-win-x64. Download the artifact from the latest successful workflow run, extract it, and launch PersianCarpetStudio.Desktop.exe. The package is portable; it is not yet a signed MSI installer.
+The Windows Desktop Package workflow publishes a self-contained win-x64 build, creates an Inno Setup installer, and also uploads a portable ZIP. Download PersianCarpetStudio-Setup-win-x64.exe to install, or extract PersianCarpetStudio-win-x64.zip and launch PersianCarpetStudio.Desktop.exe. The installer is not code-signed yet.
 
 ## Roadmap
 
