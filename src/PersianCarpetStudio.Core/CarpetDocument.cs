@@ -49,6 +49,22 @@ public sealed class CarpetDocument
         YarnStockLedger.ValidateMovements(_yarnStockMovements);
         if (_yarnStockMovements.Any(movement => movement.PaletteIndex >= palette.Count))
             throw new ArgumentException("Yarn stock movements must reference valid palette entries.", nameof(yarnStockMovements));
+        foreach (var group in _yarnStockMovements.GroupBy(movement => movement.PaletteIndex))
+        {
+            var openingStock = _yarnProfiles.TryGetValue(group.Key, out var profile)
+                ? profile.InventoryGrams
+                : 0;
+            try
+            {
+                YarnStockLedger.GetBalance(openingStock, _yarnStockMovements, group.Key);
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new ArgumentException(
+                    $"Yarn stock history for palette index {group.Key} produces an invalid balance.",
+                    nameof(yarnStockMovements), exception);
+            }
+        }
     }
 
     public string Name { get; }
