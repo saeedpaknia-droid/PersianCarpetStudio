@@ -127,6 +127,7 @@
                         <ComboBoxItem Content="Border"/>
                         <ComboBoxItem Content="Motif"/>
                         <ComboBoxItem Content="Custom"/>
+                        <ComboBoxItem Content="Field (background)"/>
                     </ComboBox>
                     <Button Content="Add selected area as region" Padding="8" Margin="0,2,0,5" Click="AddRegion_Click"/>
                     <Button Content="Suggest medallion, corners and borders" Padding="8" Margin="0,2,0,5" Click="SuggestRegions_Click"/>

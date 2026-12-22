@@ -11,6 +11,7 @@ public sealed class CarpetResizePolicyAdvisorTests
     [InlineData(CarpetRegionKind.Border, RegionResizePolicy.RepeatAlongLongAxis)]
     [InlineData(CarpetRegionKind.Motif, RegionResizePolicy.PreserveAspect)]
     [InlineData(CarpetRegionKind.Custom, RegionResizePolicy.Independent)]
+    [InlineData(CarpetRegionKind.Field, RegionResizePolicy.FitToBounds)]
     public void Recommend_ReturnsSemanticDefault(CarpetRegionKind kind, RegionResizePolicy expected)
     {
         var recommendation = CarpetResizePolicyAdvisor.Recommend(kind);
@@ -33,6 +34,19 @@ public sealed class CarpetResizePolicyAdvisorTests
         Assert.Equal((3, 5, 40, 4), (adjusted.X, adjusted.Y, adjusted.Width, adjusted.Height));
         Assert.Equal(RegionResizePolicy.RepeatAlongLongAxis, adjusted.ResizePolicy);
         Assert.Equal(RegionResizePolicy.FitToBounds, region.ResizePolicy);
+    }
+
+    [Fact]
+    public void ApplyRecommendation_FieldUsesFitToBoundsWithoutChangingGeometry()
+    {
+        var region = new CarpetRegion("Main field", CarpetRegionKind.Field,
+            4, 6, 80, 100, RegionResizePolicy.Independent);
+
+        var adjusted = CarpetResizePolicyAdvisor.ApplyRecommendation(region);
+
+        Assert.Equal(RegionResizePolicy.FitToBounds, adjusted.ResizePolicy);
+        Assert.Equal((4, 6, 80, 100), (adjusted.X, adjusted.Y, adjusted.Width, adjusted.Height));
+        Assert.Equal(RegionResizePolicy.Independent, region.ResizePolicy);
     }
 
     [Fact]

@@ -1102,6 +1102,7 @@ public partial class MainWindow : Window
         CarpetRegionKind.Border => RegionResizePolicy.RepeatPattern,
         CarpetRegionKind.Corner => RegionResizePolicy.FitToBounds,
         CarpetRegionKind.Custom => RegionResizePolicy.Independent,
+        CarpetRegionKind.Field => RegionResizePolicy.FitToBounds,
         _ => RegionResizePolicy.PreserveAspect
     };
 
