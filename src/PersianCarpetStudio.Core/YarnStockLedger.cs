@@ -34,17 +34,23 @@ public static class YarnStockLedger
         if (paletteIndex < 0)
             throw new ArgumentOutOfRangeException(nameof(paletteIndex));
 
+        var history = movements.ToArray();
+        ValidateMovements(history);
+
         var total = openingStockGrams;
-        foreach (var movement in movements)
+        foreach (var movement in history
+                     .Where(item => item.PaletteIndex == paletteIndex)
+                     .OrderBy(item => item.OccurredAt))
         {
-            ValidateMovement(movement);
-            if (movement.PaletteIndex == paletteIndex)
-                total += movement.DeltaGrams;
+            total += movement.DeltaGrams;
+            if (!double.IsFinite(total))
+                throw new InvalidOperationException("The resulting yarn stock balance is not finite.");
+            if (total < -0.0000001)
+                throw new InvalidOperationException(
+                    $"Yarn stock for palette index {paletteIndex} becomes negative at {movement.OccurredAt:O}.");
         }
 
-        if (!double.IsFinite(total))
-            throw new InvalidOperationException("The resulting yarn stock balance is not finite.");
-        return total;
+        return Math.Max(0, total);
     }
 
     /// <summary>Adds a transaction and prevents a movement from making stock negative.</summary>
