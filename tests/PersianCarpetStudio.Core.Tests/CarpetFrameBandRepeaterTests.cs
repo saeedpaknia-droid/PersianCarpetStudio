@@ -293,11 +293,12 @@ public sealed class CarpetFrameBandRepeaterTests
 
         var baseGrid = new KnotGrid(48, 36, 9);
         // The resized corner pixels indicate that phase 2 is the best join:
-        // source x=8 at the left join and source x=9 at the right join.
+        // the first repeated knot uses source x=6 and the final one uses source x=5.
+        // This fixture makes both joins agree with the same cyclic phase.
         for (var y = 3; y < 6; y++)
         {
-            baseGrid.SetColorIndex(5, y, source.GetColorIndex(8, 2));
-            baseGrid.SetColorIndex(42, y, source.GetColorIndex(9, 2));
+            baseGrid.SetColorIndex(5, y, source.GetColorIndex(6, 2));
+            baseGrid.SetColorIndex(42, y, source.GetColorIndex(5, 2));
         }
 
         var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "phase seam",
