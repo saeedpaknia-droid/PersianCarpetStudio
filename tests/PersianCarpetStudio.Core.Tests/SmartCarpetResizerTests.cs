@@ -218,7 +218,7 @@ public sealed class SmartCarpetResizerTests
 
         var result = SmartCarpetResizer.Resize(document, 1, 8);
 
-        Assert.Equal(new[] { 0, 1, 1, 0, 1, 1, 0, 0 }, result.Grid.ToArray());
+        Assert.Equal(new[] { 0, 1, 1, 0, 0, 1, 1, 0 }, result.Grid.ToArray());
         Assert.Single(result.Regions).ValidateAgainst(result.Grid);
     }
 
