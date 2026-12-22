@@ -42,8 +42,6 @@ public static class CarpetFrameBandDetector
                                    Similarity(outer.Bottom, outer.Left) +
                                    Similarity(outer.Bottom, outer.Right)) / 4;
 
-            // Opposite-side agreement and contrast against the next inward band are
-            // stronger signals than simple color difference alone.
             var confidence = Math.Clamp(0.15 + 0.45 * contrast +
                 0.25 * opposite + 0.15 * sideConsistency, 0, 1);
             if (confidence < 0.48) continue;
@@ -52,8 +50,6 @@ public static class CarpetFrameBandDetector
                 $"Four-sided band contrast: {contrast:P0}; opposite-side similarity: {opposite:P0}."));
         }
 
-        // Keep only the strongest candidate in nearby depths so one physical band
-        // does not appear repeatedly at slightly shifted inset positions.
         var selected = new List<CarpetFrameBandSuggestion>();
         foreach (var candidate in candidates.OrderByDescending(item => item.Confidence))
         {
@@ -69,7 +65,12 @@ public static class CarpetFrameBandDetector
     private static (double[] All, double[] Top, double[] Bottom, double[] Left, double[] Right)
         RingHistogram(KnotGrid grid, int inset, int thickness)
     {
-        var bins = new double[grid.PaletteColorCount];
+        var maxColor = 0;
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+            maxColor = Math.Max(maxColor, grid.GetColorIndex(x, y));
+
+        var bins = new double[maxColor + 1];
         var top = new double[bins.Length];
         var bottom = new double[bins.Length];
         var left = new double[bins.Length];
@@ -97,11 +98,6 @@ public static class CarpetFrameBandDetector
 
     private static void Add(int color, double[] side, double[] all)
     {
-        if (color >= side.Length)
-        {
-            Array.Resize(ref side, color + 1);
-            Array.Resize(ref all, color + 1);
-        }
         side[color]++;
         all[color]++;
     }
