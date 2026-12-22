@@ -118,12 +118,11 @@ public sealed class CarpetResizeQualityAnalyzerTests
         var reference = new KnotGrid(4, 3);
         var candidate = new KnotGrid(4, 3);
         // Reference contains a vertical split in the medallion and a horizontal split in the field.
-        for (var y = 0; y < 3; y++)
+        for (var y = 0; y < 2; y++)
         {
             reference.SetColorIndex(2, y, 1);
             candidate.SetColorIndex(2, y, 1);
         }
-        reference.SetColorIndex(2, 2, 0);
         reference.SetColorIndex(1, 2, 1);
         reference.SetColorIndex(3, 2, 1);
         // Candidate loses the horizontal transition in the field.
