@@ -1,0 +1,36 @@
+using PersianCarpetStudio.Core;
+using Xunit;
+
+namespace PersianCarpetStudio.Core.Tests;
+
+public sealed class CarpetRegionDetectorTests
+{
+    [Fact]
+    public void Suggest_ReturnsBoundedMedallionCornerAndBorderCandidates()
+    {
+        var grid = new KnotGrid(100, 80);
+        var document = new CarpetDocument("test", grid,
+            new CarpetPalette([new PaletteColor(0,0,0)]), new CarpetDensity(30, 30));
+
+        var suggestions = CarpetRegionDetector.Suggest(document);
+
+        Assert.Equal(9, suggestions.Count);
+        Assert.Contains(suggestions, item => item.Region.Kind == CarpetRegionKind.Medallion);
+        Assert.Equal(4, suggestions.Count(item => item.Region.Kind == CarpetRegionKind.Corner));
+        Assert.Equal(4, suggestions.Count(item => item.Region.Kind == CarpetRegionKind.Border));
+        Assert.All(suggestions, item =>
+        {
+            item.Region.ValidateAgainst(grid);
+            Assert.InRange(item.Confidence, 0, 1);
+        });
+    }
+
+    [Fact]
+    public void Suggest_IsEmptyForMapsTooSmallForReliableRegions()
+    {
+        var grid = new KnotGrid(8, 8);
+        var document = new CarpetDocument("small", grid,
+            new CarpetPalette([new PaletteColor(0,0,0)]), new CarpetDensity(30, 30));
+        Assert.Empty(CarpetRegionDetector.Suggest(document));
+    }
+}

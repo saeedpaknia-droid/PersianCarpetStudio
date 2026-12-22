@@ -889,6 +889,44 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SuggestRegions_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        var suggestions = CarpetRegionDetector.Suggest(_currentDocument);
+        if (suggestions.Count == 0)
+        {
+            StatusText.Text = "Map is too small for region suggestions. Open a larger carpet map first.";
+            return;
+        }
+
+        var added = 0;
+        foreach (var suggestion in suggestions.Where(item => item.Confidence >= 0.5))
+        {
+            var region = suggestion.Region;
+            if (_regions.Any(existing => existing.Kind == region.Kind &&
+                existing.X == region.X && existing.Y == region.Y &&
+                existing.Width == region.Width && existing.Height == region.Height))
+                continue;
+
+            var name = region.Name;
+            var suffix = 2;
+            while (_regions.Any(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase)))
+                name = $"{region.Name} ({suffix++})";
+            _regions.Add(new CarpetRegion(name, region.Kind, region.X, region.Y,
+                region.Width, region.Height, region.ResizePolicy));
+            added++;
+        }
+
+        RenderRegions();
+        RefreshProperties();
+        var summary = string.Join(Environment.NewLine, suggestions.Select(item =>
+            $"{item.Region.Name}: {item.Confidence:P0} — {item.Evidence}"));
+        MessageBox.Show(this,
+            $"Added {added} non-duplicate suggestions with confidence ≥ 50%. Review every rectangle manually; this is a heuristic proposal, not an AI recognition model.\n\n{summary}",
+            "Carpet region suggestions", MessageBoxButton.OK, MessageBoxImage.Information);
+        StatusText.Text = $"Region suggestions: {added} added. Review and adjust them before smart resizing.";
+    }
+
     private void AddRegion_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null || _selection is null)
