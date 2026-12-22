@@ -1029,6 +1029,12 @@ public partial class MainWindow : Window
                 return;
             }
 
+            var selectedFramePlan = preview.FrameResizeSelections
+                .Where(item => item.Mode == CarpetFrameSideResizeMode.RepeatPattern)
+                .GroupBy(item => item.LayerIndex)
+                .Select(group => $"L{group.Key}: {string.Join("/", group.Select(item => item.Side))}")
+                .ToArray();
+
             _currentDocument = candidate;
             _regions.Clear();
             _regions.AddRange(_currentDocument.Regions);
@@ -1036,7 +1042,9 @@ public partial class MainWindow : Window
             RefreshMap();
             RefreshProperties();
             RefreshPalette();
-            StatusText.Text = $"Smart resize complete: {width:N0} × {height:N0}. Semantic regions used their resize policies; save to keep the result.";
+            StatusText.Text = selectedFramePlan.Length == 0
+                ? $"Smart resize complete: {width:N0} × {height:N0}. Semantic regions used their resize policies; no frame sides selected for repeat. Frame choices are advisory only."
+                : $"Smart resize complete: {width:N0} × {height:N0}. Frame repeat plan selected ({string.Join(", ", selectedFramePlan)}); choices are recorded for review only and have not altered frame pixels. Save to keep the resize.";
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException or OverflowException)
         {
