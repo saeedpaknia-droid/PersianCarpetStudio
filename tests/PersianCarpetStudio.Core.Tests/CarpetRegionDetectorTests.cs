@@ -117,6 +117,20 @@ public sealed class CarpetRegionDetectorTests
     }
 
     [Fact]
+    public void Suggest_RefinesMedallionBoundsAroundConnectedForegroundMotif()
+    {
+        var document = CreateMedallionFixture(asymmetric: false);
+
+        var region = CarpetRegionDetector.Suggest(document)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion).Region;
+
+        Assert.True(region.Width < 40, $"Expected a tighter width than the fixed center window, got {region.Width}.");
+        Assert.True(region.Height < 32, $"Expected a tighter height than the fixed center window, got {region.Height}.");
+        Assert.True(region.X > 0 && region.Y > 0);
+        region.ValidateAgainst(document.Grid);
+    }
+
+    [Fact]
     public void Suggest_MedallionEvidenceIncludesConnectedMotifShapeCue()
     {
         var document = CreateMedallionFixture(asymmetric: false);
