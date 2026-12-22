@@ -17,7 +17,7 @@ public sealed class CarpetResizePreflightAnalyzerTests
 
         var report = CarpetResizePreflightReport.Analyze(source, candidate);
 
-        Assert.Equal(new[] { 0, 1 }, report.LostPaletteIndices);
+        Assert.Equal(new[] { 1 }, report.LostPaletteIndices);
         Assert.Equal(2, report.SourceUsedColors);
         Assert.Equal(1, report.TargetUsedColors);
         Assert.True(report.HasWarnings);
