@@ -24,8 +24,6 @@ public static class CarpetResizePolicyAdvisor
             "Preserve the motif's proportions to avoid distorting its drawing."),
         CarpetRegionKind.Custom => new(kind, RegionResizePolicy.Independent,
             "Keep the standard map resize unless the user chooses a semantic treatment."),
-        CarpetRegionKind.Field => new(kind, RegionResizePolicy.FitToBounds,
-            "Fill the selected field area to its new bounds; inspect nearby motifs and medallion edges after resizing."),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

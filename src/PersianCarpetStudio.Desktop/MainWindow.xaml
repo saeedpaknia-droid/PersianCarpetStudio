@@ -127,7 +127,6 @@
                         <ComboBoxItem Content="Border"/>
                         <ComboBoxItem Content="Motif"/>
                         <ComboBoxItem Content="Custom"/>
-                        <ComboBoxItem Content="Field (background)"/>
                     </ComboBox>
                     <Button Content="Add selected area as region" Padding="8" Margin="0,2,0,5" Click="AddRegion_Click"/>
                     <Button Content="Suggest medallion, corners and borders" Padding="8" Margin="0,2,0,5" Click="SuggestRegions_Click"/>
@@ -140,7 +139,6 @@
                         <ComboBoxItem Content="Independent (standard resize)"/>
                         <ComboBoxItem Content="Repeat along long axis (border strip)"/>
                     </ComboBox>
-                    <Button Content="Recommend policy for this region" Padding="8" Margin="0,2,0,5" Click="RecommendRegionPolicy_Click"/>
                     <TextBlock Text="Selected region position and size (knots)" Foreground="#FFB8BEC8" Margin="0,6,0,3" TextWrapping="Wrap"/>
                     <UniformGrid Columns="2" Margin="0,2,0,5">
                         <StackPanel Margin="0,0,4,0">

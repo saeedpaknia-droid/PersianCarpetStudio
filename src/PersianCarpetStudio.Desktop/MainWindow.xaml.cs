@@ -1084,7 +1084,7 @@ public partial class MainWindow : Window
             MessageBox.Show(this, "Enter a name for this region.", "Region name", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var kind = (CarpetRegionKind)Math.Clamp(RegionKindBox.SelectedIndex, 0, 4);
+        var kind = (CarpetRegionKind)Math.Clamp(RegionKindBox.SelectedIndex, 0, 5);
         var policy = GetResizePolicy(kind);
         try
         {
