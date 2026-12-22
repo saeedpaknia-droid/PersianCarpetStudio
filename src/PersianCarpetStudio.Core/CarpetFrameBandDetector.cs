@@ -51,7 +51,7 @@ public static class CarpetFrameBandDetector
         }
 
         var selected = new List<CarpetFrameBandSuggestion>();
-        foreach (var candidate in candidates.OrderByDescending(item => item.Confidence))
+        foreach (var candidate in candidates.OrderByDescending(item => item.Confidence).ThenByDescending(item => item.Thickness))
         {
             if (selected.Any(item => Math.Abs(item.Inset - candidate.Inset) <
                                      Math.Max(item.Thickness, candidate.Thickness)))
