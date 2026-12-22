@@ -110,9 +110,9 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         {
             Source = CarpetRenderer.Render(document),
             Stretch = Stretch.Uniform,
-            SnapsToDevicePixels = true,
-            RenderOptions = { BitmapScalingMode = BitmapScalingMode.NearestNeighbor }
+            SnapsToDevicePixels = true
         };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
         panel.Children.Add(new Border
         {
             Background = new SolidColorBrush(Color.FromRgb(17, 20, 25)),
