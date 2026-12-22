@@ -316,6 +316,38 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.Equal(baseGrid.GetColorIndex(42, 4), result.GetColorIndex(42, 4));
     }
 
+    [Fact]
+    public void Apply_AlignsRepeatedLeftMotifPhaseToBothAdjacentCornerPatches()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 4; y < 20; y++)
+        for (var x = 2; x < 4; x++)
+            source.SetColorIndex(x, y, y % 4 + 1);
+
+        var baseGrid = new KnotGrid(48, 36, 9);
+        // Phase 2 joins the first repeated row to source row 6 and the last
+        // repeated row to source row 5; both adjacent corner edges agree.
+        for (var x = 3; x < 6; x++)
+        {
+            baseGrid.SetColorIndex(x, 5, source.GetColorIndex(x == 5 ? 3 : 2, 6));
+            baseGrid.SetColorIndex(x, 30, source.GetColorIndex(x == 5 ? 3 : 2, 5));
+        }
+
+        var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "left phase seam",
+            LayerIndex: 1, RepeatPeriodKnots: 4, RepeatConfidence: 0.9,
+            RepeatSideCount: 2,
+            RepeatSides: CarpetFrameBandRepeatSides.Left | CarpetFrameBandRepeatSides.Right);
+        var selection = new CarpetFrameSideResizeRecommendation(CarpetFrameBandRepeatSides.Left,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1);
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], [selection]);
+
+        Assert.Equal(baseGrid.GetColorIndex(4, 5), result.GetColorIndex(4, 6));
+        Assert.Equal(baseGrid.GetColorIndex(4, 30), result.GetColorIndex(4, 29));
+        Assert.Equal(baseGrid.GetColorIndex(4, 5), result.GetColorIndex(4, 5));
+        Assert.Equal(baseGrid.GetColorIndex(4, 30), result.GetColorIndex(4, 30));
+    }
+
     private static void AssertCornerUnchanged(KnotGrid expected, KnotGrid actual,
         int x0, int y0, int size)
     {
