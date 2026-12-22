@@ -578,6 +578,37 @@ public partial class MainWindow : Window
         }
     }
 
+    private void RepeatSelection_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || _history is null || _selection is null)
+        {
+            StatusText.Text = "Open a carpet map and select a rectangular pattern first.";
+            return;
+        }
+
+        if (!int.TryParse(RepeatCountBox.Text, out var count) ||
+            !int.TryParse(RepeatGapBox.Text, out var gap))
+        {
+            MessageBox.Show(this, "Enter whole numbers for copy count and gap.",
+                "Invalid repeat settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var horizontal = RepeatDirectionBox.SelectedIndex == 0;
+        try
+        {
+            var changed = _history.RepeatSelection(_selection, count, gap, horizontal);
+            RefreshMap();
+            StatusText.Text = changed == 0
+                ? "The repeated pattern already matches the destination knots."
+                : $"Repeated the selected pattern {count} time(s) {(horizontal ? "horizontally" : "vertically")}; {changed:N0} knots changed. Ctrl+Z reverses all copies.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("Repeat selection failed", ex);
+        }
+    }
+
     private void MirrorSelectionHorizontal_Click(object sender, RoutedEventArgs e) => MirrorSelection(true);
 
     private void MirrorSelectionVertical_Click(object sender, RoutedEventArgs e) => MirrorSelection(false);

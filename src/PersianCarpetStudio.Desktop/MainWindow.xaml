@@ -43,6 +43,17 @@
                     <Button Content="Rectangle select" Padding="9" Margin="0,3" Click="Selection_Click"/>
                     <Button Content="Clear selection" Padding="9" Margin="0,3" Click="ClearSelection_Click"/>
                     <Button Content="Fill selection" Padding="9" Margin="0,3" Click="FillSelection_Click"/>
+                    <TextBlock Text="REPEAT SELECTED PATTERN" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,5"/>
+                    <TextBlock Text="Additional copies" FontSize="11" Foreground="#FFB8BEC8"/>
+                    <TextBox x:Name="RepeatCountBox" Text="3" Padding="5" Margin="0,2,0,5"/>
+                    <TextBlock Text="Gap between copies (knots)" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap"/>
+                    <TextBox x:Name="RepeatGapBox" Text="0" Padding="5" Margin="0,2,0,5"/>
+                    <ComboBox x:Name="RepeatDirectionBox" SelectedIndex="0" Padding="4" Margin="0,2,0,5">
+                        <ComboBoxItem Content="Horizontal →"/>
+                        <ComboBoxItem Content="Vertical ↓"/>
+                    </ComboBox>
+                    <Button Content="Repeat selection" Padding="9" Margin="0,2,0,5" Click="RepeatSelection_Click"/>
+                    <TextBlock Text="Copies are placed after the selected pattern. Existing knots at destination are replaced." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
                     <Button Content="Mirror selection horizontally" Padding="9" Margin="0,3" Click="MirrorSelectionHorizontal_Click"/>
                     <Button Content="Mirror selection vertically" Padding="9" Margin="0,3" Click="MirrorSelectionVertical_Click"/>
                     <Button Content="Rotate selection 90°" Padding="9" Margin="0,3" Click="RotateSelection90_Click"/>
