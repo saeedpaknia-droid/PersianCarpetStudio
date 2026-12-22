@@ -1062,9 +1062,11 @@ public partial class MainWindow : Window
         try
         {
             var original = _currentDocument;
-            var candidate = SmartCarpetResizer.Resize(original, width, height, PreservePhysicalSizeCheckBox.IsChecked == true);
+            var preservePhysicalSize = PreservePhysicalSizeCheckBox.IsChecked == true;
+            var candidate = SmartCarpetResizer.Resize(original, width, height, preservePhysicalSize);
+            var baseline = CarpetResizer.ResizeNearestNeighbor(original, width, height, preservePhysicalSize);
             var frameBands = CarpetFrameBandDetector.Suggest(original.Grid);
-            var preview = new SmartResizePreviewWindow(original, candidate, frameBands) { Owner = this };
+            var preview = new SmartResizePreviewWindow(original, candidate, frameBands, baseline) { Owner = this };
             if (preview.ShowDialog() != true || !preview.ApplyChanges)
             {
                 StatusText.Text = "Smart resize cancelled; the original map was not changed.";
@@ -1087,7 +1089,7 @@ public partial class MainWindow : Window
                     candidate.Density, candidate.Regions, candidate.YarnProfiles);
 
                 // Show the actual transformed knot grid and require a final confirmation.
-                var resultPreview = new SmartResizePreviewWindow(original, candidate) { Owner = this };
+                var resultPreview = new SmartResizePreviewWindow(original, candidate, null, baseline) { Owner = this };
                 if (resultPreview.ShowDialog() != true || !resultPreview.ApplyChanges)
                 {
                     StatusText.Text = "Smart resize cancelled after frame-repeat preview; the original map was not changed.";

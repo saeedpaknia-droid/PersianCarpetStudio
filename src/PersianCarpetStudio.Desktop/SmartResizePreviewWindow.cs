@@ -13,7 +13,7 @@ public sealed class SmartResizePreviewWindow : Window
     public IReadOnlyList<CarpetFrameSideResizeRecommendation> FrameResizeSelections => _frameResizeSelections.ToArray();
     private readonly List<CarpetFrameSideResizeRecommendation> _frameResizeSelections = new();
 
-    public SmartResizePreviewWindow(CarpetDocument original, CarpetDocument candidate, IReadOnlyList<CarpetFrameBandSuggestion>? frameBands = null)
+    public SmartResizePreviewWindow(CarpetDocument original, CarpetDocument candidate, IReadOnlyList<CarpetFrameBandSuggestion>? frameBands = null, CarpetDocument? baseline = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(candidate);
@@ -42,6 +42,19 @@ public sealed class SmartResizePreviewWindow : Window
             Margin = new Thickness(0, 5, 0, 0),
             Foreground = Brushes.LightGray
         });
+        if (baseline is not null)
+        {
+            var changed = CountDifferences(candidate.Grid, baseline.Grid);
+            var total = (long)candidate.Grid.Width * candidate.Grid.Height;
+            var percent = total == 0 ? 0 : changed * 100d / total;
+            heading.Children.Add(new TextBlock
+            {
+                Text = $"Smart-region and frame result versus ordinary nearest-neighbor: {changed:N0} knots differ ({percent:0.00}%).",
+                Margin = new Thickness(0, 4, 0, 0),
+                Foreground = new SolidColorBrush(Color.FromRgb(190, 211, 224)),
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
 
         var detectedBands = frameBands ?? Array.Empty<CarpetFrameBandSuggestion>();
         var guidance = detectedBands.Count == 0
@@ -151,6 +164,18 @@ public sealed class SmartResizePreviewWindow : Window
         {
             Mode = repeat ? CarpetFrameSideResizeMode.RepeatPattern : CarpetFrameSideResizeMode.Preserve
         };
+    }
+
+    private static long CountDifferences(KnotGrid first, KnotGrid second)
+    {
+        if (first.Width != second.Width || first.Height != second.Height)
+            throw new ArgumentException("Resize comparison grids must have identical dimensions.");
+        long changed = 0;
+        for (var y = 0; y < first.Height; y++)
+        for (var x = 0; x < first.Width; x++)
+            if (first.GetColorIndex(x, y) != second.GetColorIndex(x, y))
+                changed++;
+        return changed;
     }
 
     private static FrameworkElement CreatePanel(string title, CarpetDocument document)
