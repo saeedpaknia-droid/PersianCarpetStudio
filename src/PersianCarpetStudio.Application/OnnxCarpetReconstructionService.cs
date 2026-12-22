@@ -78,7 +78,10 @@ public sealed class OnnxCarpetReconstructionService
             $"{source.Name} - AI resized",
             outputGrid,
             source.Palette,
-            source.Density);
+            source.Density,
+            ScaleRegions(source, outputGrid),
+            source.YarnProfiles,
+            source.YarnStockMovements);
         var report = new OnnxCarpetReconstructionReport(
             source.Grid.Width,
             source.Grid.Height,
@@ -92,4 +95,36 @@ public sealed class OnnxCarpetReconstructionService
 
         return new OnnxCarpetReconstructionResult(document, report);
     }
+
+    /// <summary>
+    /// Transfers semantic region bounds proportionally to the new knot grid. The exact palette,
+    /// yarn profiles, and stock ledger remain unchanged because palette indices are preserved.
+    /// </summary>
+    private static IReadOnlyList<CarpetRegion> ScaleRegions(CarpetDocument source, KnotGrid outputGrid)
+    {
+        var scaled = new List<CarpetRegion>(source.Regions.Count);
+        foreach (var region in source.Regions)
+        {
+            var x = ScaleStart(region.X, source.Grid.Width, outputGrid.Width);
+            var y = ScaleStart(region.Y, source.Grid.Height, outputGrid.Height);
+            var right = ScaleEnd(region.RightExclusive, source.Grid.Width, outputGrid.Width);
+            var bottom = ScaleEnd(region.BottomExclusive, source.Grid.Height, outputGrid.Height);
+
+            x = Math.Clamp(x, 0, outputGrid.Width - 1);
+            y = Math.Clamp(y, 0, outputGrid.Height - 1);
+            right = Math.Clamp(right, x + 1, outputGrid.Width);
+            bottom = Math.Clamp(bottom, y + 1, outputGrid.Height);
+
+            scaled.Add(new CarpetRegion(
+                region.Name, region.Kind, x, y, right - x, bottom - y, region.ResizePolicy));
+        }
+
+        return scaled.AsReadOnly();
+    }
+
+    private static int ScaleStart(int coordinate, int sourceSize, int targetSize) =>
+        (int)((long)coordinate * targetSize / sourceSize);
+
+    private static int ScaleEnd(int exclusiveEnd, int sourceSize, int targetSize) =>
+        (int)(((long)exclusiveEnd * targetSize + sourceSize - 1) / sourceSize);
 }
