@@ -82,6 +82,86 @@ def _evaluate(
     return total_loss / len(pairs), correct / count if count else 0.0
 
 
+def _verify_onnx(
+    model_path: Path, example: tuple[torch.Tensor, ...]
+) -> None:
+    try:
+        import numpy as np
+        import onnx
+        import onnxruntime as ort
+    except ImportError as exc:
+        raise RuntimeError(
+            "Install training/requirements.txt to validate the exported ONNX model."
+        ) from exc
+
+    onnx.checker.check_model(onnx.load(str(model_path)))
+    session = ort.InferenceSession(
+        str(model_path), providers=["CPUExecutionProvider"]
+    )
+    inputs = {item.name: item for item in session.get_inputs()}
+    outputs = {item.name: item for item in session.get_outputs()}
+    if set(inputs) != {"palette_indices", "palette_rgba", "target_size"}:
+        raise RuntimeError("Exported ONNX input names do not match the desktop contract.")
+    if set(outputs) != {"palette_logits"}:
+        raise RuntimeError("Exported ONNX output names do not match the desktop contract.")
+    expected_types = {
+        "palette_indices": "tensor(int64)",
+        "palette_rgba": "tensor(float)",
+        "target_size": "tensor(int64)",
+    }
+    for name, expected_type in expected_types.items():
+        if inputs[name].type != expected_type:
+            raise RuntimeError(f"Exported ONNX input '{name}' has the wrong element type.")
+    if outputs["palette_logits"].type != "tensor(float)":
+        raise RuntimeError("Exported ONNX logits must be float32.")
+    if len(inputs["palette_indices"].shape) != 3 or inputs["palette_indices"].shape[0] != 1:
+        raise RuntimeError("Exported palette_indices shape is not [1, source_height, source_width].")
+    if len(inputs["palette_rgba"].shape) != 3 or inputs["palette_rgba"].shape[0] != 1 or inputs["palette_rgba"].shape[2] != 4:
+        raise RuntimeError("Exported palette_rgba shape is not [1, palette_size, 4].")
+    if inputs["palette_rgba"].shape[1] is not None and isinstance(inputs["palette_rgba"].shape[1], int):
+        raise RuntimeError("Exported palette size must be dynamic.")
+    if inputs["target_size"].shape != [1, 2]:
+        raise RuntimeError("Exported target_size shape must be [1, 2].")
+    output_shape = outputs["palette_logits"].shape
+    if len(output_shape) != 4 or output_shape[0] != 1:
+        raise RuntimeError("Exported palette_logits shape is not [1, target_height, target_width, palette_size].")
+    if any(isinstance(dimension, int) for dimension in output_shape[1:]):
+        raise RuntimeError("Exported target dimensions and palette size must be dynamic.")
+
+    source_indices, palette_rgba, target_size, _ = example
+    feeds = [{
+        "palette_indices": source_indices.detach().cpu().numpy().astype(np.int64, copy=False),
+        "palette_rgba": palette_rgba.detach().cpu().numpy().astype(np.float32, copy=False),
+        "target_size": target_size.detach().cpu().numpy().astype(np.int64, copy=False),
+    }]
+    rng = np.random.default_rng(1729)
+    palette_size = int(palette_rgba.shape[1]) + 1
+    source_height = max(2, int(source_indices.shape[1]) - 1)
+    source_width = max(2, int(source_indices.shape[2]) + 1)
+    target_height = max(2, int(target_size[0, 0].item()) - 1)
+    target_width = max(2, int(target_size[0, 1].item()) + 1)
+    feeds.append({
+        "palette_indices": rng.integers(
+            0, palette_size, size=(1, source_height, source_width), dtype=np.int64
+        ),
+        "palette_rgba": rng.random((1, palette_size, 4), dtype=np.float32),
+        "target_size": np.asarray([[target_height, target_width]], dtype=np.int64),
+    })
+
+    for feed in feeds:
+        logits = session.run(["palette_logits"], feed)[0]
+        expected = (
+            1,
+            int(feed["target_size"][0, 0]),
+            int(feed["target_size"][0, 1]),
+            int(feed["palette_rgba"].shape[1]),
+        )
+        if logits.shape != expected or not np.isfinite(logits).all():
+            raise RuntimeError(
+                f"ONNX runtime output {logits.shape} does not match expected {expected}."
+            )
+
+
 def _export(
     model: torch.nn.Module,
     example: tuple[torch.Tensor, ...],
@@ -106,6 +186,7 @@ def _export(
         opset_version=18,
         dynamo=False,
     )
+    _verify_onnx(output_path, example)
     digest = hashlib.sha256(output_path.read_bytes()).hexdigest().upper()
     manifest = {
         "schemaVersion": 1,
