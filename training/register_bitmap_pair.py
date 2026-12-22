@@ -145,6 +145,9 @@ def main():
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--report", type=Path, required=True)
     ap.add_argument("--warped-output", type=Path)
+    ap.add_argument("--overlay-output", type=Path, help="Optional RGB overlay for visual review")
+    ap.add_argument("--overlap-mask-output", type=Path, help="Optional 8-bit overlap mask")
+    ap.add_argument("--difference-output", type=Path, help="Optional index-agreement diagnostic image")
     ap.add_argument("--ratio", type=float, default=0.75)
     ap.add_argument("--min-matches", type=int, default=12)
     ap.add_argument("--feature-max-dimension", type=int, default=1200,
@@ -198,6 +201,25 @@ def main():
             "No blur, smoothing, or palette-index interpolation is performed."
         ]
     }
+    if args.overlay_output or args.overlap_mask_output or args.difference_output:
+        overlay, overlap_mask, difference = diagnostic_images(
+            original_rgb, original_idx, warped_idx, overlap, used, colors)
+        for path in (args.overlay_output, args.overlap_mask_output, args.difference_output):
+            if path is not None:
+                path.parent.mkdir(parents=True, exist_ok=True)
+        if args.overlay_output:
+            Image.fromarray(overlay, mode="RGB").save(args.overlay_output)
+            report["overlayOutput"] = {"file": args.overlay_output.name,
+                                       "sha256": sha256(args.overlay_output)}
+        if args.overlap_mask_output:
+            Image.fromarray(overlap_mask, mode="L").save(args.overlap_mask_output)
+            report["overlapMaskOutput"] = {"file": args.overlap_mask_output.name,
+                                           "sha256": sha256(args.overlap_mask_output)}
+        if args.difference_output:
+            Image.fromarray(difference, mode="RGB").save(args.difference_output)
+            report["differenceOutput"] = {"file": args.difference_output.name,
+                                          "sha256": sha256(args.difference_output)}
+
     if args.warped_output:
         out = Image.fromarray(warped_idx, mode="P")
         flat = [0] * 768
