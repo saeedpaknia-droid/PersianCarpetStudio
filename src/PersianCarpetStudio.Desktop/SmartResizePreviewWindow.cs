@@ -45,7 +45,7 @@ public sealed class SmartResizePreviewWindow : Window
 
         var detectedBands = frameBands ?? Array.Empty<CarpetFrameBandSuggestion>();
         var guidance = detectedBands.Count == 0
-            ? "Frame guidance: no reliable repeated frame band detected; all frame sides remain unchanged."
+            ? "Frame guidance: no reliable repeated frame band detected; no frame-side repetition will be applied."
             : string.Join(Environment.NewLine, detectedBands.Select(band =>
             {
                 var sides = CarpetFrameBandResizeAdvisor.Recommend(band);
@@ -59,7 +59,7 @@ public sealed class SmartResizePreviewWindow : Window
             }));
         heading.Children.Add(new TextBlock
         {
-            Text = "SIDE-SPECIFIC FRAME GUIDANCE (advisory; does not alter pixels)\n" + guidance,
+            Text = "DETECTED FRAME GUIDANCE (only checked sides are repeated in the candidate preview)\n" + guidance,
             Margin = new Thickness(0, 8, 0, 0),
             Foreground = new SolidColorBrush(Color.FromRgb(190, 211, 224)),
             TextWrapping = TextWrapping.Wrap,
@@ -68,7 +68,7 @@ public sealed class SmartResizePreviewWindow : Window
         var sideChoices = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         sideChoices.Children.Add(new TextBlock
         {
-            Text = "SELECT SIDES FOR REPEAT PLAN (selection only; pixel-repeat engine integration is pending)",
+            Text = "SELECT SIDES TO REPEAT (the next preview shows the actual knot-grid result)",
             Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)),
             FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap
@@ -107,7 +107,7 @@ public sealed class SmartResizePreviewWindow : Window
         if (detectedBands.Count == 0)
             sideChoices.Children.Add(new TextBlock
             {
-                Text = "No detected frame side is safe enough to offer for repetition.",
+                Text = "No detected frame side is safe enough to offer for repetition; the ordinary resize remains available.",
                 Foreground = Brushes.LightGray,
                 Margin = new Thickness(2, 4, 2, 0)
             });

@@ -34,6 +34,7 @@ public sealed class CarpetFrameBandRepeaterTests
                 CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1)
         };
 
+        var originalSource = source.ToArray();
         var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], choices);
 
         Assert.Equal(baseGrid.GetColorIndex(3, 3), result.GetColorIndex(3, 3));
@@ -45,7 +46,7 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.NotEqual(baseGrid.GetColorIndex(10, 4), result.GetColorIndex(10, 4));
         Assert.NotEqual(baseGrid.GetColorIndex(10, 31), result.GetColorIndex(10, 31));
         Assert.False(baseGrid.ToArray().SequenceEqual(result.ToArray()));
-        Assert.Equal(0, source.GetColorIndex(0, 0));
+        Assert.Equal(originalSource, source.ToArray());
     }
 
     [Fact]
