@@ -151,4 +151,36 @@ public sealed class SmartCarpetResizerTests
         Assert.Equal((2, 0, 4, 4),
             (resizedRegion.X, resizedRegion.Y, resizedRegion.Width, resizedRegion.Height));
     }
+    
+    [Theory]
+    [InlineData(0, 4)]
+    [InlineData(4, 0)]
+    [InlineData(-1, 4)]
+    [InlineData(4, -1)]
+    public void Resize_RejectsNonPositiveTargetDimensions(int width, int height)
+    {
+        var grid = new KnotGrid(2, 2);
+        var document = CreateDocument(grid);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => SmartCarpetResizer.Resize(document, width, height));
+    }
+
+    [Fact]
+    public void Resize_PreservesPhysicalSizeAndPaletteIndicesWhenRequested()
+    {
+        var grid = new KnotGrid(2, 2);
+        grid.SetColorIndex(0, 0, 0);
+        grid.SetColorIndex(1, 0, 1);
+        grid.SetColorIndex(0, 1, 1);
+        grid.SetColorIndex(1, 1, 0);
+        var document = CreateDocument(grid,
+            new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 0, 0, 2, 2, RegionResizePolicy.PreserveAspect));
+
+        var result = SmartCarpetResizer.Resize(document, 4, 6, preservePhysicalSize: true);
+
+        Assert.Equal(60, result.Density.Horizontal);
+        Assert.Equal(84, result.Density.Vertical);
+        Assert.All(result.Grid.ToArray(), index => Assert.InRange(index, 0, 1));
+        Assert.Single(result.Regions).ValidateAgainst(result.Grid);
+    }
 }
