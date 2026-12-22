@@ -66,8 +66,20 @@ public static class CarpetMapConverter
             }
             profiles = remappedProfiles;
         }
+        if (source.YarnStockMovements.Count > 0 && reduced)
+            throw new InvalidOperationException(
+                "Color reduction would merge distinct yarn stock histories. Save a separate copy or resolve the yarn ledger before reducing the palette.");
+
+        if (source.YarnStockMovements.Any(movement =>
+                movement.PaletteIndex >= indexMap.Length || indexMap[movement.PaletteIndex] < 0))
+            throw new InvalidOperationException(
+                "Image conversion would remove a palette color that has yarn stock history. Keep that color or resolve its ledger first.");
+
+        var movements = source.YarnStockMovements
+            .Select(movement => movement with { PaletteIndex = indexMap[movement.PaletteIndex] })
+            .ToArray();
         return new CarpetDocument(source.Name, outputGrid, new CarpetPalette(outputColors),
-            source.Density, resized.Regions, profiles);
+            source.Density, resized.Regions, profiles, movements);
     }
 
     private static PaletteColor[] BuildMedianCutPalette(Sample[] samples, int maximumColors)
