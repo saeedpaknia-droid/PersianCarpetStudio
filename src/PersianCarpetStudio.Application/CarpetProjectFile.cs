@@ -7,7 +7,7 @@ namespace PersianCarpetStudio.Application;
 /// <summary>Versioned JSON persistence for lossless carpet projects.</summary>
 public static class CarpetProjectFile
 {
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -34,7 +34,8 @@ public static class CarpetProjectFile
             document.Density.Horizontal,
             document.Density.Vertical,
             document.Regions.ToArray(),
-            document.YarnProfiles.ToDictionary(pair => pair.Key, pair => pair.Value));
+            document.YarnProfiles.ToDictionary(pair => pair.Key, pair => pair.Value),
+            document.YarnStockMovements.ToArray());
         try
         {
             await using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
@@ -110,6 +111,21 @@ public static class CarpetProjectFile
             }
         }
 
+        if (data.YarnStockMovements is not null)
+        {
+            try
+            {
+                YarnStockLedger.ValidateMovements(data.YarnStockMovements);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new InvalidDataException("The project contains an invalid yarn stock movement.", exception);
+            }
+
+            if (data.YarnStockMovements.Any(movement => movement.PaletteIndex >= data.Palette.Length))
+                throw new InvalidDataException("A yarn stock movement references a missing palette color.");
+        }
+
         var grid = validationGrid;
         for (var y = 0; y < data.Height; y++)
         for (var x = 0; x < data.Width; x++)
@@ -121,7 +137,8 @@ public static class CarpetProjectFile
             new CarpetPalette(data.Palette),
             new CarpetDensity(data.HorizontalDensity, data.VerticalDensity),
             data.Regions,
-            data.YarnProfiles);
+            data.YarnProfiles,
+            data.YarnStockMovements);
     }
 
     private sealed record ProjectData(
@@ -134,5 +151,6 @@ public static class CarpetProjectFile
         double HorizontalDensity,
         double VerticalDensity,
         CarpetRegion[]? Regions = null,
-        Dictionary<int, YarnMaterialProfile>? YarnProfiles = null);
+        Dictionary<int, YarnMaterialProfile>? YarnProfiles = null,
+        YarnStockMovement[]? YarnStockMovements = null);
 }
