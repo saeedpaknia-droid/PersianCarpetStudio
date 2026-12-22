@@ -89,6 +89,26 @@ def detect_features(gray: np.ndarray, max_dimension: int = 1200):
     return method, keypoints, descriptors, norm
 
 
+def dimension_scale_homography(output_shape: tuple[int, int],
+                               original_shape: tuple[int, int]) -> np.ndarray:
+    """Map output pixel coordinates to an original full-canvas resize.
+
+    Uses center-aligned pixel coordinates. Only valid when output is a resize of
+    the complete original canvas, without crop, padding, rotation, or local warp.
+    """
+    output_h, output_w = output_shape
+    original_h, original_w = original_shape
+    if min(output_h, output_w, original_h, original_w) <= 0:
+        raise ValueError("Image dimensions must be positive")
+    sx = original_w / float(output_w)
+    sy = original_h / float(output_h)
+    return np.array([
+        [sx, 0.0, (sx - 1.0) / 2.0],
+        [0.0, sy, (sy - 1.0) / 2.0],
+        [0.0, 0.0, 1.0],
+    ], dtype=np.float64)
+
+
 def register(original_rgb: np.ndarray, output_rgb: np.ndarray, ratio: float, min_matches: int,
              feature_max_dimension: int):
     # Resize only for feature extraction if an image is exceptionally large;
@@ -152,6 +172,11 @@ def main():
     ap.add_argument("--min-matches", type=int, default=12)
     ap.add_argument("--feature-max-dimension", type=int, default=1200,
                     help="Maximum grayscale dimension for feature detection (default: 1200)")
+    ap.add_argument("--transform-mode",
+                    choices=("feature-homography", "dimension-scale"),
+                    default="feature-homography",
+                    help=("Registration transform. dimension-scale assumes output is a "
+                          "full-canvas resize with no crop, padding, rotation, or local warp."))
     args = ap.parse_args()
     if args.feature_max_dimension < 256:
         ap.error("--feature-max-dimension must be at least 256")
@@ -160,8 +185,21 @@ def main():
     with Image.open(args.output) as im:
         output_rgb = np.asarray(im.convert("RGB"), dtype=np.uint8).copy()
     output_idx = map_to_palette(output_rgb, used, colors)
-    H, fit = register(original_rgb, output_rgb, args.ratio, args.min_matches,
-                      args.feature_max_dimension)
+    if args.transform_mode == "feature-homography":
+        H, fit = register(original_rgb, output_rgb, args.ratio, args.min_matches,
+                          args.feature_max_dimension)
+    else:
+        H = dimension_scale_homography(output_rgb.shape[:2], original_idx.shape)
+        fit = {
+            "transformModel": "dimension-derived center-aligned axis scale",
+            "scaleX": float(H[0, 0]),
+            "scaleY": float(H[1, 1]),
+            "featureMatchingUsed": False,
+            "transformAssumption": (
+                "output is a full-canvas resize of original; no crop, padding, "
+                "rotation, or local deformation"
+            ),
+        }
 
     h, w = original_idx.shape
     warped_idx = cv2.warpPerspective(output_idx, H, (w, h),
@@ -187,14 +225,22 @@ def main():
     matrix = [[int(pair_counts[i, j]) for j in labels] for i in labels]
 
     report = {
-        "status": "registration-estimate; visual review required",
+        "status": ("feature-homography estimate; visual review required"
+                   if args.transform_mode == "feature-homography"
+                   else "dimension-scale estimate; visual review required; full-canvas resize assumption"),
         "original": {"file": args.original.name, "sha256": sha256(args.original),
                      "width": int(w), "height": int(h), "usedPaletteIndices": labels},
         "output": {"file": args.output.name, "sha256": sha256(args.output),
                    "width": int(output_rgb.shape[1]), "height": int(output_rgb.shape[0])},
-        "registration": {**fit, "homographyOutputToOriginal": H.tolist(),
-                         "ransacReprojectionThresholdPx": 4.0,
-                         "featureMaxDimension": args.feature_max_dimension},
+        "registration": {
+            **fit,
+            "transformMode": args.transform_mode,
+            "homographyOutputToOriginal": H.tolist(),
+            **({
+                "ransacReprojectionThresholdPx": 4.0,
+                "featureMaxDimension": args.feature_max_dimension,
+            } if args.transform_mode == "feature-homography" else {}),
+        },
         "overlap": {"pixels": count, "percentOfOriginalCanvas": count/(w*h)*100},
         "metrics": {"overlapIndexAgreementPixels": agree,
                     "overlapIndexAgreementPercent": agree/count*100,
@@ -203,6 +249,7 @@ def main():
         "limitations": [
             "Feature matching may be ambiguous on repetitive carpet motifs.",
             "A high inlier ratio does not guarantee correct motif alignment.",
+            "Dimension-scale mode is valid only for a full-canvas resize with no crop, padding, rotation, or local deformation.",
             "Inspect the warped output and overlap mask before accepting metrics.",
             "No blur, smoothing, or palette-index interpolation is performed."
         ]
