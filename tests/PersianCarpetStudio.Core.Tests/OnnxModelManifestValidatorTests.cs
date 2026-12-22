@@ -92,7 +92,7 @@ public sealed class OnnxModelManifestValidatorTests
             var result = await OnnxModelManifestValidator.ValidateAsync(manifestPath);
 
             Assert.False(result.IsValid);
-            Assert.Contains("relative path", result.Error);
+            Assert.Contains("stay inside", result.Error);
         }
         finally
         {
