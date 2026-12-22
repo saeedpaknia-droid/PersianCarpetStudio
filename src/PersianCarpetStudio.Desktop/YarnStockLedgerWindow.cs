@@ -239,7 +239,7 @@ public sealed class YarnStockLedgerWindow : Window
                 item.Note))
             .ToArray();
 
-        var balances = YarnStockReportExporter.GetBalanceSummary(_document)
+        var balances = YarnStockReportExporter.GetBalanceSummary(BuildCurrentDocument())
             .Select(row =>
             {
                 var alert = row.IsLowStock
@@ -251,6 +251,10 @@ public sealed class YarnStockLedgerWindow : Window
             });
         _balance.Text = "CURRENT BALANCE BY COLOR — LOW-STOCK CHECK\n" + string.Join("\n", balances);
     }
+
+    private CarpetDocument BuildCurrentDocument() =>
+        new(_document.Name, _document.Grid, _document.Palette, _document.Density,
+            _document.Regions, _document.YarnProfiles, _movements);
 
     private void ExportCsv_Click(object sender, RoutedEventArgs e)
     {
@@ -265,7 +269,7 @@ public sealed class YarnStockLedgerWindow : Window
 
         try
         {
-            File.WriteAllText(dialog.FileName, YarnStockReportExporter.ExportCsv(_document), new UTF8Encoding(true));
+            File.WriteAllText(dialog.FileName, YarnStockReportExporter.ExportCsv(BuildCurrentDocument()), new UTF8Encoding(true));
             MessageBox.Show(this, "Yarn stock balances and transaction history were exported.",
                 "Stock report exported", MessageBoxButton.OK, MessageBoxImage.Information);
         }
