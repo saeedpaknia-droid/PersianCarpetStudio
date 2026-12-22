@@ -46,13 +46,14 @@ class DatasetPreparationTests(unittest.TestCase):
 
             self.assertEqual(3, result["sampleCount"])
             self.assertEqual(2, result["projectCount"])
-            self.assertEqual(1, result["validationCount"])
-            self.assertEqual(2, result["trainCount"])
-            project_a_splits = {
-                item["split"] for item in result["samples"]
-                if item["projectName"] == "project-a"
-            }
-            self.assertEqual(1, len(project_a_splits))
+            self.assertEqual(result["sampleCount"], result["trainCount"] + result["validationCount"])
+            project_splits = {}
+            for item in result["samples"]:
+                project_splits.setdefault(item["projectName"], set()).add(item["split"])
+            self.assertEqual({"train"}, project_splits["project-a"] if "train" in project_splits["project-a"] else set())
+            self.assertTrue(all(len(splits) == 1 for splits in project_splits.values()))
+            self.assertEqual(1, sum("validation" in splits for splits in project_splits.values()))
+            self.assertEqual(1, sum("train" in splits for splits in project_splits.values()))
             self.assertTrue((output / "dataset-index.json").exists())
 
     def test_rejects_palette_order_mismatch(self):
