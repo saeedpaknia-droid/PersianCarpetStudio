@@ -141,6 +141,36 @@ public sealed class YarnConsumptionEstimatorTests
         Assert.Equal(100, profiles[1].PackageWeightGrams);
     }
 
+
+    [Fact]
+    public void PlanForMaterial_UsesDifferentConfiguredPackageWeightsPerColor()
+    {
+        var wool = YarnPurchasePlanner.PlanForMaterial(
+            requiredGrams: 520, defaultPackageGrams: 1000,
+            new YarnMaterialProfile("Wool", 20, 0, 200000, 250));
+        var silk = YarnPurchasePlanner.PlanForMaterial(
+            requiredGrams: 520, defaultPackageGrams: 1000,
+            new YarnMaterialProfile("Silk", 20, 0, 800000, 100));
+        var cotton = YarnPurchasePlanner.PlanForMaterial(
+            requiredGrams: 520, defaultPackageGrams: 1000,
+            new YarnMaterialProfile("Cotton", 20, 0, 100000, 0));
+
+        Assert.Equal(250, wool.PackageGrams);
+        Assert.Equal(3, wool.PackagesToBuy);
+        Assert.Equal(100, silk.PackageGrams);
+        Assert.Equal(6, silk.PackagesToBuy);
+        Assert.Equal(1000, cotton.PackageGrams);
+        Assert.Equal(1, cotton.PackagesToBuy);
+    }
+
+    [Fact]
+    public void PlanForMaterial_RejectsInvalidConfiguredPackageWeight()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            YarnPurchasePlanner.PlanForMaterial(100, 1000,
+                new YarnMaterialProfile("Wool", 20, 0, 0, double.NaN)));
+    }
+
     [Fact]
     public void PurchasePlanner_RoundsUpToWholePackagesAndCalculatesSurplusAndCost()
     {
