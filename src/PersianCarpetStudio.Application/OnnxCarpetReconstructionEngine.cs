@@ -72,7 +72,39 @@ public sealed class OnnxCarpetReconstructionEngine
                 "The model output dimensions do not match the requested carpet size and source palette.");
         }
 
+        var flattenedLogits = new float[checked(targetWidth * targetHeight * paletteSize)];
+        var offset = 0;
+        for (var y = 0; y < targetHeight; y++)
+        for (var x = 0; x < targetWidth; x++)
+        for (var paletteIndex = 0; paletteIndex < paletteSize; paletteIndex++)
+            flattenedLogits[offset++] = logits[0, y, x, paletteIndex];
+
+        return ConvertLogitsToGrid(flattenedLogits, targetWidth, targetHeight, paletteSize);
+    }
+
+    /// <summary>
+    /// Converts NHWP-order logits to a discrete knot grid. Equal scores select the lowest
+    /// palette index deterministically. The output can only reference the supplied palette.
+    /// </summary>
+    public static KnotGrid ConvertLogitsToGrid(
+        ReadOnlySpan<float> logits,
+        int targetWidth,
+        int targetHeight,
+        int paletteSize)
+    {
+        if (targetWidth <= 0)
+            throw new ArgumentOutOfRangeException(nameof(targetWidth));
+        if (targetHeight <= 0)
+            throw new ArgumentOutOfRangeException(nameof(targetHeight));
+        if (paletteSize <= 0)
+            throw new ArgumentOutOfRangeException(nameof(paletteSize));
+
+        var expectedLength = checked(checked(targetWidth * targetHeight) * paletteSize);
+        if (logits.Length != expectedLength)
+            throw new ArgumentException("Logit count does not match the requested grid and palette dimensions.", nameof(logits));
+
         var result = new KnotGrid(targetWidth, targetHeight);
+        var offset = 0;
         for (var y = 0; y < targetHeight; y++)
         for (var x = 0; x < targetWidth; x++)
         {
@@ -80,7 +112,7 @@ public sealed class OnnxCarpetReconstructionEngine
             var bestScore = float.NegativeInfinity;
             for (var paletteIndex = 0; paletteIndex < paletteSize; paletteIndex++)
             {
-                var score = logits[0, y, x, paletteIndex];
+                var score = logits[offset++];
                 if (!float.IsFinite(score))
                     throw new InvalidDataException("The model produced a non-finite palette score.");
                 if (score > bestScore)
