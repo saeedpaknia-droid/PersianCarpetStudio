@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Feature-based geometric registration audit for indexed carpet originals and RGB derivatives.
+
+Requires: Pillow, NumPy, OpenCV (opencv-python).
+Maps output RGB pixels to the nearest used original palette index, estimates an
+output-to-original homography from SIFT/ORB features, warps indices with nearest
+neighbor, and reports overlap-only index agreement plus a confusion matrix.
+
+This is an audit aid, not proof of correct registration. Repetitive carpet motifs
+can produce ambiguous feature matches; always inspect the inlier count, ratio,
+warped preview, and overlap mask before trusting the score.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+from collections import Counter
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def read_original(path: Path):
+    with Image.open(path) as im:
+        if im.mode != "P":
+            raise ValueError(f"Original must be indexed mode P, got {im.mode}")
+        idx = np.asarray(im, dtype=np.uint8).copy()
+        rgb = np.asarray(im.convert("RGB"), dtype=np.uint8).copy()
+        pal = im.getpalette()
+    used = np.unique(idx)
+    colors = np.array([pal[int(i)*3:int(i)*3+3] for i in used], dtype=np.int16)
+    return idx, rgb, used, colors
+
+
+def map_to_palette(rgb: np.ndarray, used: np.ndarray, colors: np.ndarray):
+    pixels = rgb.astype(np.int16).reshape(-1, 3)
+    # Chunk to limit temporary memory for large bitmap files.
+    mapped = np.empty(len(pixels), dtype=np.uint8)
+    for start in range(0, len(pixels), 200_000):
+        p = pixels[start:start+200_000]
+        d2 = ((p[:, None, :] - colors[None, :, :]) ** 2).sum(axis=2)
+        mapped[start:start+len(p)] = used[np.argmin(d2, axis=1)]
+    return mapped.reshape(rgb.shape[:2])
+
+
+def detect_features(gray: np.ndarray):
+    if hasattr(cv2, "SIFT_create"):
+        detector = cv2.SIFT_create(nfeatures=12000)
+        norm = cv2.NORM_L2
+        method = "SIFT"
+    else:
+        detector = cv2.ORB_create(nfeatures=16000, scaleFactor=1.2, nlevels=8)
+        norm = cv2.NORM_HAMMING
+        method = "ORB"
+    keypoints, descriptors = detector.detectAndCompute(gray, None)
+    return method, keypoints, descriptors, norm
+
+
+def register(original_rgb: np.ndarray, output_rgb: np.ndarray, ratio: float, min_matches: int):
+    # Resize only for feature extraction if an image is exceptionally large;
+    # coordinates are mapped back to each image's native canvas.
+    og = cv2.cvtColor(original_rgb, cv2.COLOR_RGB2GRAY)
+    tg = cv2.cvtColor(output_rgb, cv2.COLOR_RGB2GRAY)
+    method, ko, do, norm = detect_features(og)
+    _, kt, dt, _ = detect_features(tg)
+    if do is None or dt is None or len(ko) < 4 or len(kt) < 4:
+        raise RuntimeError("Not enough detectable features for registration")
+    matcher = cv2.BFMatcher(norm)
+    pairs = matcher.knnMatch(dt, do, k=2)  # output -> original
+    good = [m for m, n in pairs if m.distance < ratio * n.distance]
+    if len(good) < min_matches:
+        raise RuntimeError(f"Only {len(good)} ratio-test matches; need {min_matches}")
+    src = np.float32([kt[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+    dst = np.float32([ko[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
+    H, inlier_mask = cv2.findHomography(src, dst, cv2.RANSAC, 4.0)
+    if H is None or inlier_mask is None:
+        raise RuntimeError("Homography estimation failed")
+    inliers = int(inlier_mask.sum())
+    if inliers < 8:
+        raise RuntimeError(f"Only {inliers} geometric inliers; registration rejected")
+    return H, {"featureMethod": method, "keypointsOriginal": len(ko),
+               "keypointsOutput": len(kt), "ratioTestMatches": len(good),
+               "ransacInliers": inliers, "inlierRatio": inliers / len(good)}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--original", type=Path, required=True)
+    ap.add_argument("--output", type=Path, required=True)
+    ap.add_argument("--report", type=Path, required=True)
+    ap.add_argument("--warped-output", type=Path)
+    ap.add_argument("--ratio", type=float, default=0.75)
+    ap.add_argument("--min-matches", type=int, default=12)
+    args = ap.parse_args()
+
+    original_idx, original_rgb, used, colors = read_original(args.original)
+    with Image.open(args.output) as im:
+        output_rgb = np.asarray(im.convert("RGB"), dtype=np.uint8).copy()
+    output_idx = map_to_palette(output_rgb, used, colors)
+    H, fit = register(original_rgb, output_rgb, args.ratio, args.min_matches)
+
+    h, w = original_idx.shape
+    warped_idx = cv2.warpPerspective(output_idx, H, (w, h),
+                                     flags=cv2.INTER_NEAREST,
+                                     borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    source_mask = np.ones(output_idx.shape, dtype=np.uint8) * 255
+    overlap = cv2.warpPerspective(source_mask, H, (w, h),
+                                  flags=cv2.INTER_NEAREST,
+                                  borderMode=cv2.BORDER_CONSTANT, borderValue=0) > 0
+    count = int(overlap.sum())
+    if count == 0:
+        raise RuntimeError("Estimated transform has no overlap with original canvas")
+    a = original_idx[overlap].astype(np.int64)
+    b = warped_idx[overlap].astype(np.int64)
+    agree = int((a == b).sum())
+    labels = sorted(int(x) for x in used)
+    matrix = [[int(np.sum((a == i) & (b == j))) for j in labels] for i in labels]
+
+    report = {
+        "status": "registration-estimate; visual review required",
+        "original": {"file": args.original.name, "sha256": sha256(args.original),
+                     "width": int(w), "height": int(h), "usedPaletteIndices": labels},
+        "output": {"file": args.output.name, "sha256": sha256(args.output),
+                   "width": int(output_rgb.shape[1]), "height": int(output_rgb.shape[0])},
+        "registration": {**fit, "homographyOutputToOriginal": H.tolist(),
+                         "ransacReprojectionThresholdPx": 4.0},
+        "overlap": {"pixels": count, "percentOfOriginalCanvas": count/(w*h)*100},
+        "metrics": {"overlapIndexAgreementPixels": agree,
+                    "overlapIndexAgreementPercent": agree/count*100,
+                    "confusionMatrixLabels": labels,
+                    "confusionMatrixRowsOriginalColsRegisteredOutput": matrix},
+        "limitations": [
+            "Feature matching may be ambiguous on repetitive carpet motifs.",
+            "A high inlier ratio does not guarantee correct motif alignment.",
+            "Inspect the warped output and overlap mask before accepting metrics.",
+            "No blur, smoothing, or palette-index interpolation is performed."
+        ]
+    }
+    if args.warped_output:
+        out = Image.fromarray(warped_idx, mode="P")
+        flat = [0] * 768
+        for ix, rgb in zip(used, colors):
+            flat[int(ix)*3:int(ix)*3+3] = [int(c) for c in rgb]
+        out.putpalette(flat)
+        out.save(args.warped_output, format="BMP")
+        report["warpedOutput"] = {"file": args.warped_output.name,
+                                  "sha256": sha256(args.warped_output)}
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n",
+                           encoding="utf-8")
+    print(json.dumps({"registration": fit, "overlap": report["overlap"],
+                      "metrics": report["metrics"]}, ensure_ascii=False, indent=2))
+    print(f"Report: {args.report}")
+
+
+if __name__ == "__main__":
+    main()
