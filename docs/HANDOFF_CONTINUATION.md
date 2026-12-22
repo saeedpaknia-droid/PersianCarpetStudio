@@ -17,8 +17,9 @@ This document is the handoff point for a new conversation. Read it together with
 
 ## CI status
 
-- GitHub Actions workflow `Python Training Pipeline Tests` completed successfully for commit `9da6d07d2b7b4003e4f52c14e395d82d7c724859` (run ID `51176380245`). Checkout, Python setup, dependency installation, and the unittest step all completed successfully.
-- This confirms the current unit-test suite passes; it does not validate the full registration run, create the final dataset, or train a model.
+- Latest code-and-documentation CI: run `51181607286`, commit `91c4c4030975d3602d733df53806f8f5e81f3b10`, conclusion `success`. The `training-tests` job and unit-test step passed.
+- The previous optimization commit `05c0043feca2950f3367624e3c12a60d6af2bec4` also passed CI (run `51179956925`).
+- CI success validates the unit-test suite, including the dimension-scale transform helper. It does not by itself certify image-pair alignment, approve training data, build the final dataset, or train a model.
 
 ## Existing project files
 
@@ -27,7 +28,8 @@ The following files were checked on the working branch:
 - `training/prepare_dataset.py` — validates exported training pairs and splits by project name.
 - `training/README.md` — describes the paired-map export schema and preparation pipeline.
 - `training/audit_bitmap_pair.py` — nearest-original-palette audit for an indexed original BMP and RGB derivative.
-- `training/register_bitmap_pair.py` — feature-based geometric registration audit tool (SIFT/ORB based); its committed version has not yet been run end-to-end against all ten uploaded carpet pairs. Separate experimental results exist and are documented, but must not be attributed to this script.
+- `training/register_bitmap_pair.py` — SIFT/ORB feature-homography mode plus opt-in `--transform-mode dimension-scale` for verified full-canvas resizes. The default remains `feature-homography`.
+- `docs/audits/maps-01-to-04-dimension-scale-registration-review.md` — comparison of the ten feature-homography results with dimension-derived candidates.
 - `docs/audits/maps-01-to-03-preliminary-audit.md` — preliminary audit of maps 1–3.
 - `docs/audits/map-04-derakhti-preliminary-audit.md` — preliminary audit of map 4.
 
@@ -85,18 +87,25 @@ For each RGB derivative pixel, the preliminary audit selected the nearest used R
 
 This is **not geometric registration**. No crop detection, perspective correction, translation/scale fitting, or motif alignment was included in the preliminary metrics.
 
-The registration tool now exists in `training/register_bitmap_pair.py`, but has not yet been executed on the carpet image pairs. Feature matching can fail on repetitive carpet motifs; any estimated transform must be inspected visually and validated against overlap and index agreement. Do not blindly accept a transform or score.
+The committed feature-homography tool was executed on all ten carpet pairs using SIFT with a 512 px feature-detection maximum. A second dimension-derived candidate transform was evaluated for all ten pairs. The dimension-scale candidates improved exact index agreement for all ten, but are valid only if each derivative is a full-canvas resize (no crop, padding, rotation, or local deformation). Both result sets remain preliminary. Inspect the full-resolution overlays, masks, and difference images; do not blindly accept a transform or score.
+
+## Current registration batch
+
+- The uploaded `Gali.zip` was reopened. It contains four indexed originals and ten RGB derivatives.
+- Feature-homography results were generated for all ten pairs with JSON, registered indexed BMP, overlay, overlap mask, and index-difference PNG. Their measurements are recorded in `docs/audits/maps-01-to-04-geometric-registration-preliminary-audit.md` and in the newer comparison report.
+- Dimension-scale candidates were generated separately for all ten pairs, with the same set of output types. The second transform uses the dimensions of each original/derivative pair and center-aligned pixel coordinates. It assumes the derivative is the whole original canvas resized, without crop/padding/rotation/local edits.
+- Dimension-scale index agreement ranged from 49.36% to 99.34%; it was higher than the feature-homography score for all ten pairs. The full table and caveats are in `docs/audits/maps-01-to-04-dimension-scale-registration-review.md`.
+- The dimension-scale mode is now an opt-in option in the repository. Implementation: `420b6bcd`; transform tests: `3f6f3279`; latest code/doc CI: run `51181607286`, success.
+- A downloadable local output bundle is named `PersianCarpet_DimensionScale_Review.zip`; it contains all ten candidate indexed BMPs, overlays, masks, difference images, per-pair JSON reports, contact sheets, CSV, and integrity report.
 
 ## Next steps
 
-1. Reopen/read `training/register_bitmap_pair.py` and inspect its arguments and output schema.
-2. Obtain the original BMPs and derivative BMPs again if they are not attached/available in the new conversation. The local `/mnt/data` upload paths from the previous conversation may not persist.
-3. Run the committed registration script on each original/derivative pair and save machine-readable JSON reports plus registered indexed outputs; keep experimental results clearly separated.
-4. Visually inspect overlays and masks, especially for repeated motifs and crop/aspect-ratio differences.
-5. For each accepted alignment, calculate overlap-only exact index agreement and a confusion matrix between original palette indices and mapped derivative indices. Report coverage/overlap separately.
-6. Keep all variants of Golestani in one project split; both Anahita variants in one split; and do the same for all variants of any other original.
-7. Update the audit documentation with exact commands, software versions, hashes, transform parameters, overlap coverage, confusion matrices, and explicit limitations.
-8. Only after sufficient diverse, verified paired maps exist should dataset preparation/training be considered.
+1. Confirm how each of the ten derivatives was created. Specifically, establish whether it is a full-canvas resize with no crop, padding, rotation, or local edits.
+2. Review the dimension-scale overlays and difference images at full resolution, checking borders, corners, central medallions, repeated motifs, and palette-index semantics. Mark each pair accepted, rejected, or unresolved.
+3. Do not treat low agreement on strongly downscaled maps as automatic proof of misalignment; downsampling discards source pixels. Assess whether the intended training task can use that resolution and its information loss.
+4. For any accepted pairs, preserve the original palette-index meaning and record the source hashes, transform parameters, overlap, agreement, and visual-review decision.
+5. Keep every derivative of one carpet design in the same project-level split to prevent leakage.
+6. Only after enough diverse, verified pairs exist should the final dataset be built and training considered.
 
 ## Important carry-over instruction
 
