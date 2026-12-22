@@ -27,6 +27,22 @@ public sealed class CarpetRegionDetectorTests
     }
 
     [Fact]
+    public void Suggest_ProposesNonOverlappingRegionsThatCanBeEnabledTogether()
+    {
+        var grid = new KnotGrid(100, 80);
+        grid.SetColorIndex(50, 40, 1);
+        var document = new CarpetDocument("test", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]), new CarpetDensity(30, 30));
+
+        var suggestions = CarpetRegionDetector.Suggest(document);
+
+        for (var i = 0; i < suggestions.Count; i++)
+        for (var j = i + 1; j < suggestions.Count; j++)
+            Assert.False(suggestions[i].Region.Intersects(suggestions[j].Region),
+                $"{suggestions[i].Region.Name} overlaps {suggestions[j].Region.Name}");
+    }
+
+    [Fact]
     public void Suggest_IsEmptyWhenMapHasOnlyOneColor()
     {
         var grid = new KnotGrid(80, 60);

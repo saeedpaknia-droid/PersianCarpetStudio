@@ -1,0 +1,130 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using PersianCarpetStudio.Core;
+
+namespace PersianCarpetStudio.Desktop;
+
+/// <summary>Side-by-side nearest-neighbor preview shown before a smart resize is committed.</summary>
+public sealed class SmartResizePreviewWindow : Window
+{
+    public bool ApplyChanges { get; private set; }
+
+    public SmartResizePreviewWindow(CarpetDocument original, CarpetDocument candidate)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(candidate);
+        Title = "Smart resize preview";
+        Width = 1180;
+        Height = 820;
+        MinWidth = 820;
+        MinHeight = 560;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.FromRgb(25, 29, 36));
+        Foreground = Brushes.White;
+
+        var root = new DockPanel { Margin = new Thickness(16) };
+        var heading = new StackPanel { Margin = new Thickness(4, 0, 4, 12) };
+        heading.Children.Add(new TextBlock
+        {
+            Text = "REVIEW SMART RESIZE BEFORE APPLYING",
+            FontSize = 20,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112))
+        });
+        heading.Children.Add(new TextBlock
+        {
+            Text = $"Original: {original.Grid.Width:N0} × {original.Grid.Height:N0} knots    →    " +
+                   $"New: {candidate.Grid.Width:N0} × {candidate.Grid.Height:N0} knots    |    Palette indices preserved",
+            Margin = new Thickness(0, 5, 0, 0),
+            Foreground = Brushes.LightGray
+        });
+        DockPanel.SetDock(heading, Dock.Top);
+        root.Children.Add(heading);
+
+        var toolbar = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 12, 0, 0)
+        };
+        var cancel = new Button { Content = "Cancel", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), IsCancel = true };
+        cancel.Click += (_, _) => { ApplyChanges = false; Close(); };
+        var apply = new Button { Content = "Apply resize", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), IsDefault = true };
+        apply.Click += (_, _) => { ApplyChanges = true; Close(); };
+        toolbar.Children.Add(cancel);
+        toolbar.Children.Add(apply);
+        DockPanel.SetDock(toolbar, Dock.Bottom);
+        root.Children.Add(toolbar);
+
+        var content = new Grid();
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        content.Children.Add(CreatePanel("ORIGINAL MAP", original));
+        var after = CreatePanel("SMART RESIZE RESULT", candidate);
+        Grid.SetColumn(after, 1);
+        content.Children.Add(after);
+        root.Children.Add(content);
+        Content = root;
+    }
+
+    private static FrameworkElement CreatePanel(string title, CarpetDocument document)
+    {
+        var panel = new DockPanel { Margin = new Thickness(5) };
+        var label = new TextBlock
+        {
+            Text = title,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)),
+            Margin = new Thickness(4, 0, 4, 8)
+        };
+        DockPanel.SetDock(label, Dock.Top);
+        panel.Children.Add(label);
+        var image = new Image
+        {
+            Source = RenderPreview(document),
+            Stretch = Stretch.Uniform,
+            SnapsToDevicePixels = true
+        };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
+        panel.Children.Add(new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(17, 20, 25)),
+            Padding = new Thickness(8),
+            Child = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = image
+            }
+        });
+        return panel;
+    }
+
+    private static BitmapSource RenderPreview(CarpetDocument document)
+    {
+        const int maxSide = 1800;
+        var sourceWidth = document.Grid.Width;
+        var sourceHeight = document.Grid.Height;
+        var scale = Math.Min(1d, Math.Min((double)maxSide / sourceWidth, (double)maxSide / sourceHeight));
+        var width = Math.Max(1, (int)Math.Round(sourceWidth * scale));
+        var height = Math.Max(1, (int)Math.Round(sourceHeight * scale));
+        var stride = checked(width * 4);
+        var pixels = new byte[checked(stride * height)];
+        var palette = document.Palette.ToArray();
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var color = palette[document.Grid.GetColorIndex(
+                Math.Min(sourceWidth - 1, (int)((long)x * sourceWidth / width)),
+                Math.Min(sourceHeight - 1, (int)((long)y * sourceHeight / height)))];
+            var offset = y * stride + x * 4;
+            pixels[offset] = color.Blue;
+            pixels[offset + 1] = color.Green;
+            pixels[offset + 2] = color.Red;
+            pixels[offset + 3] = color.Alpha;
+        }
+        return BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
+    }
+}

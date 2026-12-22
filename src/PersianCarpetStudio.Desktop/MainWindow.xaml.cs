@@ -995,7 +995,16 @@ public partial class MainWindow : Window
 
         try
         {
-            _currentDocument = SmartCarpetResizer.Resize(_currentDocument, width, height, PreservePhysicalSizeCheckBox.IsChecked == true);
+            var original = _currentDocument;
+            var candidate = SmartCarpetResizer.Resize(original, width, height, PreservePhysicalSizeCheckBox.IsChecked == true);
+            var preview = new SmartResizePreviewWindow(original, candidate) { Owner = this };
+            if (preview.ShowDialog() != true || !preview.ApplyChanges)
+            {
+                StatusText.Text = "Smart resize cancelled; the original map was not changed.";
+                return;
+            }
+
+            _currentDocument = candidate;
             _regions.Clear();
             _regions.AddRange(_currentDocument.Regions);
             _history = new KnotEditHistory(_currentDocument.Grid);

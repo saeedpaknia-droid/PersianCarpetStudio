@@ -7,11 +7,6 @@ namespace PersianCarpetStudio.Core;
 /// </summary>
 public static class SmartCarpetResizer
 {
-    /// <summary>
-    /// Returns pairs of active resize regions whose source rectangles overlap. Such
-    /// overlaps are ambiguous because both policies would write to the same output knots.
-    /// Independent regions are excluded because they do not override the base resize map.
-    /// </summary>
     public static IReadOnlyList<(CarpetRegion First, CarpetRegion Second)> FindResizeConflicts(
         IEnumerable<CarpetRegion> regions)
     {
@@ -34,26 +29,47 @@ public static class SmartCarpetResizer
 
         var conflicts = FindResizeConflicts(source.Regions);
         if (conflicts.Count > 0)
-        {
-            var names = string.Join(", ", conflicts.Select(pair => $"'{pair.First.Name}' / '{pair.Second.Name}'"));
-            throw new InvalidOperationException(
-                $"Smart resize cannot apply overlapping active regions: {names}. Adjust the region bounds or set one policy to Independent.");
-        }
+            throw CreateConflictException(conflicts.Select(pair => (pair.First.Name, pair.Second.Name)));
 
         var result = CarpetResizer.ResizeNearestNeighbor(source, width, height, preservePhysicalSize);
         if (source.Regions.Count == 0) return result;
 
-        var grid = result.Grid;
-        foreach (var region in source.Regions)
+        var mapped = source.Regions.Select(region =>
         {
-            var left = ScaleStart(region.X, width, source.Grid.Width);
-            var top = ScaleStart(region.Y, height, source.Grid.Height);
-            var right = ScaleEnd(region.RightExclusive, width, source.Grid.Width);
-            var bottom = ScaleEnd(region.BottomExclusive, height, source.Grid.Height);
-            right = Math.Clamp(right, left + 1, width);
-            bottom = Math.Clamp(bottom, top + 1, height);
-            var targetWidth = right - left;
-            var targetHeight = bottom - top;
+            var left = ScaleBoundary(region.X, width, source.Grid.Width);
+            var top = ScaleBoundary(region.Y, height, source.Grid.Height);
+            var right = ScaleBoundary(region.RightExclusive, width, source.Grid.Width);
+            var bottom = ScaleBoundary(region.BottomExclusive, height, source.Grid.Height);
+            left = Math.Clamp(left, 0, width - 1);
+            top = Math.Clamp(top, 0, height - 1);
+            right = Math.Clamp(Math.Max(right, left + 1), left + 1, width);
+            bottom = Math.Clamp(Math.Max(bottom, top + 1), top + 1, height);
+            return (Region: region, Left: left, Top: top, Width: right - left, Height: bottom - top);
+        }).ToArray();
+
+        // Distinct source rectangles can collapse onto the same target knot at very
+        // small output sizes. Detect that before writing so no region silently wins.
+        var targetConflicts = new List<(string First, string Second)>();
+        for (var i = 0; i < mapped.Length; i++)
+        for (var j = i + 1; j < mapped.Length; j++)
+        {
+            if (mapped[i].Region.ResizePolicy == RegionResizePolicy.Independent ||
+                mapped[j].Region.ResizePolicy == RegionResizePolicy.Independent)
+                continue;
+            if (Intersects(mapped[i], mapped[j]))
+                targetConflicts.Add((mapped[i].Region.Name, mapped[j].Region.Name));
+        }
+        if (targetConflicts.Count > 0)
+            throw CreateConflictException(targetConflicts);
+
+        var grid = result.Grid;
+        foreach (var item in mapped)
+        {
+            var region = item.Region;
+            var left = item.Left;
+            var top = item.Top;
+            var targetWidth = item.Width;
+            var targetHeight = item.Height;
 
             if (region.ResizePolicy == RegionResizePolicy.Independent) continue;
 
@@ -61,18 +77,13 @@ public static class SmartCarpetResizer
             {
                 for (var y = 0; y < targetHeight; y++)
                 for (var x = 0; x < targetWidth; x++)
-                {
-                    var sx = region.X + (x % region.Width);
-                    var sy = region.Y + (y % region.Height);
-                    grid.SetColorIndex(left + x, top + y, source.Grid.GetColorIndex(sx, sy));
-                }
+                    grid.SetColorIndex(left + x, top + y,
+                        source.Grid.GetColorIndex(region.X + (x % region.Width), region.Y + (y % region.Height)));
                 continue;
             }
 
             if (region.ResizePolicy == RegionResizePolicy.RepeatAlongLongAxis)
             {
-                // Repeat along the longer source axis while scaling the strip thickness.
-                // Horizontal borders repeat columns; vertical borders repeat rows.
                 var repeatHorizontally = region.Width >= region.Height;
                 for (var y = 0; y < targetHeight; y++)
                 for (var x = 0; x < targetWidth; x++)
@@ -96,9 +107,8 @@ public static class SmartCarpetResizer
                 var offsetX = (targetWidth - drawWidth) / 2;
                 var offsetY = (targetHeight - drawHeight) / 2;
 
-                // Keep the nearest-neighbor resized base map in the letterboxed area.
-                // This preserves the surrounding field/frame colors instead of filling
-                // the entire region with the source rectangle's top-left palette index.
+                // Letterboxed pixels retain the nearest-neighbor base map, preserving
+                // the surrounding field/frame instead of painting a single corner color.
                 for (var y = 0; y < drawHeight; y++)
                 for (var x = 0; x < drawWidth; x++)
                 {
@@ -109,7 +119,6 @@ public static class SmartCarpetResizer
                 continue;
             }
 
-            // FitToBounds: scale the identified region to its new bounds independently.
             for (var y = 0; y < targetHeight; y++)
             for (var x = 0; x < targetWidth; x++)
             {
@@ -122,9 +131,19 @@ public static class SmartCarpetResizer
         return new CarpetDocument(source.Name, grid, source.Palette, result.Density, result.Regions, source.YarnProfiles);
     }
 
-    private static int ScaleStart(int value, int target, int original) =>
-        (int)Math.Clamp((long)value * target / original, 0, target - 1);
+    private static bool Intersects(
+        (CarpetRegion Region, int Left, int Top, int Width, int Height) first,
+        (CarpetRegion Region, int Left, int Top, int Width, int Height) second) =>
+        first.Left < second.Left + second.Width && first.Left + first.Width > second.Left &&
+        first.Top < second.Top + second.Height && first.Top + first.Height > second.Top;
 
-    private static int ScaleEnd(int value, int target, int original) =>
-        (int)Math.Clamp(((long)value * target + original - 1) / original, 1, target);
+    private static InvalidOperationException CreateConflictException(IEnumerable<(string First, string Second)> conflicts)
+    {
+        var names = string.Join(", ", conflicts.Select(pair => $"'{pair.First}' / '{pair.Second}'"));
+        return new InvalidOperationException(
+            $"Smart resize cannot apply overlapping active regions: {names}. Adjust the region bounds or set one policy to Independent.");
+    }
+
+    private static int ScaleBoundary(int value, int target, int original) =>
+        (int)Math.Clamp(Math.Round((double)value * target / original, MidpointRounding.AwayFromZero), 0, target);
 }
