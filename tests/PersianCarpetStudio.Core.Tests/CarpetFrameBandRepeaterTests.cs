@@ -390,11 +390,11 @@ public sealed class CarpetFrameBandRepeaterTests
             source.SetColorIndex(x, y, x % 4 + 1);
 
         var baseGrid = new KnotGrid(48, 36, 9);
-        // Phase 2 joins the first repeated knot to source x=6 and the last
-        // repeated knot to source x=5; both lower corner edges agree.
-        for (var y = 27; y < 33; y++)
+        // The bottom repeat band occupies target rows 30..32. Phase 2
+        // selects source x=6 at the left seam and source x=5 at the right seam.
+        for (var y = 30; y < 33; y++)
         {
-            var sourceY = y < 30 ? 20 : 21;
+            var sourceY = 20 + (y - 30) * 2 / 3;
             baseGrid.SetColorIndex(5, y, source.GetColorIndex(6, sourceY));
             baseGrid.SetColorIndex(42, y, source.GetColorIndex(5, sourceY));
         }
@@ -408,11 +408,11 @@ public sealed class CarpetFrameBandRepeaterTests
 
         var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], [selection]);
 
-        Assert.Equal(baseGrid.GetColorIndex(5, 27), result.GetColorIndex(6, 27));
-        Assert.Equal(baseGrid.GetColorIndex(42, 27), result.GetColorIndex(41, 27));
+        Assert.Equal(baseGrid.GetColorIndex(5, 30), result.GetColorIndex(6, 30));
+        Assert.Equal(baseGrid.GetColorIndex(42, 30), result.GetColorIndex(41, 30));
         Assert.Equal(baseGrid.GetColorIndex(5, 32), result.GetColorIndex(6, 32));
         Assert.Equal(baseGrid.GetColorIndex(42, 32), result.GetColorIndex(41, 32));
-        Assert.Equal(baseGrid.GetColorIndex(5, 27), result.GetColorIndex(5, 27));
+        Assert.Equal(baseGrid.GetColorIndex(5, 30), result.GetColorIndex(5, 30));
         Assert.Equal(baseGrid.GetColorIndex(42, 32), result.GetColorIndex(42, 32));
     }
 
