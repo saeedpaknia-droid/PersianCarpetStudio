@@ -108,4 +108,37 @@ public sealed class YarnConsumptionEstimatorTests
             YarnConsumptionEstimator.Estimate(document,
                 new Dictionary<int, YarnMaterialProfile> { [0] = new("Wool", 10, -1) }));
     }
+    [Fact]
+    public void PurchasePlanner_RoundsUpToWholePackagesAndCalculatesSurplusAndCost()
+    {
+        var result = YarnPurchasePlanner.Plan(215, 100, 500000);
+
+        Assert.Equal(3, result.PackagesToBuy);
+        Assert.Equal(300, result.PurchasedGrams, 10);
+        Assert.Equal(85, result.SurplusGrams, 10);
+        Assert.Equal(150000, result.EstimatedCost, 10);
+    }
+
+    [Fact]
+    public void PurchasePlanner_ReturnsZeroPackagesWhenStockCoversRequirement()
+    {
+        var result = YarnPurchasePlanner.Plan(0, 100, 500000);
+
+        Assert.Equal(0, result.PackagesToBuy);
+        Assert.Equal(0, result.PurchasedGrams, 10);
+        Assert.Equal(0, result.EstimatedCost, 10);
+    }
+
+    [Theory]
+    [InlineData(-1, 100, 10)]
+    [InlineData(10, 0, 10)]
+    [InlineData(10, 100, -1)]
+    [InlineData(double.NaN, 100, 10)]
+    [InlineData(10, double.PositiveInfinity, 10)]
+    public void PurchasePlanner_RejectsInvalidInputs(double required, double package, double price)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            YarnPurchasePlanner.Plan(required, package, price));
+    }
+
 }
