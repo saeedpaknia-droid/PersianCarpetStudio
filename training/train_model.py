@@ -116,6 +116,8 @@ def _verify_onnx(
         raise RuntimeError("Exported ONNX logits must be float32.")
     if len(inputs["palette_indices"].shape) != 3 or inputs["palette_indices"].shape[0] != 1:
         raise RuntimeError("Exported palette_indices shape is not [1, source_height, source_width].")
+    if any(isinstance(dimension, int) for dimension in inputs["palette_indices"].shape[1:]):
+        raise RuntimeError("Exported source dimensions must be dynamic.")
     if len(inputs["palette_rgba"].shape) != 3 or inputs["palette_rgba"].shape[0] != 1 or inputs["palette_rgba"].shape[2] != 4:
         raise RuntimeError("Exported palette_rgba shape is not [1, palette_size, 4].")
     if inputs["palette_rgba"].shape[1] is not None and isinstance(inputs["palette_rgba"].shape[1], int):
@@ -325,7 +327,7 @@ def main() -> int:
     parser.add_argument("--hidden-channels", type=int, default=32)
     parser.add_argument("--residual-blocks", type=int, default=3)
     parser.add_argument("--seed", type=int, default=1729)
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cpu")
     parser.add_argument("--checkpoint", type=Path, default=Path("training/output/carpet-model.pt"))
     parser.add_argument("--onnx-output", type=Path, default=Path("training/output/carpet-reconstruction.onnx"))
     args = parser.parse_args()
