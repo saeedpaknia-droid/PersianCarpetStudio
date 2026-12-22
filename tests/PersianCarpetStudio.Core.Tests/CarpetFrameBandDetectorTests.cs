@@ -28,8 +28,18 @@ public sealed class CarpetFrameBandDetectorTests
         {
             var edgeDistance = Math.Min(Math.Min(x - 8, 111 - x), Math.Min(y - 8, 91 - y));
             if (edgeDistance >= 3) continue;
-            var along = y is >= 8 and < 11 or >= 89 ? x : y;
-            grid.SetColorIndex(x, y, (along / 4) % 2 == 0 ? 1 : 2);
+
+            if (y is >= 8 and < 11 or >= 89)
+            {
+                grid.SetColorIndex(x, y, (x / 4) % 2 == 0 ? 1 : 2);
+            }
+            else
+            {
+                // Deliberately non-periodic vertical sides: the fixture should report
+                // only the horizontal top and bottom repeat directions.
+                var noise = (y * 17 + y * y * 13 + y / 3) % 11;
+                grid.SetColorIndex(x, y, noise < 5 ? 3 : 4);
+            }
         }
 
         var suggestion = CarpetFrameBandDetector.Suggest(grid)
