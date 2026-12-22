@@ -48,4 +48,21 @@ public sealed class CarpetResizerTests
         resizedRegion.ValidateAgainst(result.Grid);
     }
 
+
+    [Fact]
+    public void Resize_PreservesPhysicalSizeWhenRequestedAndKeepsYarnProfiles()
+    {
+        var grid = new KnotGrid(10, 20);
+        var palette = new CarpetPalette([new PaletteColor(0,0,0)]);
+        var profile = new YarnMaterialProfile("Wool", 12, 30, 50);
+        var source = new CarpetDocument("physical", grid, palette, new CarpetDensity(30, 28),
+            yarnProfiles: new Dictionary<int, YarnMaterialProfile> { [0] = profile });
+
+        var result = CarpetResizer.ResizeNearestNeighbor(source, 20, 10, preservePhysicalSize: true);
+
+        Assert.Equal(60, result.Density.Horizontal);
+        Assert.Equal(14, result.Density.Vertical);
+        Assert.Equal(profile, result.YarnProfiles[0]);
+    }
+
 }

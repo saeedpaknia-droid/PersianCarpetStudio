@@ -843,7 +843,7 @@ public partial class MainWindow : Window
         }
         try
         {
-            _currentDocument = CarpetResizer.ResizeNearestNeighbor(_currentDocument, width, height);
+            _currentDocument = CarpetResizer.ResizeNearestNeighbor(_currentDocument, width, height, PreservePhysicalSizeCheckBox.IsChecked == true);
             _regions.Clear();
             _regions.AddRange(_currentDocument.Regions);
             _history = new KnotEditHistory(_currentDocument.Grid);
@@ -876,7 +876,7 @@ public partial class MainWindow : Window
 
         try
         {
-            var reduced = _currentDocument.Palette.Count > maximumColors;
+            var reduced = CarpetAnalyzer.Analyze(_currentDocument).UsedColorCount > maximumColors;
             _currentDocument = CarpetMapConverter.Convert(_currentDocument, width, height, maximumColors);
             _regions.Clear();
             _regions.AddRange(_currentDocument.Regions);
@@ -910,7 +910,7 @@ public partial class MainWindow : Window
 
         try
         {
-            _currentDocument = SmartCarpetResizer.Resize(_currentDocument, width, height);
+            _currentDocument = SmartCarpetResizer.Resize(_currentDocument, width, height, PreservePhysicalSizeCheckBox.IsChecked == true);
             _regions.Clear();
             _regions.AddRange(_currentDocument.Regions);
             _history = new KnotEditHistory(_currentDocument.Grid);

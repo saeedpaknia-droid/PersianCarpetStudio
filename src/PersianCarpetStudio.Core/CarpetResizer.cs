@@ -3,7 +3,7 @@ namespace PersianCarpetStudio.Core;
 /// <summary>Resizes a knot grid without blending or inventing palette colors.</summary>
 public static class CarpetResizer
 {
-    public static CarpetDocument ResizeNearestNeighbor(CarpetDocument source, int width, int height)
+    public static CarpetDocument ResizeNearestNeighbor(CarpetDocument source, int width, int height, bool preservePhysicalSize = false)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
@@ -32,6 +32,10 @@ public static class CarpetResizer
             bottom = Math.Clamp(bottom, top + 1, height);
             return new CarpetRegion(region.Name, region.Kind, left, top, right - left, bottom - top, region.ResizePolicy);
         }).ToArray();
-        return new CarpetDocument(source.Name, resized, source.Palette, source.Density, regions);
+        var density = preservePhysicalSize
+            ? new CarpetDensity(source.Density.Horizontal * width / source.Grid.Width,
+                source.Density.Vertical * height / source.Grid.Height)
+            : source.Density;
+        return new CarpetDocument(source.Name, resized, source.Palette, density, regions, source.YarnProfiles);
     }
 }

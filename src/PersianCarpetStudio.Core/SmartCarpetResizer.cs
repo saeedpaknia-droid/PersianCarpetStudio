@@ -7,13 +7,13 @@ namespace PersianCarpetStudio.Core;
 /// </summary>
 public static class SmartCarpetResizer
 {
-    public static CarpetDocument Resize(CarpetDocument source, int width, int height)
+    public static CarpetDocument Resize(CarpetDocument source, int width, int height, bool preservePhysicalSize = false)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
         if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
 
-        var result = CarpetResizer.ResizeNearestNeighbor(source, width, height);
+        var result = CarpetResizer.ResizeNearestNeighbor(source, width, height, preservePhysicalSize);
         if (source.Regions.Count == 0) return result;
 
         var grid = result.Grid;
@@ -74,7 +74,7 @@ public static class SmartCarpetResizer
             }
         }
 
-        return new CarpetDocument(source.Name, grid, source.Palette, source.Density, result.Regions);
+        return new CarpetDocument(source.Name, grid, source.Palette, result.Density, result.Regions, source.YarnProfiles);
     }
 
     private static int ScaleStart(int value, int target, int original) =>
