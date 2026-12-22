@@ -25,7 +25,7 @@
 - Enter target knot dimensions.
 - Leave Preserve physical carpet size checked to keep the approximate real-world width and height; the app adjusts horizontal and vertical density.
 - Use nearest-neighbor resize for a straightforward exact-index resize.
-- Use Smart resize to apply each region's selected policy. RepeatPattern tiles borders; PreserveAspect keeps motif proportions; FitToBounds stretches a region; Independent leaves it on the ordinary resize mapping.
+- In CARPET REGIONS, choose a resize behavior for each selected region before applying Smart resize: Preserve aspect ratio keeps motif proportions; Fit to bounds stretches the region; Repeat pattern tiles in both directions; Independent uses the ordinary resize mapping; Repeat along long axis repeats a border strip along its longer source dimension while scaling its thickness. The selected policy is saved with the project.
 
 ## 5. Yarn and cost
 - Calibrate each color from a real woven sample where possible.

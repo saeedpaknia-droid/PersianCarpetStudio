@@ -12,7 +12,7 @@
 - Four-corner and four-side border layouts, inner frames, duplicate, center, mirror, and coordinate editing.
 - Heuristic region suggestions using color-distribution similarity and local symmetry. These are geometry proposals, not a trained AI model.
 - Multi-row border pattern tiling with configurable motif gap, row gap, selected sides, overlap validation, and atomic undo/redo.
-- Nearest-neighbor resize and region-aware resize policies: PreserveAspect, FitToBounds, RepeatPattern, Independent.
+- Nearest-neighbor resize and region-aware resize policies: PreserveAspect, FitToBounds, RepeatPattern, Independent, and RepeatAlongLongAxis for border strips; policy can be edited per region in the desktop UI.
 - Optional physical-size preservation by adjusting horizontal/vertical knot density.
 - Yarn material profiles, calibration, inventory, waste, purchase amount, and cost estimation.
 - Printable yarn/cost report and CSV export for Excel.
