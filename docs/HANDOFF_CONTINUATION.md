@@ -93,11 +93,11 @@ The committed feature-homography tool was executed on all ten carpet pairs using
 
 - The uploaded `Gali.zip` was reopened. It contains four indexed originals and ten RGB derivatives.
 - Feature-homography results were generated for all ten pairs with JSON, registered indexed BMP, overlay, overlap mask, and index-difference PNG. Their measurements are recorded in `docs/audits/maps-01-to-04-geometric-registration-preliminary-audit.md` and in the newer comparison report.
-- Dimension-scale candidates were generated separately for all ten pairs, with the same set of output types. The second transform uses the dimensions of each original/derivative pair and center-aligned pixel coordinates. It assumes the derivative is the whole original canvas resized, without crop/padding/rotation/local edits.
+- The committed CLI mode `--transform-mode dimension-scale` was executed on all ten pairs; all ten commands completed successfully. The exact local script copy used for execution matched Git blob SHA `a6547fd93b60174091e0f6601d5b0456ccabfead`. It wrote per-pair JSON, registered indexed BMP, overlay, overlap mask, and difference image. All image pixel arrays and index-agreement counts were compared with the earlier candidate batch and matched exactly. The transform uses original/derivative dimensions and center-aligned pixel coordinates; it assumes the derivative is the whole original canvas resized, without crop/padding/rotation/local edits.
 - Dimension-scale index agreement ranged from 49.36% to 99.34%; it was higher than the feature-homography score for all ten pairs. The full table and caveats are in `docs/audits/maps-01-to-04-dimension-scale-registration-review.md`.
 - A 3×3 regional consistency check was also completed. The within-pair spread between the lowest and highest cell was 0.3–5.1 percentage points across the ten pairs. This supports broad spatial consistency but is not a substitute for motif-level visual review; regional results are in `regional_agreement.csv` in the output bundle.
 - The dimension-scale mode is now an opt-in option in the repository. Implementation: `420b6bcd`; transform tests: `3f6f3279`; latest code/doc CI: run `51181607286`, success.
-- A downloadable local output bundle is named `PersianCarpet_DimensionScale_Review.zip`; it contains all ten candidate indexed BMPs, overlays, masks, difference images, per-pair JSON reports, contact sheets, CSV, and integrity report.
+- A downloadable local output bundle is named `PersianCarpet_DimensionScale_Review.zip`; it contains the exact CLI outputs and raw CLI JSON reports for all ten pairs, comparison and regional-review tables, contact sheets, and integrity checks.
 
 ## Next steps
 
