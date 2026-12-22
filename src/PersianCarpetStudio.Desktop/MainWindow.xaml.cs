@@ -794,6 +794,48 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CopyMirroredHorizontal_Click(object sender, RoutedEventArgs e) =>
+        CopyTransformedSelection(horizontal: true, clockwiseDegrees: null);
+
+    private void CopyMirroredVertical_Click(object sender, RoutedEventArgs e) =>
+        CopyTransformedSelection(horizontal: false, clockwiseDegrees: null);
+
+    private void CopyRotated90_Click(object sender, RoutedEventArgs e) =>
+        CopyTransformedSelection(horizontal: null, clockwiseDegrees: 90);
+
+    private void CopyRotated180_Click(object sender, RoutedEventArgs e) =>
+        CopyTransformedSelection(horizontal: null, clockwiseDegrees: 180);
+
+    private void CopyRotated270_Click(object sender, RoutedEventArgs e) =>
+        CopyTransformedSelection(horizontal: null, clockwiseDegrees: 270);
+
+    private void CopyTransformedSelection(bool? horizontal, int? clockwiseDegrees)
+    {
+        if (_selection is null || _currentDocument is null)
+        {
+            StatusText.Text = "Select a rectangular area before creating a transformed copy.";
+            return;
+        }
+
+        try
+        {
+            _selectionClipboard = horizontal.HasValue
+                ? _selection.MirrorCopy(_currentDocument.Grid, horizontal.Value)
+                : _selection.RotateCopy(_currentDocument.Grid, clockwiseDegrees!.Value);
+            _clipboardX = _selection.Left;
+            _clipboardY = _selection.Top;
+
+            var operation = horizontal.HasValue
+                ? horizontal.Value ? "horizontal mirror" : "vertical mirror"
+                : $"clockwise rotation {clockwiseDegrees}°";
+            StatusText.Text = $"Created a non-destructive {operation} copy ({_selectionClipboard.Width} × {_selectionClipboard.Height} knots). Select a destination area and choose Paste selection.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Create transformed copy failed", ex);
+        }
+    }
+
     private void CopySelection_Click(object sender, RoutedEventArgs e)    {
         if (_selection is null || _currentDocument is null) return;
         try

@@ -75,6 +75,13 @@
                     <Button Content="Rotate selection 90°" Padding="9" Margin="0,3" Click="RotateSelection90_Click"/>
                     <Button Content="Rotate selection 180°" Padding="9" Margin="0,3" Click="RotateSelection180_Click"/>
                     <Button Content="Rotate selection 270°" Padding="9" Margin="0,3" Click="RotateSelection270_Click"/>
+                    <TextBlock Text="NON-DESTRUCTIVE TRANSFORM COPIES" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,5"/>
+                    <TextBlock Text="Create a transformed clipboard copy, then select a destination and use Paste selection." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                    <Button Content="Copy mirrored selection horizontally" Padding="9" Margin="0,2" Click="CopyMirroredHorizontal_Click"/>
+                    <Button Content="Copy mirrored selection vertically" Padding="9" Margin="0,2" Click="CopyMirroredVertical_Click"/>
+                    <Button Content="Copy rotated selection 90°" Padding="9" Margin="0,2" Click="CopyRotated90_Click"/>
+                    <Button Content="Copy rotated selection 180°" Padding="9" Margin="0,2" Click="CopyRotated180_Click"/>
+                    <Button Content="Copy rotated selection 270°" Padding="9" Margin="0,2" Click="CopyRotated270_Click"/>
                     <Button Content="Copy selection" Padding="9" Margin="0,3" Click="CopySelection_Click"/>
                     <Button Content="Cut selection" Padding="9" Margin="0,3" Click="CutSelection_Click"/>
                     <Button Content="Paste selection" Padding="9" Margin="0,3" Click="PasteSelection_Click"/>
