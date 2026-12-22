@@ -165,7 +165,6 @@ public static class CarpetFrameBandDetector
             for (var sideIndex = 0; sideIndex < sequences.Length; sideIndex++)
             {
                 var sequence = sequences[sideIndex];
-            {
                 if (sequence.Length < period * 3 || sequence.Distinct().Skip(1).Any() is false)
                     continue;
                 var transitions = 0;
