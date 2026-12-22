@@ -150,4 +150,39 @@ public sealed class CarpetFrameBandDetectorTests
                 grid.SetColorIndex(x, y, color);
         }
     }
+
+    [Fact]
+    public void Suggest_DetectsVerticalRepeatRhythmWithoutMarkingHorizontalSides()
+    {
+        var grid = new KnotGrid(120, 100);
+        PaintRing(grid, 8, 3, 1);
+
+        // Give the horizontal sides non-periodic content.
+        for (var y = 8; y < 11; y++)
+        for (var x = 8; x < 112; x++)
+            grid.SetColorIndex(x, y, (x * 17 + x * x * 7 + y) % 13 < 6 ? 3 : 4);
+        for (var y = 89; y < 92; y++)
+        for (var x = 8; x < 112; x++)
+            grid.SetColorIndex(x, y, (x * 11 + x * x * 5 + y) % 17 < 8 ? 5 : 6);
+
+        // The two vertical sides have a six-knot repeat rhythm.
+        for (var y = 8; y < 92; y++)
+        for (var x = 8; x < 11; x++)
+            grid.SetColorIndex(x, y, (y / 3) % 2 == 0 ? 1 : 2);
+        for (var y = 8; y < 92; y++)
+        for (var x = 109; x < 112; x++)
+            grid.SetColorIndex(x, y, (y / 3) % 2 == 0 ? 1 : 2);
+
+        var suggestion = CarpetFrameBandDetector.Suggest(grid)
+            .Where(item => item.Inset == 8 && item.Thickness == 3)
+            .OrderByDescending(item => item.Confidence)
+            .FirstOrDefault();
+
+        Assert.NotNull(suggestion);
+        Assert.Equal(6, suggestion!.RepeatPeriodKnots);
+        Assert.True(suggestion.RepeatConfidence >= 0.72);
+        Assert.Equal(CarpetFrameBandRepeatSides.Left | CarpetFrameBandRepeatSides.Right,
+            suggestion.RepeatSides);
+    }
+
 }
