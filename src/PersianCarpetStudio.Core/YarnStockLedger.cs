@@ -19,7 +19,11 @@ public sealed record YarnStockMovement(
     YarnStockMovementKind Kind,
     double DeltaGrams,
     double UnitPricePerKilogram = 0,
-    string Note = "");
+    string Note = "")
+{
+    public string SupplierName { get; init; } = "";
+    public string ReferenceNumber { get; init; } = "";
+}
 
 /// <summary>Validates yarn transactions and calculates stock balances from an opening quantity.</summary>
 public static class YarnStockLedger
@@ -78,9 +82,9 @@ public static class YarnStockLedger
 
     public static YarnStockMovement Purchase(
         int paletteIndex, double grams, double unitPricePerKilogram,
-        DateTimeOffset occurredAt, string note = "") =>
+        DateTimeOffset occurredAt, string note = "", string supplierName = "", string referenceNumber = "") =>
         Create(paletteIndex, YarnStockMovementKind.Purchase, grams,
-            unitPricePerKilogram, occurredAt, note);
+            unitPricePerKilogram, occurredAt, note, supplierName, referenceNumber);
 
     public static YarnStockMovement Consumption(
         int paletteIndex, double grams, DateTimeOffset occurredAt, string note = "") =>
@@ -120,14 +124,23 @@ public static class YarnStockLedger
             throw new ArgumentOutOfRangeException(nameof(movement), "Unit price must be finite and non-negative.");
         if (movement.Note is null || movement.Note.Length > 1000)
             throw new ArgumentException("Movement note cannot exceed 1,000 characters.", nameof(movement));
+        if (movement.SupplierName is null || movement.SupplierName.Length > 200)
+            throw new ArgumentException("Supplier name cannot exceed 200 characters.", nameof(movement));
+        if (movement.ReferenceNumber is null || movement.ReferenceNumber.Length > 100)
+            throw new ArgumentException("Invoice or reference number cannot exceed 100 characters.", nameof(movement));
     }
 
     private static YarnStockMovement Create(
         int paletteIndex, YarnStockMovementKind kind, double deltaGrams,
-        double unitPricePerKilogram, DateTimeOffset occurredAt, string note)
+        double unitPricePerKilogram, DateTimeOffset occurredAt, string note,
+        string supplierName = "", string referenceNumber = "")
     {
         var movement = new YarnStockMovement(Guid.NewGuid(), occurredAt, paletteIndex,
-            kind, deltaGrams, unitPricePerKilogram, note);
+            kind, deltaGrams, unitPricePerKilogram, note)
+        {
+            SupplierName = supplierName,
+            ReferenceNumber = referenceNumber
+        };
         ValidateMovement(movement);
         return movement;
     }
