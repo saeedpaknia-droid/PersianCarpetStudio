@@ -84,6 +84,11 @@
                         <WrapPanel x:Name="PalettePanel"/>
                     </ScrollViewer>
                     <TextBlock x:Name="SelectedColorText" Text="No color selected" FontSize="11" Foreground="#FF9EA6B2" Margin="0,10,0,0"/>
+                    <TextBlock Text="Selected color (hex #RRGGBB)" FontSize="11" Foreground="#FFB8BEC8" Margin="0,8,0,2"/>
+                    <TextBox x:Name="PaletteHexBox" Text="#000000" Padding="5" Margin="0,2,0,5"/>
+                    <Button Content="Apply color to selected knots" Padding="7" Margin="0,2,0,4" Click="ApplyPaletteColor_Click"/>
+                    <Button Content="Add this color to palette" Padding="7" Margin="0,2,0,4" Click="AddPaletteColor_Click"/>
+                    <Button Content="Remove selected color (only if unused)" Padding="7" Margin="0,2,0,4" Click="RemoveUnusedPaletteColor_Click"/>
                 </StackPanel>
             </Border>
             <Border Grid.Column="1" Background="#FF171A20" CornerRadius="8" Padding="8">

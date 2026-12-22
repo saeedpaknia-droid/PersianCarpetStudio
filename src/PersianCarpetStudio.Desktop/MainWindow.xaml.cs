@@ -427,6 +427,71 @@ public partial class MainWindow : Window
         }
         var selected = _currentDocument.Palette[_selectedColorIndex];
         SelectedColorText.Text = $"Selected #{selected.Red:X2}{selected.Green:X2}{selected.Blue:X2} (index {_selectedColorIndex})";
+        if (PaletteHexBox is not null) PaletteHexBox.Text = $"#{selected.Red:X2}{selected.Green:X2}{selected.Blue:X2}";
+    }
+
+    private bool TryReadPaletteHex(out PaletteColor color)
+    {
+        color = default;
+        var value = PaletteHexBox.Text.Trim().TrimStart('#');
+        if (value.Length != 6 || !byte.TryParse(value[..2], System.Globalization.NumberStyles.HexNumber, null, out var red) ||
+            !byte.TryParse(value.Substring(2, 2), System.Globalization.NumberStyles.HexNumber, null, out var green) ||
+            !byte.TryParse(value.Substring(4, 2), System.Globalization.NumberStyles.HexNumber, null, out var blue))
+            return false;
+        color = new PaletteColor(red, green, blue);
+        return true;
+    }
+
+    private void ApplyPaletteColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        if (!TryReadPaletteHex(out var color))
+        {
+            MessageBox.Show(this, "Enter a color as #RRGGBB (for example #B58A42).", "Invalid color", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            _currentDocument = CarpetPaletteEditor.ReplaceColor(_currentDocument, _selectedColorIndex, color);
+            RefreshPalette(); RefreshMap(); RefreshProperties();
+            StatusText.Text = $"Palette color {_selectedColorIndex} updated. All knots using this index changed together.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { ShowError("Palette update failed", ex); }
+    }
+
+    private void AddPaletteColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        if (!TryReadPaletteHex(out var color))
+        {
+            MessageBox.Show(this, "Enter a color as #RRGGBB (for example #B58A42).", "Invalid color", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            var result = CarpetPaletteEditor.AddColor(_currentDocument, color);
+            _currentDocument = result.Document; _selectedColorIndex = result.Index;
+            RefreshPalette(); RefreshProperties();
+            StatusText.Text = $"Palette color added or selected at index {_selectedColorIndex}.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { ShowError("Add palette color failed", ex); }
+    }
+
+    private void RemoveUnusedPaletteColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        try
+        {
+            _currentDocument = CarpetPaletteEditor.RemoveUnusedColor(_currentDocument, _selectedColorIndex);
+            _selectedColorIndex = Math.Clamp(_selectedColorIndex, 0, _currentDocument.Palette.Count - 1);
+            _regions.Clear(); _regions.AddRange(_currentDocument.Regions);
+            _yarnProfiles.Clear();
+            foreach (var pair in _currentDocument.YarnProfiles) _yarnProfiles[pair.Key] = pair.Value;
+            _history = new KnotEditHistory(_currentDocument.Grid);
+            RefreshPalette(); RefreshMap(); RefreshProperties();
+            StatusText.Text = "Unused palette entry removed; higher knot indices and yarn profiles were remapped.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { ShowError("Remove palette color failed", ex); }
     }
 
     private void PaletteColor_Click(object sender, RoutedEventArgs e)
