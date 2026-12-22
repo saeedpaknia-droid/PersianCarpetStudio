@@ -50,7 +50,8 @@ public static class CarpetRegionDetector
         var cornerSimilarity = AverageCornerSimilarity(grid, cornerWidth, cornerHeight);
         var centerSymmetry = RectangleSymmetry(grid, centerX, centerY, centerWidth, centerHeight);
         var centerContrast = RectangleContrast(grid, centerX, centerY, centerWidth, centerHeight);
-        var centerShapeCoherence = ForegroundShapeCoherence(grid, centerX, centerY, centerWidth, centerHeight);
+        var centerShape = FindForegroundShapeBounds(grid, centerX, centerY, centerWidth, centerHeight);
+        var centerShapeCoherence = centerShape?.Coherence ?? 0;
 
         // Border strips deliberately stop before corner blocks. This makes the proposed
         // semantic regions non-overlapping and safe to activate together in smart resize.
@@ -89,9 +90,26 @@ public static class CarpetRegionDetector
         // isolated contrasting knots. This is a shape cue, not semantic image recognition.
         var medallionConfidence = 0.15 + 0.4 * centerSymmetry +
             0.25 * centerContrast + 0.2 * centerShapeCoherence;
-        Add("Central medallion candidate", CarpetRegionKind.Medallion, centerX, centerY, centerWidth, centerHeight,
+        var medallionX = centerX;
+        var medallionY = centerY;
+        var medallionWidth = centerWidth;
+        var medallionHeight = centerHeight;
+        if (centerShape is { Coherence: >= 0.55 } shape &&
+            shape.Width >= 3 && shape.Height >= 3)
+        {
+            // Add a small safety margin so the crop retains the outer motif knots.
+            var padding = Math.Max(1, Math.Min(shape.Width, shape.Height) / 20);
+            medallionX = Math.Max(centerX, shape.X - padding);
+            medallionY = Math.Max(centerY, shape.Y - padding);
+            var right = Math.Min(centerX + centerWidth, shape.X + shape.Width + padding);
+            var bottom = Math.Min(centerY + centerHeight, shape.Y + shape.Height + padding);
+            medallionWidth = right - medallionX;
+            medallionHeight = bottom - medallionY;
+        }
+        Add("Central medallion candidate", CarpetRegionKind.Medallion,
+            medallionX, medallionY, medallionWidth, medallionHeight,
             medallionConfidence,
-            $"Local symmetry: {centerSymmetry:P0}; field contrast: {centerContrast:P0}; connected motif coherence: {centerShapeCoherence:P0}.");
+            $"Local symmetry: {centerSymmetry:P0}; field contrast: {centerContrast:P0}; connected motif coherence: {centerShapeCoherence:P0}; bounds refined from connected foreground knots.");
 
         return suggestions.OrderByDescending(item => item.Confidence).ToArray();
 
@@ -223,11 +241,10 @@ public static class CarpetRegionDetector
         return 1 - Cosine(center, surrounding);
     }
 
-    private static double ForegroundShapeCoherence(KnotGrid grid, int x, int y, int width, int height)
+    private static (int X, int Y, int Width, int Height, double Coherence)? FindForegroundShapeBounds(
+        KnotGrid grid, int x, int y, int width, int height)
     {
-        // Estimate the surrounding field color, then treat knots differing from it
-        // as candidate motif pixels. The largest 4-connected component measures
-        // whether those pixels form one coherent central shape or scattered noise.
+        // Use the most common color in a narrow ring as a background estimate.
         var ring = new Dictionary<int, int>();
         var ringThickness = Math.Max(1, Math.Min(width, height) / 8);
         var left = Math.Max(0, x - ringThickness);
@@ -241,45 +258,64 @@ public static class CarpetRegionDetector
             var color = grid.GetColorIndex(px, py);
             ring[color] = ring.GetValueOrDefault(color) + 1;
         }
+        if (ring.Count == 0) return null;
 
-        if (ring.Count == 0) return 0;
         var background = ring.OrderByDescending(pair => pair.Value).First().Key;
         var mask = new bool[width * height];
         var foregroundCount = 0;
         for (var py = 0; py < height; py++)
         for (var px = 0; px < width; px++)
         {
-            var isForeground = grid.GetColorIndex(x + px, y + py) != background;
-            mask[py * width + px] = isForeground;
-            if (isForeground) foregroundCount++;
+            var foreground = grid.GetColorIndex(x + px, y + py) != background;
+            mask[py * width + px] = foreground;
+            if (foreground) foregroundCount++;
         }
-        if (foregroundCount == 0) return 0;
+        if (foregroundCount == 0) return null;
 
         var visited = new bool[mask.Length];
-        var largest = 0;
         var queue = new Queue<int>();
+        var largest = 0;
+        var bestLeft = 0;
+        var bestTop = 0;
+        var bestRight = 0;
+        var bestBottom = 0;
         for (var start = 0; start < mask.Length; start++)
         {
             if (!mask[start] || visited[start]) continue;
             visited[start] = true;
             queue.Enqueue(start);
             var component = 0;
+            var minX = width;
+            var minY = height;
+            var maxX = -1;
+            var maxY = -1;
             while (queue.Count > 0)
             {
                 var current = queue.Dequeue();
-                component++;
                 var cx = current % width;
                 var cy = current / width;
-                TryVisit(cx - 1, cy);
-                TryVisit(cx + 1, cy);
-                TryVisit(cx, cy - 1);
-                TryVisit(cx, cy + 1);
+                component++;
+                minX = Math.Min(minX, cx);
+                minY = Math.Min(minY, cy);
+                maxX = Math.Max(maxX, cx);
+                maxY = Math.Max(maxY, cy);
+                Visit(cx - 1, cy);
+                Visit(cx + 1, cy);
+                Visit(cx, cy - 1);
+                Visit(cx, cy + 1);
             }
-            largest = Math.Max(largest, component);
+            if (component <= largest) continue;
+            largest = component;
+            bestLeft = minX;
+            bestTop = minY;
+            bestRight = maxX;
+            bestBottom = maxY;
         }
-        return largest / (double)foregroundCount;
+        if (largest == 0) return null;
+        return (x + bestLeft, y + bestTop, bestRight - bestLeft + 1,
+            bestBottom - bestTop + 1, largest / (double)foregroundCount);
 
-        void TryVisit(int px, int py)
+        void Visit(int px, int py)
         {
             if (px < 0 || px >= width || py < 0 || py >= height) return;
             var index = py * width + px;
