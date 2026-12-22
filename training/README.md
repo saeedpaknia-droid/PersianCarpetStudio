@@ -59,3 +59,22 @@ Keep held-out carpet projects for validation and final evaluation.
 No training run or trained ONNX weights are included yet. The dataset must be
 collected and reviewed first; the preparation script intentionally does not
 invent pairs, synthesize labels, or claim model quality.
+
+## Estimate geometric alignment before comparing indices
+
+For a separate feature-based registration estimate (not a training-data exporter),
+install OpenCV and NumPy in addition to Pillow:
+
+```bash
+python -m pip install Pillow numpy opencv-python
+python training/register_bitmap_pair.py --original "original.bmp" --output "resized.bmp" --report "registration.json" --warped-output "registered-indexed.bmp"
+```
+
+The tool maps RGB pixels to the original palette, estimates an output-to-original
+homography with SIFT (or ORB when SIFT is unavailable), and reports overlap-only
+index agreement and a palette-index confusion matrix. It uses nearest-neighbor
+warping for discrete indices; it does not interpolate palette indices.
+
+**Important:** repeated carpet motifs can confuse feature matching. Treat the
+homography and score as provisional until the registered output is visually
+checked. A high inlier ratio is not by itself proof of correct motif alignment.
