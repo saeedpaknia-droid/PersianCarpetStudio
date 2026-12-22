@@ -76,7 +76,7 @@ public sealed class OnnxCarpetReconstructionEngine
         {
             requiredBytes = checked((long)targetWidth * targetHeight * paletteSize * sizeof(float));
         }
-        catch (OverflowException exception)
+        catch (OverflowException)
         {
             throw new ArgumentOutOfRangeException(nameof(targetWidth),
                 "The requested AI Resize dimensions exceed the supported tensor size.");
