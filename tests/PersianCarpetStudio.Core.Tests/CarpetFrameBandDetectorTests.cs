@@ -20,6 +20,33 @@ public sealed class CarpetFrameBandDetectorTests
     }
 
     [Fact]
+    public void Suggest_ScoresFourSidedFramesAboveSingleEdgeBands()
+    {
+        var framed = new KnotGrid(120, 100);
+        PaintRing(framed, 8, 3, 1);
+
+        var oneSided = new KnotGrid(120, 100);
+        for (var y = 8; y < 92; y++)
+        for (var x = 8; x < 111; x++)
+            if (y < 11)
+                oneSided.SetColorIndex(x, y, 1);
+
+        var frameScore = CarpetFrameBandDetector.Suggest(framed)
+            .Where(item => item.Inset == 8 && item.Thickness == 3)
+            .Select(item => item.Confidence)
+            .DefaultIfEmpty(0)
+            .Max();
+        var edgeScore = CarpetFrameBandDetector.Suggest(oneSided)
+            .Where(item => item.Inset == 8 && item.Thickness == 3)
+            .Select(item => item.Confidence)
+            .DefaultIfEmpty(0)
+            .Max();
+
+        Assert.True(frameScore > edgeScore,
+            $"Expected four-sided frame score {frameScore:P0} to exceed one-edge score {edgeScore:P0}.");
+    }
+
+    [Fact]
     public void Suggest_RejectsUniformMap()
     {
         var grid = new KnotGrid(100, 80);

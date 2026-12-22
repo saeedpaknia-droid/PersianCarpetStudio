@@ -36,6 +36,13 @@ public static class CarpetFrameBandDetector
             var contrast = 1 - Similarity(outer.All, inner.All);
             if (contrast < 0.12) continue;
 
+            // A true rectangular frame should separate the field on all four sides.
+            // Aggregate ring contrast alone can be fooled by a strong band on only one edge.
+            var sideContrast = (
+                1 - Similarity(outer.Top, inner.Top) +
+                1 - Similarity(outer.Bottom, inner.Bottom) +
+                1 - Similarity(outer.Left, inner.Left) +
+                1 - Similarity(outer.Right, inner.Right)) / 4;
             var opposite = (Similarity(outer.Top, outer.Bottom) +
                             Similarity(outer.Left, outer.Right)) / 2;
             var sideConsistency = (Similarity(outer.Top, outer.Left) +
@@ -43,12 +50,12 @@ public static class CarpetFrameBandDetector
                                    Similarity(outer.Bottom, outer.Left) +
                                    Similarity(outer.Bottom, outer.Right)) / 4;
 
-            var confidence = Math.Clamp(0.15 + 0.45 * contrast +
-                0.25 * opposite + 0.15 * sideConsistency, 0, 1);
+            var confidence = Math.Clamp(0.12 + 0.30 * contrast +
+                0.33 * sideContrast + 0.15 * opposite + 0.10 * sideConsistency, 0, 1);
             if (confidence < 0.48) continue;
 
             candidates.Add(new CarpetFrameBandSuggestion(inset, thickness, confidence,
-                $"Four-sided band contrast: {contrast:P0}; opposite-side similarity: {opposite:P0}."));
+                $"Ring contrast: {contrast:P0}; four-side field separation: {sideContrast:P0}; opposite-side similarity: {opposite:P0}."));
         }
 
         var selected = new List<CarpetFrameBandSuggestion>();
