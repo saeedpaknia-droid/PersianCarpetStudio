@@ -1884,6 +1884,13 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Preview3D_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        var preview = new Carpet3DPreviewWindow(_currentDocument) { Owner = this };
+        preview.Show();
+    }
+
     private void Analyze_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;
