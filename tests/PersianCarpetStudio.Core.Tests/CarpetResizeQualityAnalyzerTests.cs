@@ -123,8 +123,9 @@ public sealed class CarpetResizeQualityAnalyzerTests
             reference.SetColorIndex(2, y, 1);
             candidate.SetColorIndex(2, y, 1);
         }
-        for (var x = 1; x < 4; x += 2)
-            reference.SetColorIndex(x, 2, 1);
+        reference.SetColorIndex(2, 2, 0);
+        reference.SetColorIndex(1, 2, 1);
+        reference.SetColorIndex(3, 2, 1);
         // Candidate loses the horizontal transition in the field.
         var regions = new[]
         {
