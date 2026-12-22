@@ -139,6 +139,39 @@ public sealed class CarpetFrameBandDetectorTests
         Assert.Empty(CarpetFrameBandDetector.Suggest(grid));
     }
 
+    [Fact]
+    public void Suggest_DetectsAsymmetricFrameMotifsAcrossAllFourSides()
+    {
+        var grid = new KnotGrid(120, 100);
+
+        // The four sides deliberately use different motif directions and phases.
+        // Their color distributions remain comparable, so detection must rely on
+        // the frame geometry rather than identical side-by-side motif sequences.
+        for (var x = 8; x < 112; x++)
+        for (var offset = 0; offset < 3; offset++)
+        {
+            grid.SetColorIndex(x, 8 + offset, ((x / 2) % 2) + 1);
+            grid.SetColorIndex(x, 91 - offset, (((x + 1) / 2) % 2) + 1);
+        }
+
+        for (var y = 8; y < 92; y++)
+        for (var offset = 0; offset < 3; offset++)
+        {
+            grid.SetColorIndex(8 + offset, y, ((y / 3) % 2) + 1);
+            grid.SetColorIndex(111 - offset, y, (((y + 1) / 3) % 2) + 1);
+        }
+
+        // A contrasting inner field provides a clear frame-to-field boundary.
+        for (var y = 11; y < 89; y++)
+        for (var x = 11; x < 109; x++)
+            if (Math.Min(Math.Min(x - 11, 108 - x), Math.Min(y - 11, 88 - y)) >= 0)
+                grid.SetColorIndex(x, y, 3);
+
+        var suggestions = CarpetFrameBandDetector.Suggest(grid);
+
+        Assert.Contains(suggestions, item => item.Inset == 8 && item.Thickness == 3);
+    }
+
     private static void PaintRing(KnotGrid grid, int inset, int thickness, int color)
     {
         for (var y = inset; y < grid.Height - inset; y++)
