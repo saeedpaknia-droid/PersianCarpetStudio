@@ -277,4 +277,24 @@ public sealed class SmartCarpetResizerTests
         Assert.All(result.Regions, region => region.ValidateAgainst(result.Grid));
     }
 
+
+    [Fact]
+    public void Resize_OddTargetDimensionsKeepRegionMetadataAlignedWithScaledBounds()
+    {
+        var grid = new KnotGrid(7, 5);
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+            grid.SetColorIndex(x, y, (x + y) % 2);
+        var document = CreateDocument(grid,
+            new CarpetRegion("Central motif", CarpetRegionKind.Motif, 2, 1, 3, 2,
+                RegionResizePolicy.FitToBounds));
+
+        var result = SmartCarpetResizer.Resize(document, 11, 8);
+
+        var region = Assert.Single(result.Regions);
+        Assert.Equal((3, 2, 5, 3), (region.X, region.Y, region.Width, region.Height));
+        region.ValidateAgainst(result.Grid);
+        Assert.All(result.Grid.ToArray(), index => Assert.InRange(index, 0, 1));
+    }
+
 }
