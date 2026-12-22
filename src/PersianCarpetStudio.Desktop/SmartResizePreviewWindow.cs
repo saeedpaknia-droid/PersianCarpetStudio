@@ -42,6 +42,25 @@ public sealed class SmartResizePreviewWindow : Window
             Margin = new Thickness(0, 5, 0, 0),
             Foreground = Brushes.LightGray
         });
+        var preflight = CarpetResizePreflightReport.Analyze(original, candidate);
+        var preflightLines = new List<string>();
+        if (preflight.LostPaletteIndices.Count > 0)
+            preflightLines.Add("Palette indices no longer present in the resized map: " +
+                string.Join(", ", preflight.LostPaletteIndices));
+        preflightLines.AddRange(preflight.RegionRisks.Where(item => item.IsAtRisk)
+            .Select(item => $"{item.Name} ({item.Kind}): {item.Reason}"));
+        heading.Children.Add(new TextBlock
+        {
+            Text = preflight.HasWarnings
+                ? "RESIZE PREFLIGHT — REVIEW WARNINGS\\n" + string.Join(Environment.NewLine, preflightLines)
+                : "RESIZE PREFLIGHT — no palette colors lost and no region is severely reduced.",
+            Margin = new Thickness(0, 6, 0, 0),
+            Foreground = preflight.HasWarnings
+                ? new SolidColorBrush(Color.FromRgb(255, 190, 120))
+                : new SolidColorBrush(Color.FromRgb(150, 210, 170)),
+            TextWrapping = TextWrapping.Wrap
+        });
+
         if (baseline is not null)
         {
             var changed = CountDifferences(candidate.Grid, baseline.Grid);
