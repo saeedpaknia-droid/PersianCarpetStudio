@@ -13,8 +13,8 @@ public sealed class CarpetFrameBandAnalyzerTests
 
         var results = CarpetFrameBandAnalyzer.Analyze(grid);
 
-        var result = Assert.Single(results.Where(item =>
-            item.Band.Inset == 8 && item.Band.Thickness == 3));
+        var result = Assert.Single(results, item =>
+            item.Band.Inset == 8 && item.Band.Thickness == 3);
         Assert.Equal(new CarpetFrameSideThickness(3, 3, 3, 3), result.SideThickness);
     }
 
