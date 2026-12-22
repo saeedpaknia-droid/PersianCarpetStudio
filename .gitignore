@@ -21,3 +21,8 @@ models/**/*.ort
 # OS
 .DS_Store
 Thumbs.db
+
+# Local carpet training data, prepared indexes, and generated model packages
+training/samples/
+training/prepared/
+training/output/
