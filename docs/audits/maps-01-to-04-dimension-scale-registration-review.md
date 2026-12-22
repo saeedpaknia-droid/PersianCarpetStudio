@@ -60,6 +60,27 @@ The fraction of derivative pixels that exactly equal a used original-palette RGB
 
 For the non-Golestani derivatives, remaining RGB pixels are still mapped to the nearest used original palette color; the corresponding reports record the mean nearest-palette RGB distance.
 
+## Spatial consistency check
+
+Each dimension-scale registered map was compared with its original in a 3×3 grid. The table shows the minimum and maximum exact-index agreement among the nine cells, their spread, and agreement in the outer 5% border band versus the central 90% rectangle.
+
+| Pair | Lowest 3×3 cell | Highest 3×3 cell | Spread | Outer 5% band | Central 90% |
+|---|---:|---:|---:|---:|---:|
+| FourBag 945×1417 | 99.2% | 99.5% | 0.3 pp | 99.6% | 99.3% |
+| Anahita 922×1302 | 87.9% | 89.9% | 2.0 pp | 89.6% | 88.2% |
+| Derakhti 1181×1650 | 96.6% | 97.5% | 0.9 pp | 95.7% | 97.2% |
+| Anahita 1628×2171 | 92.9% | 96.6% | 3.7 pp | 91.5% | 94.9% |
+| Golestani 2400×3200 | 94.2% | 95.7% | 1.5 pp | 95.5% | 94.8% |
+| Golestani 1610×2396 | 87.5% | 88.9% | 1.4 pp | 89.8% | 87.7% |
+| Golestani 1217×1610 | 74.4% | 77.4% | 3.0 pp | 79.2% | 74.8% |
+| Golestani 2000×2000 | 88.7% | 90.2% | 1.5 pp | 91.1% | 89.1% |
+| Golestani 1000×1500 | 69.7% | 73.3% | 3.6 pp | 75.1% | 69.9% |
+| Golestani 600×900 | 47.4% | 52.5% | 5.1 pp | 56.4% | 48.0% |
+
+The small cell-to-cell spreads provide additional evidence that the dimension-scale candidate is not failing in only one localized region. This is a coarse spatial check, not proof against subtle local distortion, small shifts, edits, or wrong repeated-motif correspondence. The outer-border and center figures are descriptive and should not be used as automatic acceptance thresholds.
+
+The full regional values are included in `regional_agreement.csv` and per-pair `*_regional_review.json` files in the result bundle.
+
 ## Interpretation
 
 - The dimension-scale candidate has higher exact index agreement than the feature-homography result for all ten pairs. The largest gains are Golestani 2000×2000 (+23.26 percentage points), Golestani 2400×3200 (+20.11), Anahita 1628×2171 (+18.73), and Derakhti (+18.27).
