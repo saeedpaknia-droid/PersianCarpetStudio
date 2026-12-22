@@ -5,10 +5,10 @@ namespace PersianCarpetStudio.Core.Tests;
 
 public sealed class SmartCarpetResizerTests
 {
-    private static CarpetDocument CreateDocument(KnotGrid grid, CarpetRegion region) =>
+    private static CarpetDocument CreateDocument(KnotGrid grid, params CarpetRegion[] regions) =>
         new("smart-resize-test", grid,
             new CarpetPalette([new PaletteColor(0, 0, 0), new PaletteColor(255, 255, 255)]),
-            new CarpetDensity(30, 28), [region]);
+            new CarpetDensity(30, 28), regions);
 
     [Fact]
     public void Resize_RepeatPatternTilesTheOriginalRegion()
@@ -18,9 +18,7 @@ public sealed class SmartCarpetResizerTests
         grid.SetColorIndex(1, 0, 1);
         var document = CreateDocument(grid,
             new CarpetRegion("Border", CarpetRegionKind.Border, 0, 0, 2, 1, RegionResizePolicy.RepeatPattern));
-
         var result = SmartCarpetResizer.Resize(document, 4, 1);
-
         Assert.Equal(new[] { 0, 1, 0, 1 }, result.Grid.ToArray());
     }
 
@@ -28,15 +26,11 @@ public sealed class SmartCarpetResizerTests
     public void Resize_PreserveAspectCentersRegionWithoutStretching()
     {
         var grid = new KnotGrid(2, 2);
-        grid.SetColorIndex(0, 0, 0);
-        grid.SetColorIndex(1, 0, 1);
-        grid.SetColorIndex(0, 1, 1);
-        grid.SetColorIndex(1, 1, 0);
+        grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1);
+        grid.SetColorIndex(0, 1, 1); grid.SetColorIndex(1, 1, 0);
         var document = CreateDocument(grid,
             new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 0, 0, 2, 2, RegionResizePolicy.PreserveAspect));
-
         var result = SmartCarpetResizer.Resize(document, 4, 2);
-
         Assert.Equal(new[] { 0, 0, 1, 0, 0, 1, 0, 0 }, result.Grid.ToArray());
     }
 
@@ -44,13 +38,33 @@ public sealed class SmartCarpetResizerTests
     public void Resize_LeavesIndependentRegionOnStandardResizeMapping()
     {
         var grid = new KnotGrid(2, 1);
-        grid.SetColorIndex(0, 0, 0);
-        grid.SetColorIndex(1, 0, 1);
+        grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1);
         var document = CreateDocument(grid,
             new CarpetRegion("Custom", CarpetRegionKind.Custom, 0, 0, 2, 1, RegionResizePolicy.Independent));
-
         var result = SmartCarpetResizer.Resize(document, 4, 1);
-
         Assert.Equal(new[] { 0, 0, 1, 1 }, result.Grid.ToArray());
+    }
+
+    [Fact]
+    public void FindResizeConflicts_ReportsOverlappingActiveRegions()
+    {
+        var first = new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 0, 0, 6, 6, RegionResizePolicy.PreserveAspect);
+        var second = new CarpetRegion("Motif", CarpetRegionKind.Motif, 5, 5, 4, 4, RegionResizePolicy.FitToBounds);
+        var independent = new CarpetRegion("Guide", CarpetRegionKind.Custom, 1, 1, 2, 2, RegionResizePolicy.Independent);
+        var conflict = Assert.Single(SmartCarpetResizer.FindResizeConflicts([first, second, independent]));
+        Assert.Same(first, conflict.First);
+        Assert.Same(second, conflict.Second);
+    }
+
+    [Fact]
+    public void Resize_RejectsOverlappingActiveRegionsInsteadOfSilentlyOverwriting()
+    {
+        var grid = new KnotGrid(8, 8);
+        var document = CreateDocument(grid,
+            new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 0, 0, 6, 6, RegionResizePolicy.PreserveAspect),
+            new CarpetRegion("Motif", CarpetRegionKind.Motif, 5, 5, 3, 3, RegionResizePolicy.FitToBounds));
+        var error = Assert.Throws<InvalidOperationException>(() => SmartCarpetResizer.Resize(document, 16, 16));
+        Assert.Contains("Medallion", error.Message);
+        Assert.Contains("Motif", error.Message);
     }
 }

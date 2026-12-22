@@ -7,11 +7,38 @@ namespace PersianCarpetStudio.Core;
 /// </summary>
 public static class SmartCarpetResizer
 {
+    /// <summary>
+    /// Returns pairs of active resize regions whose source rectangles overlap. Such
+    /// overlaps are ambiguous because both policies would write to the same output knots.
+    /// Independent regions are excluded because they do not override the base resize map.
+    /// </summary>
+    public static IReadOnlyList<(CarpetRegion First, CarpetRegion Second)> FindResizeConflicts(
+        IEnumerable<CarpetRegion> regions)
+    {
+        ArgumentNullException.ThrowIfNull(regions);
+        var active = regions.Where(region => region is not null &&
+            region.ResizePolicy != RegionResizePolicy.Independent).ToArray();
+        var conflicts = new List<(CarpetRegion First, CarpetRegion Second)>();
+        for (var i = 0; i < active.Length; i++)
+        for (var j = i + 1; j < active.Length; j++)
+            if (active[i].Intersects(active[j]))
+                conflicts.Add((active[i], active[j]));
+        return conflicts;
+    }
+
     public static CarpetDocument Resize(CarpetDocument source, int width, int height, bool preservePhysicalSize = false)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
         if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
+
+        var conflicts = FindResizeConflicts(source.Regions);
+        if (conflicts.Count > 0)
+        {
+            var names = string.Join(", ", conflicts.Select(pair => $"'{pair.First.Name}' / '{pair.Second.Name}'"));
+            throw new InvalidOperationException(
+                $"Smart resize cannot apply overlapping active regions: {names}. Adjust the region bounds or set one policy to Independent.");
+        }
 
         var result = CarpetResizer.ResizeNearestNeighbor(source, width, height, preservePhysicalSize);
         if (source.Regions.Count == 0) return result;
