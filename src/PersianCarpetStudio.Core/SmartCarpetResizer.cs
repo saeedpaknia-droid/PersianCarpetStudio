@@ -16,6 +16,10 @@ public static class SmartCarpetResizer
         var conflicts = new List<(CarpetRegion First, CarpetRegion Second)>();
         for (var i = 0; i < active.Length; i++)
         for (var j = i + 1; j < active.Length; j++)
+            // A Field is a background layer. It may geometrically contain foreground
+            // regions; those regions are protected during field painting below.
+            if (active[i].Kind == CarpetRegionKind.Field ^ active[j].Kind == CarpetRegionKind.Field)
+                continue;
             if (active[i].Intersects(active[j]))
                 conflicts.Add((active[i], active[j]));
         return conflicts;
@@ -53,6 +57,8 @@ public static class SmartCarpetResizer
         for (var i = 0; i < mapped.Length; i++)
         for (var j = i + 1; j < mapped.Length; j++)
         {
+            if (mapped[i].Region.Kind == CarpetRegionKind.Field ^ mapped[j].Region.Kind == CarpetRegionKind.Field)
+                continue;
             if (mapped[i].Region.ResizePolicy == RegionResizePolicy.Independent ||
                 mapped[j].Region.ResizePolicy == RegionResizePolicy.Independent)
                 continue;
@@ -72,6 +78,28 @@ public static class SmartCarpetResizer
             var targetHeight = item.Height;
 
             if (region.ResizePolicy == RegionResizePolicy.Independent) continue;
+
+            if (region.Kind == CarpetRegionKind.Field)
+            {
+                // Field pixels are painted first-class as a background, but never over
+                // another semantic region (medallion, corner, border, motif or custom).
+                for (var y = 0; y < targetHeight; y++)
+                for (var x = 0; x < targetWidth; x++)
+                {
+                    var targetX = left + x;
+                    var targetY = top + y;
+                    var isProtected = mapped.Any(other =>
+                        other.Region.Kind != CarpetRegionKind.Field &&
+                        targetX >= other.Left && targetX < other.Left + other.Width &&
+                        targetY >= other.Top && targetY < other.Top + other.Height);
+                    if (isProtected) continue;
+
+                    var sx = region.X + Math.Min(region.Width - 1, (int)((long)x * region.Width / targetWidth));
+                    var sy = region.Y + Math.Min(region.Height - 1, (int)((long)y * region.Height / targetHeight));
+                    grid.SetColorIndex(targetX, targetY, source.Grid.GetColorIndex(sx, sy));
+                }
+                continue;
+            }
 
             if (region.ResizePolicy == RegionResizePolicy.RepeatPattern)
             {
