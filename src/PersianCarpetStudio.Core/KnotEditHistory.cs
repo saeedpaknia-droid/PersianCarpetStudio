@@ -303,6 +303,91 @@ public sealed class KnotEditHistory
     }
 
 
+
+    /// <summary>Tiles a selected motif in multiple concentric rows along the chosen carpet edges.</summary>
+    public int RepeatMultiRowBorderPattern(KnotSelection selection, CarpetBorderSides sides, int rows, int motifGap, int rowGap, int maximumCells = 1_000_000)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ValidateSelectionLimit(selection, maximumCells);
+        selection.ValidateGrid(_grid);
+        if (sides == CarpetBorderSides.None || (sides & ~CarpetBorderSides.All) != 0)
+            throw new ArgumentOutOfRangeException(nameof(sides));
+        if (rows < 1 || rows > 100) throw new ArgumentOutOfRangeException(nameof(rows), "Rows must be between 1 and 100.");
+        if (motifGap < 0 || motifGap > 100_000) throw new ArgumentOutOfRangeException(nameof(motifGap));
+        if (rowGap < 0 || rowGap > 100_000) throw new ArgumentOutOfRangeException(nameof(rowGap));
+
+        var source = selection.CopyFrom(_grid);
+        var cells = new Dictionary<int, int>();
+        if ((sides & CarpetBorderSides.Top) != 0)
+            for (var row = 0; row < rows; row++)
+                TileHorizontal(row * (source.Height + rowGap));
+        if ((sides & CarpetBorderSides.Bottom) != 0)
+            for (var row = 0; row < rows; row++)
+                TileHorizontal(_grid.Height - source.Height - row * (source.Height + rowGap));
+        if ((sides & CarpetBorderSides.Left) != 0)
+            for (var row = 0; row < rows; row++)
+                TileVertical(row * (source.Width + rowGap));
+        if ((sides & CarpetBorderSides.Right) != 0)
+            for (var row = 0; row < rows; row++)
+                TileVertical(_grid.Width - source.Height - row * (source.Width + rowGap));
+
+        if (cells.Count > maximumCells)
+            throw new InvalidOperationException($"Multi-row border exceeds the safety limit of {maximumCells:N0} knots.");
+        var changes = new List<Change>(cells.Count);
+        foreach (var pair in cells)
+        {
+            var x = pair.Key % _grid.Width;
+            var y = pair.Key / _grid.Width;
+            var before = _grid.GetColorIndex(x, y);
+            if (before != pair.Value) changes.Add(new Change(x, y, before, pair.Value));
+        }
+        var result = changes.ToArray();
+        Apply(result);
+        return result.Length;
+
+        void TileHorizontal(int y)
+        {
+            if (source.Width > _grid.Width || y < 0 || (long)y + source.Height > _grid.Height)
+                throw new ArgumentException("The requested top/bottom border rows do not fit inside the carpet; no knots were changed.");
+            var count = (_grid.Width + motifGap) / (source.Width + motifGap);
+            var used = count * source.Width + (count - 1) * motifGap;
+            var start = (_grid.Width - used) / 2;
+            for (var copy = 0; copy < count; copy++)
+            for (var sy = 0; sy < source.Height; sy++)
+            for (var sx = 0; sx < source.Width; sx++)
+                Add(start + copy * (source.Width + motifGap) + sx, y + sy, source.GetColorIndex(sx, sy));
+        }
+
+        void TileVertical(int x)
+        {
+            if (source.Height > _grid.Height || x < 0 || (long)x + source.Height > _grid.Width)
+                throw new ArgumentException("The requested left/right border rows do not fit inside the carpet; no knots were changed.");
+            var count = (_grid.Height + motifGap) / (source.Width + motifGap);
+            var used = count * source.Width + (count - 1) * motifGap;
+            var start = (_grid.Height - used) / 2;
+            for (var copy = 0; copy < count; copy++)
+            for (var sy = 0; sy < source.Height; sy++)
+            for (var sx = 0; sx < source.Width; sx++)
+                Add(x + source.Height - 1 - sy, start + copy * (source.Width + motifGap) + sx, source.GetColorIndex(sx, sy));
+        }
+
+        void Add(int x, int y, int color)
+        {
+            if ((uint)x >= (uint)_grid.Width || (uint)y >= (uint)_grid.Height)
+                throw new ArgumentException("A border row falls outside the carpet; no knots were changed.");
+            var index = checked(y * _grid.Width + x);
+            if (cells.TryGetValue(index, out var existing))
+            {
+                if (existing != color)
+                    throw new InvalidOperationException("Border rows conflict at a corner or overlap; no knots were changed.");
+                return;
+            }
+            cells.Add(index, color);
+            if (cells.Count > maximumCells)
+                throw new InvalidOperationException($"Multi-row border exceeds the safety limit of {maximumCells:N0} knots.");
+        }
+    }
+
     public int RepeatPatternOnBorder(KnotSelection selection, CarpetBorderSides sides, int gap, int maximumCells = 1_000_000)
     {
         ArgumentNullException.ThrowIfNull(selection);

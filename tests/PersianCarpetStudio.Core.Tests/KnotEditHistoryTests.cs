@@ -191,7 +191,6 @@ public sealed class KnotEditHistoryTests
         history.Paint(1, 0, 2);
         Assert.False(history.CanRedo);
     }
-}
 
     [Fact]
     public void BorderPattern_TopBottomCanBeUndoneAsOneOperation()
