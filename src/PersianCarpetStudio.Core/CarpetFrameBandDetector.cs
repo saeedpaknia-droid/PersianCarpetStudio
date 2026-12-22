@@ -5,11 +5,20 @@ namespace PersianCarpetStudio.Core;
 /// The band describes a four-sided frame ring. It is metadata only and is not added to the
 /// non-overlapping resize-region list, because nested frame rings are geometrically nested.
 /// </remarks>
+public enum CarpetFrameBandRole
+{
+    OuterFrame,
+    InnerFrame,
+    InnerAccent
+}
+
 public sealed record CarpetFrameBandSuggestion(
     int Inset,
     int Thickness,
     double Confidence,
-    string Evidence);
+    string Evidence,
+    int LayerIndex = 0,
+    CarpetFrameBandRole Role = CarpetFrameBandRole.OuterFrame);
 
 /// <summary>
 /// Conservative knot-grid detector for secondary rectangular frame bands.
@@ -67,7 +76,14 @@ public static class CarpetFrameBandDetector
             selected.Add(candidate);
         }
 
-        return selected.OrderBy(item => item.Inset).ToArray();
+        var ordered = selected.OrderBy(item => item.Inset).ToArray();
+        return ordered.Select((item, index) => item with
+        {
+            LayerIndex = index + 1,
+            Role = index == 0 ? CarpetFrameBandRole.OuterFrame :
+                index == ordered.Length - 1 ? CarpetFrameBandRole.InnerAccent :
+                CarpetFrameBandRole.InnerFrame
+        }).ToArray();
     }
 
     private static (double[] All, double[] Top, double[] Bottom, double[] Left, double[] Right)

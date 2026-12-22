@@ -1091,12 +1091,20 @@ public partial class MainWindow : Window
         var frameSummary = frameBands.Count == 0
             ? "No distinct nested frame bands detected."
             : string.Join(Environment.NewLine, frameBands.Select(item =>
-                $"Inset {item.Inset}, thickness {item.Thickness} knots: {item.Confidence:P0} — {item.Evidence}"));
+                $"Layer {item.LayerIndex} ({FrameBandRoleLabel(item.Role)}): inset {item.Inset}, thickness {item.Thickness} knots, confidence {item.Confidence:P0} — {item.Evidence}"));
         MessageBox.Show(this,
             $"Added {added} non-duplicate resize-region suggestions. Review every rectangle manually; these are heuristic proposals, not trained AI recognition.\n\nResize regions:\n{summary}\n\nNested frame bands (reference only; not added as overlapping resize regions):\n{frameSummary}",
             "Carpet region and frame suggestions", MessageBoxButton.OK, MessageBoxImage.Information);
         StatusText.Text = $"Region suggestions: {added} added; {frameBands.Count} nested frame band(s) detected for review.";
     }
+
+    private static string FrameBandRoleLabel(CarpetFrameBandRole role) => role switch
+    {
+        CarpetFrameBandRole.OuterFrame => "outer border frame",
+        CarpetFrameBandRole.InnerFrame => "inner frame",
+        CarpetFrameBandRole.InnerAccent => "inner accent frame",
+        _ => "frame"
+    };
 
     private void AcceptRegionSuggestion_Click(object sender, RoutedEventArgs e)
     {

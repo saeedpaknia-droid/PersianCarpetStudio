@@ -20,6 +20,28 @@ public sealed class CarpetFrameBandDetectorTests
     }
 
     [Fact]
+    public void Suggest_LabelsNestedBandsFromOuterToInner()
+    {
+        var grid = new KnotGrid(120, 100);
+        PaintRing(grid, 4, 3, 1);
+        PaintRing(grid, 12, 3, 2);
+        PaintRing(grid, 20, 2, 1);
+
+        var suggestions = CarpetFrameBandDetector.Suggest(grid)
+            .OrderBy(item => item.Inset)
+            .ToArray();
+
+        Assert.True(suggestions.Length >= 2);
+        Assert.Equal(Enumerable.Range(1, suggestions.Length),
+            suggestions.Select(item => item.LayerIndex));
+        Assert.Equal(CarpetFrameBandRole.OuterFrame, suggestions[0].Role);
+        Assert.Equal(CarpetFrameBandRole.InnerAccent, suggestions[^1].Role);
+        if (suggestions.Length > 2)
+            Assert.All(suggestions.Skip(1).SkipLast(1),
+                item => Assert.Equal(CarpetFrameBandRole.InnerFrame, item.Role));
+    }
+
+    [Fact]
     public void Suggest_ScoresFourSidedFramesAboveSingleEdgeBands()
     {
         var framed = new KnotGrid(120, 100);
