@@ -117,6 +117,28 @@ def register(original_rgb: np.ndarray, output_rgb: np.ndarray, ratio: float, min
                "ransacInliers": inliers, "inlierRatio": inliers / len(good)}
 
 
+def diagnostic_images(original_rgb: np.ndarray, original_idx: np.ndarray,
+                      warped_idx: np.ndarray, overlap: np.ndarray,
+                      used: np.ndarray, colors: np.ndarray):
+    """Build visual audit images; palette indices remain discrete throughout."""
+    palette = np.zeros((256, 3), dtype=np.uint8)
+    for index, rgb in zip(used, colors):
+        palette[int(index)] = np.asarray(rgb, dtype=np.uint8)
+    warped_rgb = palette[warped_idx]
+    overlay = original_rgb.copy()
+    if np.any(overlap):
+        blended = cv2.addWeighted(original_rgb, 0.5, warped_rgb, 0.5, 0)
+        overlay[overlap] = blended[overlap]
+    overlap_mask = (overlap.astype(np.uint8) * 255)
+    difference = np.zeros((*original_idx.shape, 3), dtype=np.uint8)
+    difference[:] = (32, 32, 32)  # outside overlap
+    same = overlap & (original_idx == warped_idx)
+    different = overlap & (original_idx != warped_idx)
+    difference[same] = (0, 160, 0)
+    difference[different] = (220, 32, 32)
+    return overlay, overlap_mask, difference
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--original", type=Path, required=True)
