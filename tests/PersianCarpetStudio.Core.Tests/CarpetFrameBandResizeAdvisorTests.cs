@@ -60,5 +60,5 @@ public sealed class CarpetFrameBandResizeAdvisorTests
     private static CarpetFrameSideResizeRecommendation Get(
         IReadOnlyList<CarpetFrameSideResizeRecommendation> recommendations,
         CarpetFrameBandRepeatSides side) =>
-        Assert.Single(recommendations.Where(item => item.Side == side));
+        Assert.Single(recommendations, item => item.Side == side);
 }
