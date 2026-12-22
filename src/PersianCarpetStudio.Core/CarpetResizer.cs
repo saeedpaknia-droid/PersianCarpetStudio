@@ -36,6 +36,6 @@ public static class CarpetResizer
             ? new CarpetDensity(source.Density.Horizontal * width / source.Grid.Width,
                 source.Density.Vertical * height / source.Grid.Height)
             : source.Density;
-        return new CarpetDocument(source.Name, resized, source.Palette, density, regions, source.YarnProfiles);
+        return new CarpetDocument(source.Name, resized, source.Palette, density, regions, source.YarnProfiles, source.YarnStockMovements);
     }
 }

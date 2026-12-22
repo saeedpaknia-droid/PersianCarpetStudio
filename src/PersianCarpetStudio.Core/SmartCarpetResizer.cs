@@ -161,7 +161,7 @@ public static class SmartCarpetResizer
             }
         }
 
-        return new CarpetDocument(source.Name, grid, source.Palette, result.Density, result.Regions, source.YarnProfiles);
+        return new CarpetDocument(source.Name, grid, source.Palette, result.Density, result.Regions, source.YarnProfiles, source.YarnStockMovements);
     }
 
     private static bool Intersects(
