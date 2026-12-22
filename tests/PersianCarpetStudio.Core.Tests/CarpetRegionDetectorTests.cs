@@ -9,6 +9,7 @@ public sealed class CarpetRegionDetectorTests
     public void Suggest_ReturnsBoundedMedallionCornerAndBorderCandidates()
     {
         var grid = new KnotGrid(100, 80);
+        grid.SetColorIndex(50, 40, 1);
         var document = new CarpetDocument("test", grid,
             new CarpetPalette([new PaletteColor(0,0,0)]), new CarpetDensity(30, 30));
 
