@@ -1,5 +1,8 @@
 using PersianCarpetStudio.Core;
 using System.Globalization;
+using System.IO;
+using System.Text;
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -55,10 +58,13 @@ public sealed class YarnStockLedgerWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 12, 0, 0)
         };
-        var save = new Button { Content = "Save ledger changes", Padding = new Thickness(14, 8, 14, 8), MinWidth = 145 };
+        var export = new Button { Content = "Export stock report (CSV)", Padding = new Thickness(12, 8, 12, 8) };
+        var save = new Button { Content = "Save ledger changes", Padding = new Thickness(14, 8, 14, 8), MinWidth = 145, Margin = new Thickness(8, 0, 0, 0) };
         var cancel = new Button { Content = "Cancel", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(8, 0, 0, 0) };
+        export.Click += ExportCsv_Click;
         save.Click += (_, _) => DialogResult = true;
         cancel.Click += (_, _) => DialogResult = false;
+        footer.Children.Add(export);
         footer.Children.Add(save);
         footer.Children.Add(cancel);
         DockPanel.SetDock(footer, Dock.Bottom);
@@ -233,24 +239,41 @@ public sealed class YarnStockLedgerWindow : Window
                 item.Note))
             .ToArray();
 
-        var balances = new List<string>();
-        for (var index = 0; index < _document.Palette.Count; index++)
+        var balances = YarnStockReportExporter.GetBalanceSummary(_document)
+            .Select(row =>
+            {
+                var alert = row.IsLowStock
+                    ? $"  ⚠ LOW STOCK — short by {row.ShortfallGrams:N1} g"
+                    : "";
+                return $"Color {row.PaletteIndex} ({row.ColorHex}, {row.MaterialName}): " +
+                       $"opening {row.OpeningStockGrams:N1} g → current {row.CurrentStockGrams:N1} g; " +
+                       $"expected {row.ExpectedConsumptionGrams:N1} g before waste{alert}";
+            });
+        _balance.Text = "CURRENT BALANCE BY COLOR — LOW-STOCK CHECK\n" + string.Join("\n", balances);
+    }
+
+    private void ExportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
         {
-            var openingStock = _document.YarnProfiles.TryGetValue(index, out var profile)
-                ? profile.InventoryGrams
-                : 0;
-            try
-            {
-                var current = YarnStockLedger.GetBalance(openingStock, _movements, index);
-                var color = _document.Palette[index];
-                balances.Add($"Color {index} (#{color.Red:X2}{color.Green:X2}{color.Blue:X2}): opening {openingStock:N1} g → current {current:N1} g");
-            }
-            catch (InvalidOperationException exception)
-            {
-                balances.Add($"Color {index}: invalid history — {exception.Message}");
-            }
+            Title = "Export yarn stock report",
+            FileName = $"{_document.Name}-yarn-stock.csv",
+            DefaultExt = ".csv",
+            Filter = "CSV file (*.csv)|*.csv"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            File.WriteAllText(dialog.FileName, YarnStockReportExporter.ExportCsv(_document), new UTF8Encoding(true));
+            MessageBox.Show(this, "Yarn stock balances and transaction history were exported.",
+                "Stock report exported", MessageBoxButton.OK, MessageBoxImage.Information);
         }
-        _balance.Text = "CURRENT BALANCE BY COLOR\n" + string.Join("\n", balances);
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, exception.Message, "Stock report export failed",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private sealed record MovementRow(string Date, string Palette, string Kind, string Delta, string Price, string Supplier, string Reference, string Note);
