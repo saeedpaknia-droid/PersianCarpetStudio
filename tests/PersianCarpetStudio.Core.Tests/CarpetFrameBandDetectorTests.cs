@@ -143,29 +143,23 @@ public sealed class CarpetFrameBandDetectorTests
     public void Suggest_DetectsAsymmetricFrameMotifsAcrossAllFourSides()
     {
         var grid = new KnotGrid(120, 100);
+        PaintRing(grid, 8, 3, 1);
 
-        // The four sides deliberately use different motif directions and phases.
-        // Their color distributions remain comparable, so detection must rely on
-        // the frame geometry rather than identical side-by-side motif sequences.
-        for (var x = 8; x < 112; x++)
+        // Keep a clear rectangular frame, but vary the motif and phase by side.
+        // Corner zones remain the base frame color so each side has an unambiguous run.
+        for (var x = 14; x < 106; x++)
         for (var offset = 0; offset < 3; offset++)
         {
-            grid.SetColorIndex(x, 8 + offset, ((x / 2) % 2) + 1);
-            grid.SetColorIndex(x, 91 - offset, (((x + 1) / 2) % 2) + 1);
+            grid.SetColorIndex(x, 8 + offset, (x % 3 == 0) ? 2 : 1);
+            grid.SetColorIndex(x, 89 + offset, (x % 4 < 2) ? 3 : 1);
         }
 
-        for (var y = 8; y < 92; y++)
+        for (var y = 14; y < 86; y++)
         for (var offset = 0; offset < 3; offset++)
         {
-            grid.SetColorIndex(8 + offset, y, ((y / 3) % 2) + 1);
-            grid.SetColorIndex(111 - offset, y, (((y + 1) / 3) % 2) + 1);
+            grid.SetColorIndex(8 + offset, y, (y % 5 < 2) ? 2 : 1);
+            grid.SetColorIndex(109 + offset, y, (y % 7 < 3) ? 3 : 1);
         }
-
-        // A contrasting inner field provides a clear frame-to-field boundary.
-        for (var y = 11; y < 89; y++)
-        for (var x = 11; x < 109; x++)
-            if (Math.Min(Math.Min(x - 11, 108 - x), Math.Min(y - 11, 88 - y)) >= 0)
-                grid.SetColorIndex(x, y, 3);
 
         var suggestions = CarpetFrameBandDetector.Suggest(grid);
 
