@@ -131,6 +131,13 @@
                     <Button Content="Add selected area as region" Padding="8" Margin="0,2,0,5" Click="AddRegion_Click"/>
                     <Button Content="Suggest medallion, corners and borders" Padding="8" Margin="0,2,0,5" Click="SuggestRegions_Click"/>
                     <ListBox x:Name="RegionListBox" Height="105" Margin="0,3,0,5" ToolTip="Select a region to edit or remove." SelectionChanged="RegionListBox_SelectionChanged"/>
+                    <TextBlock Text="Resize behavior for selected region" Foreground="#FFB8BEC8" Margin="0,6,0,3"/>
+                    <ComboBox x:Name="RegionResizePolicyBox" SelectedIndex="0" Margin="0,2,0,5" Padding="4">
+                        <ComboBoxItem Content="Preserve aspect ratio"/>
+                        <ComboBoxItem Content="Fit to bounds"/>
+                        <ComboBoxItem Content="Repeat pattern"/>
+                        <ComboBoxItem Content="Independent (standard resize)"/>
+                    </ComboBox>
                     <TextBlock Text="Selected region position and size (knots)" Foreground="#FFB8BEC8" Margin="0,6,0,3" TextWrapping="Wrap"/>
                     <UniformGrid Columns="2" Margin="0,2,0,5">
                         <StackPanel Margin="0,0,4,0">

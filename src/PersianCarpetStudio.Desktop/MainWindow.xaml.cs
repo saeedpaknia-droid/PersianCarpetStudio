@@ -1089,6 +1089,7 @@ public partial class MainWindow : Window
         var region = _regions[index];
         RegionNameBox.Text = region.Name;
         RegionKindBox.SelectedIndex = (int)region.Kind;
+        RegionResizePolicyBox.SelectedIndex = (int)region.ResizePolicy;
         RegionXBox.Text = region.X.ToString();
         RegionYBox.Text = region.Y.ToString();
         RegionWidthBox.Text = region.Width.ToString();
@@ -1120,7 +1121,8 @@ public partial class MainWindow : Window
         var kind = (CarpetRegionKind)Math.Clamp(RegionKindBox.SelectedIndex, 0, 4);
         try
         {
-            var updated = new CarpetRegion(name, kind, x, y, width, height, GetResizePolicy(kind));
+            var policy = (RegionResizePolicy)Math.Clamp(RegionResizePolicyBox.SelectedIndex, 0, 3);
+            var updated = new CarpetRegion(name, kind, x, y, width, height, policy);
             updated.ValidateAgainst(_currentDocument.Grid);
             var index = RegionListBox.SelectedIndex;
             _regions[index] = updated;
@@ -1426,7 +1428,7 @@ public partial class MainWindow : Window
         for (var index = 0; index < _regions.Count; index++)
         {
             var region = _regions[index];
-            RegionListBox.Items.Add($"{index + 1}. {region.Name} — {region.Kind} ({region.Width} × {region.Height})");
+            RegionListBox.Items.Add($"{index + 1}. {region.Name} — {region.Kind} · {region.ResizePolicy} ({region.Width} × {region.Height})");
             var color = region.Kind switch
             {
                 CarpetRegionKind.Medallion => Brushes.Gold,
