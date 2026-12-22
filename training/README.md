@@ -82,3 +82,16 @@ source or registered palette-index data.
 **Important:** repeated carpet motifs can confuse feature matching. Treat the
 homography and score as provisional until the registered output is visually
 checked. A high inlier ratio is not by itself proof of correct motif alignment.
+
+When the derivative is known to be a full-canvas resize of the original (no
+cropping, padding, rotation, or local deformation), you can instead select a
+dimension-derived, center-aligned scale transform:
+
+```bash
+python training/register_bitmap_pair.py --original "original.bmp" --output "resized.bmp" --report "registration.json" --warped-output "registered-indexed.bmp" --overlay-output "overlay.png" --overlap-mask-output "overlap-mask.png" --difference-output "index-difference.png" --transform-mode dimension-scale
+```
+
+This mode derives horizontal and vertical scale from the two images' dimensions
+and does not use feature matching. It is not safe for cropped or padded images.
+The default remains `feature-homography`; inspect the registered image and
+diagnostic outputs before accepting either estimate.
