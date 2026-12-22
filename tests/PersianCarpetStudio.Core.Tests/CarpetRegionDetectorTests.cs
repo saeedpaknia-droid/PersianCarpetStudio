@@ -131,6 +131,31 @@ public sealed class CarpetRegionDetectorTests
     }
 
     [Fact]
+    public void Suggest_ConnectsDiagonalMedallionKnotsWhenRefiningBounds()
+    {
+        var grid = new KnotGrid(100, 80);
+        // A diagonal chain inside the central search window represents a common
+        // stylized carpet motif whose knots touch at their corners.
+        for (var offset = 0; offset < 20; offset++)
+        {
+            grid.SetColorIndex(40 + offset, 29 + offset, 1);
+            grid.SetColorIndex(41 + offset, 29 + offset, 1);
+        }
+
+        var document = new CarpetDocument("diagonal-medallion", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30));
+
+        var suggestion = CarpetRegionDetector.Suggest(document)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion);
+
+        Assert.Contains("connected motif coherence: 100%", suggestion.Evidence);
+        Assert.True(suggestion.Region.Width < 40);
+        Assert.True(suggestion.Region.Height < 32);
+        suggestion.Region.ValidateAgainst(grid);
+    }
+
+    [Fact]
     public void Suggest_MedallionEvidenceIncludesConnectedMotifShapeCue()
     {
         var document = CreateMedallionFixture(asymmetric: false);

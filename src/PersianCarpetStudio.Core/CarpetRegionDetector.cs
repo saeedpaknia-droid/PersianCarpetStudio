@@ -299,10 +299,15 @@ public static class CarpetRegionDetector
                 minY = Math.Min(minY, cy);
                 maxX = Math.Max(maxX, cx);
                 maxY = Math.Max(maxY, cy);
-                Visit(cx - 1, cy);
-                Visit(cx + 1, cy);
-                Visit(cx, cy - 1);
-                Visit(cx, cy + 1);
+                // Carpet motifs frequently connect diagonally at knot corners.
+                // Eight-neighbour connectivity keeps a diagonal stroke or lattice
+                // from being fragmented into many one-knot components.
+                for (var offsetY = -1; offsetY <= 1; offsetY++)
+                for (var offsetX = -1; offsetX <= 1; offsetX++)
+                {
+                    if (offsetX == 0 && offsetY == 0) continue;
+                    Visit(cx + offsetX, cy + offsetY);
+                }
             }
             if (component <= largest) continue;
             largest = component;
