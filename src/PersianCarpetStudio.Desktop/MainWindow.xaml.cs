@@ -205,18 +205,41 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         try
         {
-            BitmapEncoder encoder = Path.GetExtension(dialog.FileName).Equals(".bmp", StringComparison.OrdinalIgnoreCase)
-                ? new BmpBitmapEncoder()
-                : new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(CarpetRenderer.Render(_currentDocument)));
+            var isBitmap = Path.GetExtension(dialog.FileName).Equals(".bmp", StringComparison.OrdinalIgnoreCase);
+            BitmapSource exportSource = isBitmap
+                ? CreateIndexedBitmapSource(_currentDocument)
+                : CarpetRenderer.Render(_currentDocument);
+            BitmapEncoder encoder = isBitmap ? new BmpBitmapEncoder() : new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(exportSource));
             using var stream = File.Create(dialog.FileName);
             encoder.Save(stream);
-            StatusText.Text = $"Exported pixel grid: {dialog.FileName}";
+            StatusText.Text = isBitmap
+                ? $"Exported indexed-color BMP with {_currentDocument.Palette.Count} palette entries: {dialog.FileName}"
+                : $"Exported pixel grid PNG: {dialog.FileName}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
             ShowError("Export failed", ex);
         }
+    }
+
+    private static BitmapSource CreateIndexedBitmapSource(CarpetDocument document)
+    {
+        if (document.Palette.Count is < 1 or > 256)
+            throw new InvalidOperationException("Indexed BMP export requires between 1 and 256 palette colors.");
+
+        var colors = document.Palette.Colors
+            .Select(color => Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue))
+            .ToArray();
+        var bitmapPalette = new BitmapPalette(colors);
+        var bitmap = new WriteableBitmap(
+            document.Grid.Width, document.Grid.Height, 96, 96,
+            PixelFormats.Indexed8, bitmapPalette);
+        var pixels = document.Grid.ToArray().Select(index => checked((byte)index)).ToArray();
+        bitmap.WritePixels(new Int32Rect(0, 0, document.Grid.Width, document.Grid.Height),
+            pixels, document.Grid.Width, 0);
+        bitmap.Freeze();
+        return bitmap;
     }
 
     private void ExportSelection_Click(object sender, RoutedEventArgs e)
@@ -245,14 +268,18 @@ public partial class MainWindow : Window
             };
             if (dialog.ShowDialog(this) != true) return;
 
-            BitmapEncoder encoder = Path.GetExtension(dialog.FileName)
-                .Equals(".bmp", StringComparison.OrdinalIgnoreCase)
-                ? new BmpBitmapEncoder()
-                : new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(CarpetRenderer.Render(selectedDocument)));
+            var isBitmap = Path.GetExtension(dialog.FileName)
+                .Equals(".bmp", StringComparison.OrdinalIgnoreCase);
+            BitmapSource exportSource = isBitmap
+                ? CreateIndexedBitmapSource(selectedDocument)
+                : CarpetRenderer.Render(selectedDocument);
+            BitmapEncoder encoder = isBitmap ? new BmpBitmapEncoder() : new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(exportSource));
             using var stream = File.Create(dialog.FileName);
             encoder.Save(stream);
-            StatusText.Text = $"Exported selection ({_selection.Width:N0} × {_selection.Height:N0} knots): {dialog.FileName}";
+            StatusText.Text = isBitmap
+                ? $"Exported indexed-color selection ({selectedDocument.Palette.Count} palette entries): {dialog.FileName}"
+                : $"Exported selection ({_selection.Width:N0} × {_selection.Height:N0} knots): {dialog.FileName}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
