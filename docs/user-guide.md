@@ -1,0 +1,43 @@
+# Persian Carpet Studio — Quick user guide
+
+## 1. Start a project
+1. Open a BMP or PNG image, or open an existing .pcstudio project.
+2. If the source is a photograph or contains too many colors, enter the desired knot-map width and height, choose a palette limit (usually 16–64 for a first pass), and select Convert image to knot map.
+3. Save the project as .pcstudio before making extensive edits.
+
+## 2. Edit knots and colors
+- Choose a palette swatch, then use Knot pencil or Flood fill.
+- Use Rectangle select to select a motif or region.
+- The hex editor changes the selected palette entry everywhere it is used.
+- Add a palette color to create another selectable yarn color.
+- Remove selected color only works when no knot uses it.
+
+## 3. Build borders and regions
+- Select a motif with Rectangle select.
+- Choose Top, Bottom, Left, and/or Right.
+- Set motif gap, number of rows, and gap between rows.
+- Use Place multi-row border pattern. The complete operation is one Undo step.
+- In CARPET REGIONS, add a selected area as Medallion, Corner, Border, Motif, or Custom.
+- Four-corner, four-side border, and inner-frame commands create semantic layout regions.
+- Region suggestions are heuristic starting points. Inspect and adjust every suggestion manually.
+
+## 4. Resize
+- Enter target knot dimensions.
+- Leave Preserve physical carpet size checked to keep the approximate real-world width and height; the app adjusts horizontal and vertical density.
+- Use nearest-neighbor resize for a straightforward exact-index resize.
+- Use Smart resize to apply each region's selected policy. RepeatPattern tiles borders; PreserveAspect keeps motif proportions; FitToBounds stretches a region; Independent leaves it on the ordinary resize mapping.
+
+## 5. Yarn and cost
+- Calibrate each color from a real woven sample where possible.
+- Enter grams per 1,000 knots, stock, waste allowance, and price per kilogram in the yarn profile manager.
+- Calculate the estimate, then print the report to a printer or Microsoft Print to PDF, or export CSV for Excel.
+- Estimated consumption depends on the calibration values you provide.
+
+## 6. 3D preview
+- Select Open 3D carpet preview. The view is sampled for responsiveness and is intended for visual inspection, not physical manufacturing simulation.
+
+## 7. Windows package
+- Open the repository's Actions page.
+- Choose the latest successful Windows Desktop Package run.
+- Download the PersianCarpetStudio-win-x64 artifact, extract the ZIP, and launch PersianCarpetStudio.Desktop.exe.
+- The package is portable and self-contained. It is not yet a signed MSI installer.

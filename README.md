@@ -2,7 +2,7 @@
 
 A Windows-first workspace for designing, inspecting, editing, resizing, and exporting pixel-accurate Persian handwoven carpet maps.
 
-> Status: active development. BMP/PNG import, palette-based knot editing, undo/redo, nearest-neighbor resizing, project save/load, analysis, image export, print/PDF workflow, zoom, and selection copy/cut/paste/move and keyboard shortcuts are implemented. Region-aware resizing and a trained AI model remain under development.
+> Status: active development. The WPF editor includes BMP/PNG import, indexed knot editing, palette editing, multi-row border tiling, semantic region tools, heuristic region suggestions, region-aware resizing, yarn/stock estimates, CSV and print/PDF reports, image export, and a lightweight 3D relief preview. A trained AI model and a signed installer are not yet included.
 
 ## Goals
 
@@ -50,17 +50,25 @@ dotnet run --project src/PersianCarpetStudio.Desktop
 
 ## Implemented desktop capabilities
 
-- Open BMP and PNG images and convert decoded RGBA pixels into a stable indexed knot grid.
-- Select palette colors, paint individual knots or drag across the map, and flood-fill connected color regions with atomic undo/redo.
+- Open BMP and PNG images, retain decoded RGBA colors, then convert photographs into a bounded-color knot map (1–256 palette colors) using deterministic median-cut quantization.
+- Edit palette colors, add colors, safely remove unused entries, paint individual knots, and flood-fill connected color regions with atomic undo/redo.
 - Select rectangular regions, copy/cut/paste or move them one knot at a time with Alt+Arrow. Ctrl+C/X/V and Ctrl+Z/Y provide shortcuts. These operations preserve palette indices and support Undo/Redo.
 - Undo and redo knot edits.
 - Zoom with the mouse wheel and scroll large maps.
-- Resize the knot grid using nearest-neighbor sampling without color blending.
+- Resize the knot grid using nearest-neighbor sampling without color blending; optionally preserve the physical carpet dimensions by updating horizontal/vertical density.
 - Save and reopen versioned .pcstudio project files.
 - Export PNG/BMP and print through a selected Windows printer (including Microsoft Print to PDF).
-- Analyze knot totals, palette usage, and approximate physical dimensions.
+- Analyze knot totals, palette usage, approximate physical dimensions, and exact horizontal/vertical symmetry.
+- Suggest medallion, corner, and border regions using transparent heuristic scores; these are proposals, not trained AI recognition.
+- Tile a selected motif along multiple border rows and selected sides with one-step undo/redo.
+- Open a lightweight WPF 3D relief preview sampled to keep large maps responsive.
+- Estimate yarn, inventory requirements, and costs from user-calibrated grams per 1,000 knots; export CSV or print/PDF.
 
-See [implementation status](docs/roadmap/implementation-status.md) for what is and is not complete.
+See [implementation status](docs/roadmap/implementation-status.md) and the [user guide](docs/user-guide.md) for what is and is not complete.
+
+## Windows package
+
+The Windows Desktop Package workflow publishes a self-contained win-x64 build and uploads a ZIP artifact named PersianCarpetStudio-win-x64. Download the artifact from the latest successful workflow run, extract it, and launch PersianCarpetStudio.Desktop.exe. The package is portable; it is not yet a signed MSI installer.
 
 ## Roadmap
 
