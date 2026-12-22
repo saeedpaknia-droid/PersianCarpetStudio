@@ -95,13 +95,48 @@ public static class CarpetRegionDetector
 
     private static double AverageCornerSimilarity(KnotGrid grid, int width, int height)
     {
-        var topLeft = Histogram(grid, 0, 0, width, height);
-        var topRight = Histogram(grid, grid.Width - width, 0, width, height);
-        var bottomLeft = Histogram(grid, 0, grid.Height - height, width, height);
-        var bottomRight = Histogram(grid, grid.Width - width, grid.Height - height, width, height);
-        return (Cosine(topLeft, topRight) + Cosine(topLeft, bottomLeft) +
-                Cosine(topLeft, bottomRight) + Cosine(topRight, bottomLeft) +
-                Cosine(topRight, bottomRight) + Cosine(bottomLeft, bottomRight)) / 6d;
+        var corners = new[]
+        {
+            (X: 0, Y: 0),
+            (X: grid.Width - width, Y: 0),
+            (X: 0, Y: grid.Height - height),
+            (X: grid.Width - width, Y: grid.Height - height)
+        };
+
+        // Compare the actual knot arrangement, not just color counts. Carpet corners
+        // may be mirrored, so choose the best of the four reflection alignments.
+        double total = 0;
+        var pairs = 0;
+        for (var i = 0; i < corners.Length; i++)
+        for (var j = i + 1; j < corners.Length; j++)
+        {
+            total += BestReflectedMatch(grid, corners[i], corners[j], width, height);
+            pairs++;
+        }
+        return pairs == 0 ? 1 : total / pairs;
+    }
+
+    private static double BestReflectedMatch(
+        KnotGrid grid, (int X, int Y) first, (int X, int Y) second, int width, int height)
+    {
+        long bestMatches = 0;
+        var total = (long)width * height;
+        for (var flipY = 0; flipY <= 1; flipY++)
+        for (var flipX = 0; flipX <= 1; flipX++)
+        {
+            long matches = 0;
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var otherX = flipX == 0 ? x : width - 1 - x;
+                var otherY = flipY == 0 ? y : height - 1 - y;
+                if (grid.GetColorIndex(first.X + x, first.Y + y) ==
+                    grid.GetColorIndex(second.X + otherX, second.Y + otherY))
+                    matches++;
+            }
+            bestMatches = Math.Max(bestMatches, matches);
+        }
+        return total == 0 ? 1 : bestMatches / (double)total;
     }
 
     private static double HistogramSimilarity(KnotGrid grid,
