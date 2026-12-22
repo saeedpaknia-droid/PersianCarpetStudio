@@ -337,6 +337,25 @@ public partial class MainWindow : Window
         }
     }
 
+    private void PrintPreview_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null)
+        {
+            StatusText.Text = "Open a carpet map before opening print preview.";
+            return;
+        }
+
+        try
+        {
+            var preview = new CarpetPrintPreviewWindow(_currentDocument) { Owner = this };
+            preview.ShowDialog();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Print preview failed", ex);
+        }
+    }
+
     private void Print_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;

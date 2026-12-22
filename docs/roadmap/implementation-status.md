@@ -23,7 +23,7 @@
 ## Remaining before 1.0
 - A genuinely trained AI model for motif/region recognition and image reconstruction; current suggestions are heuristic only.
 - Texture/material realism and performance profiling on large maps; basic interactive orbit, tilt, and zoom controls are implemented.
-- Dedicated multi-page PDF page layout and print preview.
+- Multi-page print preview with poster-style tiled carpet pages and direct print / Microsoft Print to PDF handoff.
 - UI automation and end-to-end testing on Windows 10 and Windows 11.
 - Code signing, branded application icon, version tagging, and formal release process.
 - Accessibility, localization, and final usability review.
