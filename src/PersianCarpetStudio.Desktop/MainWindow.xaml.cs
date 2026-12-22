@@ -1004,7 +1004,7 @@ public partial class MainWindow : Window
             RefreshPalette();
             StatusText.Text = $"Smart resize complete: {width:N0} × {height:N0}. Semantic regions used their resize policies; save to keep the result.";
         }
-        catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or OverflowException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException or OverflowException)
         {
             ShowError("Smart resize failed", ex);
         }

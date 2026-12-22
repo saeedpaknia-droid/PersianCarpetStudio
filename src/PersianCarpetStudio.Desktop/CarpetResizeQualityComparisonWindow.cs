@@ -79,6 +79,7 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         metrics.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         metrics.Children.Add(Metric("Exact knot match", $"{report.ExactMatchPercent:0.00}%"));
         var border = Metric("Outer border match", $"{report.BorderExactMatchPercent:0.00}%");
         Grid.SetColumn(border, 1);
@@ -90,6 +91,10 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         Grid.SetRow(vertical, 1);
         Grid.SetColumn(vertical, 1);
         metrics.Children.Add(vertical);
+        var colors = Metric("Used palette colors", $"{report.ReferenceUsedColors:N0} → {report.CandidateUsedColors:N0}");
+        Grid.SetRow(colors, 2);
+        Grid.SetColumnSpan(colors, 2);
+        metrics.Children.Add(colors);
         Grid.SetRow(metrics, 1);
         Grid.SetColumnSpan(metrics, 2);
         content.Children.Add(metrics);
