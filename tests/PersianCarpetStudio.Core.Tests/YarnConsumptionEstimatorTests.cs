@@ -109,6 +109,39 @@ public sealed class YarnConsumptionEstimatorTests
                 new Dictionary<int, YarnMaterialProfile> { [0] = new("Wool", 10, -1) }));
     }
     [Fact]
+    public void Estimate_RejectsNegativeOrNonFinitePerColorPackageWeight()
+    {
+        var document = new CarpetDocument("package", new KnotGrid(1, 1),
+            new CarpetPalette([new PaletteColor(0, 0, 0)]), new CarpetDensity(7, 7));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            YarnConsumptionEstimator.Estimate(document,
+                new Dictionary<int, YarnMaterialProfile>
+                {
+                    [0] = new("Wool", 10, 0, 0, -1)
+                }));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            YarnConsumptionEstimator.Estimate(document,
+                new Dictionary<int, YarnMaterialProfile>
+                {
+                    [0] = new("Wool", 10, 0, 0, double.NaN)
+                }));
+    }
+
+    [Fact]
+    public void MaterialProfile_CanStoreAnIndependentPackageWeightPerColor()
+    {
+        var profiles = new Dictionary<int, YarnMaterialProfile>
+        {
+            [0] = new("Wool", 20, 0, 200000, 250),
+            [1] = new("Silk", 100, 0, 800000, 100)
+        };
+
+        Assert.Equal(250, profiles[0].PackageWeightGrams);
+        Assert.Equal(100, profiles[1].PackageWeightGrams);
+    }
+
+    [Fact]
     public void PurchasePlanner_RoundsUpToWholePackagesAndCalculatesSurplusAndCost()
     {
         var result = YarnPurchasePlanner.Plan(215, 100, 500000);
