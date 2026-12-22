@@ -6,7 +6,16 @@ from pathlib import Path
 from argparse import Namespace
 
 from training.prepare_dataset import prepare
-from training.train_model import train
+
+try:
+    import torch
+except ImportError:
+    torch = None
+
+if torch is not None:
+    from training.train_model import train
+else:
+    train = None
 
 
 def make_map(indices, width, height):
@@ -34,6 +43,7 @@ def make_sample(project):
     }
 
 
+@unittest.skipIf(torch is None, "PyTorch is installed in the dedicated ONNX smoke-test job")
 class OnnxTrainingSmokeTests(unittest.TestCase):
     def test_training_exports_verified_dynamic_onnx_package(self):
         with tempfile.TemporaryDirectory() as temporary:
