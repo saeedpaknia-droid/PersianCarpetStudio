@@ -21,6 +21,8 @@ public sealed class CarpetResizeQualityAnalyzerTests
         Assert.Equal(report.ReferenceVerticalTransitions, report.CandidateVerticalTransitions);
         Assert.Equal(0, report.HorizontalTransitionDifference);
         Assert.Equal(0, report.VerticalTransitionDifference);
+        Assert.Equal(report.ReferenceHorizontalSeamContinuityPercent, report.CandidateHorizontalSeamContinuityPercent);
+        Assert.Equal(report.ReferenceVerticalSeamContinuityPercent, report.CandidateVerticalSeamContinuityPercent);
     }
 
     [Fact]
@@ -54,6 +56,42 @@ public sealed class CarpetResizeQualityAnalyzerTests
 
         Assert.Equal(100d, outerOnly.BorderExactMatchPercent);
         Assert.True(twoKnotBand.BorderExactMatchPercent < 100d);
+    }
+
+    [Fact]
+    public void Analyze_DetectsBrokenHorizontalMotifBoundaryContinuity()
+    {
+        var reference = new KnotGrid(3, 3);
+        var candidate = new KnotGrid(3, 3);
+        for (var y = 0; y < 3; y++)
+        {
+            reference.SetColorIndex(1, y, 1);
+            candidate.SetColorIndex(1, y, 1);
+        }
+        candidate.SetColorIndex(1, 1, 0);
+
+        var report = CarpetResizeQualityAnalyzer.Analyze(reference, candidate);
+
+        Assert.Equal(100d, report.ReferenceHorizontalSeamContinuityPercent);
+        Assert.True(report.CandidateHorizontalSeamContinuityPercent < 100d);
+    }
+
+    [Fact]
+    public void Analyze_DetectsBrokenVerticalMotifBoundaryContinuity()
+    {
+        var reference = new KnotGrid(3, 3);
+        var candidate = new KnotGrid(3, 3);
+        for (var x = 0; x < 3; x++)
+        {
+            reference.SetColorIndex(x, 1, 1);
+            candidate.SetColorIndex(x, 1, 1);
+        }
+        candidate.SetColorIndex(1, 1, 0);
+
+        var report = CarpetResizeQualityAnalyzer.Analyze(reference, candidate);
+
+        Assert.Equal(100d, report.ReferenceVerticalSeamContinuityPercent);
+        Assert.True(report.CandidateVerticalSeamContinuityPercent < 100d);
     }
 
     [Fact]

@@ -11,11 +11,19 @@ public sealed record CarpetResizeQualityReport(
     long HorizontalTransitionDifference,
     long VerticalTransitionDifference,
     int ReferenceUsedColors,
-    int CandidateUsedColors);
+    int CandidateUsedColors)
+{
+    /// <summary>Agreement of horizontal color-boundary patterns between adjacent rows.</summary>
+    public double ReferenceHorizontalSeamContinuityPercent { get; init; }
+    public double CandidateHorizontalSeamContinuityPercent { get; init; }
+    /// <summary>Agreement of vertical color-boundary patterns between adjacent columns.</summary>
+    public double ReferenceVerticalSeamContinuityPercent { get; init; }
+    public double CandidateVerticalSeamContinuityPercent { get; init; }
+}
 
 /// <summary>
-/// Evaluates palette-index maps using exact knot agreement and edge continuity.
-/// The requested outer band thickness is used for border agreement, allowing nested frame widths to be evaluated.
+/// Evaluates indexed knot maps using exact agreement, border agreement, transition counts,
+/// and local continuity of motif boundaries across neighboring rows and columns.
 /// </summary>
 public static class CarpetResizeQualityAnalyzer
 {
@@ -66,7 +74,13 @@ public static class CarpetResizeQualityAnalyzer
             Math.Abs(referenceHorizontal - candidateHorizontal),
             Math.Abs(referenceVertical - candidateVertical),
             referenceColors.Count,
-            candidateColors.Count);
+            candidateColors.Count)
+        {
+            ReferenceHorizontalSeamContinuityPercent = MeasureHorizontalSeamContinuity(reference),
+            CandidateHorizontalSeamContinuityPercent = MeasureHorizontalSeamContinuity(candidate),
+            ReferenceVerticalSeamContinuityPercent = MeasureVerticalSeamContinuity(reference),
+            CandidateVerticalSeamContinuityPercent = MeasureVerticalSeamContinuity(candidate)
+        };
     }
 
     private static long CountHorizontalTransitions(KnotGrid grid)
@@ -85,5 +99,35 @@ public static class CarpetResizeQualityAnalyzer
         for (var x = 0; x < grid.Width; x++)
             if (grid.GetColorIndex(x, y) != grid.GetColorIndex(x, y - 1)) count++;
         return count;
+    }
+
+    private static double MeasureHorizontalSeamContinuity(KnotGrid grid)
+    {
+        long matches = 0;
+        long comparisons = 0;
+        for (var y = 1; y < grid.Height; y++)
+        for (var x = 1; x < grid.Width; x++)
+        {
+            var aboveHasBoundary = grid.GetColorIndex(x, y - 1) != grid.GetColorIndex(x - 1, y - 1);
+            var belowHasBoundary = grid.GetColorIndex(x, y) != grid.GetColorIndex(x - 1, y);
+            if (aboveHasBoundary == belowHasBoundary) matches++;
+            comparisons++;
+        }
+        return comparisons == 0 ? 100d : matches * 100d / comparisons;
+    }
+
+    private static double MeasureVerticalSeamContinuity(KnotGrid grid)
+    {
+        long matches = 0;
+        long comparisons = 0;
+        for (var x = 1; x < grid.Width; x++)
+        for (var y = 1; y < grid.Height; y++)
+        {
+            var leftHasBoundary = grid.GetColorIndex(x - 1, y) != grid.GetColorIndex(x - 1, y - 1);
+            var rightHasBoundary = grid.GetColorIndex(x, y) != grid.GetColorIndex(x, y - 1);
+            if (leftHasBoundary == rightHasBoundary) matches++;
+            comparisons++;
+        }
+        return comparisons == 0 ? 100d : matches * 100d / comparisons;
     }
 }

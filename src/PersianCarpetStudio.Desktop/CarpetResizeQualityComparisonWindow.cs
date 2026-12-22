@@ -18,9 +18,9 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
 
         Title = "Carpet resize quality comparison";
         Width = 1180;
-        Height = 820;
+        Height = 860;
         MinWidth = 820;
-        MinHeight = 600;
+        MinHeight = 620;
         Background = new SolidColorBrush(Color.FromRgb(25, 29, 36));
         Foreground = Brushes.White;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -55,7 +55,7 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
 
         var footer = new TextBlock
         {
-            Text = "Note: exact-match and border percentages compare knot positions. Transition counts measure color boundaries, not visual similarity. Both projects must share identical palette ordering.",
+            Text = "Note: seam continuity compares color-boundary positions between neighboring rows or columns. It is a structural diagnostic, not an artistic-quality score. Both projects must share identical palette ordering.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brushes.LightGray,
             Margin = new Thickness(0, 12, 0, 0)
@@ -77,13 +77,14 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         var metrics = new Grid { Margin = new Thickness(0, 12, 0, 0) };
         metrics.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         metrics.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var row = 0; row < 5; row++)
+            metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
         metrics.Children.Add(Metric("Exact knot match", $"{report.ExactMatchPercent:0.00}%"));
         var border = Metric("Outer border match", $"{report.BorderExactMatchPercent:0.00}%");
         Grid.SetColumn(border, 1);
         metrics.Children.Add(border);
+
         var horizontal = Metric("Horizontal transitions", $"{report.ReferenceHorizontalTransitions:N0} → {report.CandidateHorizontalTransitions:N0}  (Δ {report.HorizontalTransitionDifference:N0})");
         Grid.SetRow(horizontal, 1);
         metrics.Children.Add(horizontal);
@@ -91,10 +92,27 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         Grid.SetRow(vertical, 1);
         Grid.SetColumn(vertical, 1);
         metrics.Children.Add(vertical);
+
+        var horizontalSeams = Metric("Row-to-row motif boundary continuity",
+            $"{report.ReferenceHorizontalSeamContinuityPercent:0.0}% → {report.CandidateHorizontalSeamContinuityPercent:0.0}%");
+        Grid.SetRow(horizontalSeams, 2);
+        metrics.Children.Add(horizontalSeams);
+        var verticalSeams = Metric("Column-to-column motif boundary continuity",
+            $"{report.ReferenceVerticalSeamContinuityPercent:0.0}% → {report.CandidateVerticalSeamContinuityPercent:0.0}%");
+        Grid.SetRow(verticalSeams, 2);
+        Grid.SetColumn(verticalSeams, 1);
+        metrics.Children.Add(verticalSeams);
+
         var colors = Metric("Used palette colors", $"{report.ReferenceUsedColors:N0} → {report.CandidateUsedColors:N0}");
-        Grid.SetRow(colors, 2);
+        Grid.SetRow(colors, 3);
         Grid.SetColumnSpan(colors, 2);
         metrics.Children.Add(colors);
+
+        var method = Metric("How to read", "Higher continuity means neighboring rows/columns share more boundary positions.");
+        Grid.SetRow(method, 4);
+        Grid.SetColumnSpan(method, 2);
+        metrics.Children.Add(method);
+
         Grid.SetRow(metrics, 1);
         Grid.SetColumnSpan(metrics, 2);
         content.Children.Add(metrics);
