@@ -24,14 +24,15 @@ public static class CarpetFrameBandDetector
         if (grid.Width < 18 || grid.Height < 18 || maxInset < 2)
             return Array.Empty<CarpetFrameBandSuggestion>();
 
+        var colorCount = GetColorCount(grid);
         var candidates = new List<CarpetFrameBandSuggestion>();
         var maxThickness = Math.Min(6, Math.Max(1, Math.Min(grid.Width, grid.Height) / 24));
 
         for (var thickness = 1; thickness <= maxThickness; thickness++)
         for (var inset = 1; inset + thickness * 2 < maxInset; inset++)
         {
-            var outer = RingHistogram(grid, inset, thickness);
-            var inner = RingHistogram(grid, inset + thickness, thickness);
+            var outer = RingHistogram(grid, inset, thickness, colorCount);
+            var inner = RingHistogram(grid, inset + thickness, thickness, colorCount);
             var contrast = 1 - Similarity(outer.All, inner.All);
             if (contrast < 0.12) continue;
 
@@ -63,14 +64,9 @@ public static class CarpetFrameBandDetector
     }
 
     private static (double[] All, double[] Top, double[] Bottom, double[] Left, double[] Right)
-        RingHistogram(KnotGrid grid, int inset, int thickness)
+        RingHistogram(KnotGrid grid, int inset, int thickness, int colorCount)
     {
-        var maxColor = 0;
-        for (var y = 0; y < grid.Height; y++)
-        for (var x = 0; x < grid.Width; x++)
-            maxColor = Math.Max(maxColor, grid.GetColorIndex(x, y));
-
-        var bins = new double[maxColor + 1];
+        var bins = new double[colorCount];
         var top = new double[bins.Length];
         var bottom = new double[bins.Length];
         var left = new double[bins.Length];
@@ -94,6 +90,15 @@ public static class CarpetFrameBandDetector
             }
         }
         return (bins, top, bottom, left, right);
+    }
+
+    private static int GetColorCount(KnotGrid grid)
+    {
+        var maxColor = 0;
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+            maxColor = Math.Max(maxColor, grid.GetColorIndex(x, y));
+        return maxColor + 1;
     }
 
     private static void Add(int color, double[] side, double[] all)
