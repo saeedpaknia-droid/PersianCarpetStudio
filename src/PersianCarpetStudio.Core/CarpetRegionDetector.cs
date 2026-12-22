@@ -50,6 +50,7 @@ public static class CarpetRegionDetector
         var cornerSimilarity = AverageCornerSimilarity(grid, cornerWidth, cornerHeight);
         var centerSymmetry = RectangleSymmetry(grid, centerX, centerY, centerWidth, centerHeight);
         var centerContrast = RectangleContrast(grid, centerX, centerY, centerWidth, centerHeight);
+        var centerShapeCoherence = ForegroundShapeCoherence(grid, centerX, centerY, centerWidth, centerHeight);
 
         // Border strips deliberately stop before corner blocks. This makes the proposed
         // semantic regions non-overlapping and safe to activate together in smart resize.
@@ -84,10 +85,13 @@ public static class CarpetRegionDetector
             cornerWidth, cornerHeight, 0.2 + 0.75 * cornerSimilarity,
             $"Four-corner palette similarity: {cornerSimilarity:P0}.");
 
-        var medallionConfidence = 0.2 + 0.5 * centerSymmetry + 0.3 * centerContrast;
+        // A plausible medallion should form a coherent foreground motif rather than
+        // isolated contrasting knots. This is a shape cue, not semantic image recognition.
+        var medallionConfidence = 0.15 + 0.4 * centerSymmetry +
+            0.25 * centerContrast + 0.2 * centerShapeCoherence;
         Add("Central medallion candidate", CarpetRegionKind.Medallion, centerX, centerY, centerWidth, centerHeight,
             medallionConfidence,
-            $"Local horizontal/vertical symmetry: {centerSymmetry:P0}; contrast against surrounding field: {centerContrast:P0}.");
+            $"Local symmetry: {centerSymmetry:P0}; field contrast: {centerContrast:P0}; connected motif coherence: {centerShapeCoherence:P0}.");
 
         return suggestions.OrderByDescending(item => item.Confidence).ToArray();
 
@@ -217,6 +221,72 @@ public static class CarpetRegionDetector
 
         // Histogram distance is a local separation cue, not semantic shape recognition.
         return 1 - Cosine(center, surrounding);
+    }
+
+    private static double ForegroundShapeCoherence(KnotGrid grid, int x, int y, int width, int height)
+    {
+        // Estimate the surrounding field color, then treat knots differing from it
+        // as candidate motif pixels. The largest 4-connected component measures
+        // whether those pixels form one coherent central shape or scattered noise.
+        var ring = new Dictionary<int, int>();
+        var ringThickness = Math.Max(1, Math.Min(width, height) / 8);
+        var left = Math.Max(0, x - ringThickness);
+        var top = Math.Max(0, y - ringThickness);
+        var right = Math.Min(grid.Width, x + width + ringThickness);
+        var bottom = Math.Min(grid.Height, y + height + ringThickness);
+        for (var py = top; py < bottom; py++)
+        for (var px = left; px < right; px++)
+        {
+            if (px >= x && px < x + width && py >= y && py < y + height) continue;
+            var color = grid.GetColorIndex(px, py);
+            ring[color] = ring.GetValueOrDefault(color) + 1;
+        }
+
+        if (ring.Count == 0) return 0;
+        var background = ring.OrderByDescending(pair => pair.Value).First().Key;
+        var mask = new bool[width * height];
+        var foregroundCount = 0;
+        for (var py = 0; py < height; py++)
+        for (var px = 0; px < width; px++)
+        {
+            var isForeground = grid.GetColorIndex(x + px, y + py) != background;
+            mask[py * width + px] = isForeground;
+            if (isForeground) foregroundCount++;
+        }
+        if (foregroundCount == 0) return 0;
+
+        var visited = new bool[mask.Length];
+        var largest = 0;
+        var queue = new Queue<int>();
+        for (var start = 0; start < mask.Length; start++)
+        {
+            if (!mask[start] || visited[start]) continue;
+            visited[start] = true;
+            queue.Enqueue(start);
+            var component = 0;
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                component++;
+                var cx = current % width;
+                var cy = current / width;
+                TryVisit(cx - 1, cy);
+                TryVisit(cx + 1, cy);
+                TryVisit(cx, cy - 1);
+                TryVisit(cx, cy + 1);
+            }
+            largest = Math.Max(largest, component);
+        }
+        return largest / (double)foregroundCount;
+
+        void TryVisit(int px, int py)
+        {
+            if (px < 0 || px >= width || py < 0 || py >= height) return;
+            var index = py * width + px;
+            if (!mask[index] || visited[index]) return;
+            visited[index] = true;
+            queue.Enqueue(index);
+        }
     }
 
     private static double RectangleSymmetry(KnotGrid grid, int x, int y, int width, int height)
