@@ -1048,6 +1048,7 @@ public partial class MainWindow : Window
         if (_currentDocument is null) return;
         var suggestions = CarpetRegionDetector.Suggest(_currentDocument);
         _regionSuggestions = suggestions;
+        RefreshSuggestionReviewList();
         var frameBands = CarpetFrameBandDetector.Suggest(_currentDocument.Grid);
         if (suggestions.Count == 0 && frameBands.Count == 0)
         {
@@ -1087,6 +1088,49 @@ public partial class MainWindow : Window
             $"Added {added} non-duplicate resize-region suggestions. Review every rectangle manually; these are heuristic proposals, not trained AI recognition.\n\nResize regions:\n{summary}\n\nNested frame bands (reference only; not added as overlapping resize regions):\n{frameSummary}",
             "Carpet region and frame suggestions", MessageBoxButton.OK, MessageBoxImage.Information);
         StatusText.Text = $"Region suggestions: {added} added; {frameBands.Count} nested frame band(s) detected for review.";
+    }
+
+    private void AcceptRegionSuggestion_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || RegionSuggestionListBox.SelectedIndex < 0 ||
+            RegionSuggestionListBox.SelectedIndex >= _regionSuggestions.Count)
+        {
+            StatusText.Text = "Select a detected suggestion to accept it.";
+            return;
+        }
+
+        var suggestionIndex = RegionSuggestionListBox.SelectedIndex;
+        var suggestion = _regionSuggestions[suggestionIndex];
+        var proposed = suggestion.Region;
+        if (_regions.Any(existing => existing.Kind == proposed.Kind &&
+            existing.X == proposed.X && existing.Y == proposed.Y &&
+            existing.Width == proposed.Width && existing.Height == proposed.Height))
+        {
+            StatusText.Text = "This suggestion matches an existing region and cannot be added twice.";
+            return;
+        }
+
+        var name = proposed.Name;
+        var suffix = 2;
+        while (_regions.Any(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase)))
+            name = $"{proposed.Name} ({suffix++})";
+
+        _regions.Add(new CarpetRegion(name, proposed.Kind, proposed.X, proposed.Y,
+            proposed.Width, proposed.Height, proposed.ResizePolicy));
+        _regionSuggestions = _regionSuggestions.Where((_, index) => index != suggestionIndex).ToArray();
+        RefreshSuggestionReviewList();
+        RenderRegions();
+        RegionListBox.SelectedIndex = _regions.Count - 1;
+        RefreshProperties();
+        StatusText.Text = $"Accepted '{name}' ({suggestion.Confidence:P0}). Review its boundary and save the project.";
+    }
+
+    private void RefreshSuggestionReviewList()
+    {
+        RegionSuggestionListBox.Items.Clear();
+        foreach (var suggestion in _regionSuggestions)
+            RegionSuggestionListBox.Items.Add(
+                $"{suggestion.Region.Name} · {suggestion.Confidence:P0} · {suggestion.Region.Width}×{suggestion.Region.Height}");
     }
 
     private void AddRegion_Click(object sender, RoutedEventArgs e)
