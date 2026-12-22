@@ -9,6 +9,12 @@ namespace PersianCarpetStudio.Application;
 /// </summary>
 public sealed class OnnxCarpetReconstructionEngine
 {
+    /// <summary>
+    /// Caps the raw float-logit tensor at 128 MiB. The managed conversion buffer temporarily
+    /// duplicates logits, so this keeps peak inference memory bounded before ONNX allocates output.
+    /// </summary>
+    public const long MaximumLogitBufferBytes = 128L * 1024 * 1024;
+
     public KnotGrid Reconstruct(
         CarpetDocument source,
         string modelPath,
@@ -19,6 +25,7 @@ public sealed class OnnxCarpetReconstructionEngine
         if (string.IsNullOrWhiteSpace(modelPath))
             throw new ArgumentException("An ONNX model path is required.", nameof(modelPath));
 
+        ValidateInferenceBudget(targetWidth, targetHeight, source.Palette.Count);
         var inferenceInput = OnnxCarpetInferenceInput.Create(source, targetWidth, targetHeight);
         using var session = new InferenceSession(modelPath);
         var metadata = OnnxRuntimeGraphValidator.ValidateMetadata(
@@ -52,6 +59,38 @@ public sealed class OnnxCarpetReconstructionEngine
             flattenedLogits[offset++] = logits[0, y, x, paletteIndex];
 
         return ConvertLogitsToGrid(flattenedLogits, targetWidth, targetHeight, source.Palette.Count);
+    }
+
+    /// <summary>Rejects requests whose output tensor would exceed the configured memory budget.</summary>
+    public static long ValidateInferenceBudget(int targetWidth, int targetHeight, int paletteSize)
+    {
+        if (targetWidth <= 0)
+            throw new ArgumentOutOfRangeException(nameof(targetWidth));
+        if (targetHeight <= 0)
+            throw new ArgumentOutOfRangeException(nameof(targetHeight));
+        if (paletteSize <= 0)
+            throw new ArgumentOutOfRangeException(nameof(paletteSize));
+
+        long requiredBytes;
+        try
+        {
+            requiredBytes = checked((long)targetWidth * targetHeight * paletteSize * sizeof(float));
+        }
+        catch (OverflowException)
+        {
+            throw new ArgumentOutOfRangeException(nameof(targetWidth),
+                "The requested AI Resize dimensions exceed the supported tensor size.");
+        }
+
+        if (requiredBytes > MaximumLogitBufferBytes)
+        {
+            var requiredMiB = requiredBytes / (1024d * 1024d);
+            var limitMiB = MaximumLogitBufferBytes / (1024d * 1024d);
+            throw new ArgumentOutOfRangeException(nameof(targetWidth),
+                $"This AI Resize request needs about {requiredMiB:N1} MiB for model logits, above the {limitMiB:N0} MiB safety limit. Reduce the target dimensions or use a model with a smaller palette.");
+        }
+
+        return requiredBytes;
     }
 
     /// <summary>
