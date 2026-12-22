@@ -20,6 +20,30 @@ public sealed class CarpetFrameBandDetectorTests
     }
 
     [Fact]
+    public void Suggest_ReportsRepeatPeriodForRepeatedBorderMotif()
+    {
+        var grid = new KnotGrid(120, 100);
+        for (var y = 8; y < 92; y++)
+        for (var x = 8; x < 112; x++)
+        {
+            var edgeDistance = Math.Min(Math.Min(x - 8, 111 - x), Math.Min(y - 8, 91 - y));
+            if (edgeDistance >= 3) continue;
+            var along = y is >= 8 and < 11 or >= 89 ? x : y;
+            grid.SetColorIndex(x, y, (along / 4) % 2 == 0 ? 1 : 2);
+        }
+
+        var suggestion = CarpetFrameBandDetector.Suggest(grid)
+            .Where(item => item.Inset == 8 && item.Thickness == 3)
+            .OrderByDescending(item => item.Confidence)
+            .FirstOrDefault();
+
+        Assert.NotNull(suggestion);
+        Assert.InRange(suggestion!.RepeatPeriodKnots, 2, 24);
+        Assert.True(suggestion.RepeatConfidence >= 0.72);
+        Assert.Contains("repeating motif", suggestion.Evidence);
+    }
+
+    [Fact]
     public void Suggest_LabelsNestedBandsFromOuterToInner()
     {
         var grid = new KnotGrid(120, 100);

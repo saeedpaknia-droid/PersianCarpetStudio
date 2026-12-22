@@ -18,7 +18,9 @@ public sealed record CarpetFrameBandSuggestion(
     double Confidence,
     string Evidence,
     int LayerIndex = 0,
-    CarpetFrameBandRole Role = CarpetFrameBandRole.OuterFrame);
+    CarpetFrameBandRole Role = CarpetFrameBandRole.OuterFrame,
+    int RepeatPeriodKnots = 0,
+    double RepeatConfidence = 0);
 
 /// <summary>
 /// Conservative knot-grid detector for secondary rectangular frame bands.
@@ -63,8 +65,14 @@ public static class CarpetFrameBandDetector
                 0.33 * sideContrast + 0.15 * opposite + 0.10 * sideConsistency, 0, 1);
             if (confidence < 0.48) continue;
 
+            var repeat = MeasureRepeatPattern(grid, inset, thickness);
             candidates.Add(new CarpetFrameBandSuggestion(inset, thickness, confidence,
-                $"Ring contrast: {contrast:P0}; four-side field separation: {sideContrast:P0}; opposite-side similarity: {opposite:P0}."));
+                $"Ring contrast: {contrast:P0}; four-side field separation: {sideContrast:P0}; opposite-side similarity: {opposite:P0}; " +
+                (repeat.Period > 0
+                    ? $"repeating motif: {repeat.Period} knots, {repeat.Confidence:P0} consistency."
+                    : "no stable repeated motif period found."),
+                RepeatPeriodKnots: repeat.Period,
+                RepeatConfidence: repeat.Confidence));
         }
 
         var selected = new List<CarpetFrameBandSuggestion>();
@@ -113,6 +121,52 @@ public static class CarpetFrameBandDetector
             }
         }
         return (bins, top, bottom, left, right);
+    }
+
+    private static (int Period, double Confidence) MeasureRepeatPattern(
+        KnotGrid grid, int inset, int thickness)
+    {
+        var x0 = inset;
+        var y0 = inset;
+        var x1 = grid.Width - inset;
+        var y1 = grid.Height - inset;
+        var offset = thickness / 2;
+        var sequences = new[]
+        {
+            Enumerable.Range(x0, x1 - x0).Select(x => grid.GetColorIndex(x, y0 + offset)).ToArray(),
+            Enumerable.Range(x0, x1 - x0).Select(x => grid.GetColorIndex(x, y1 - 1 - offset)).ToArray(),
+            Enumerable.Range(y0, y1 - y0).Select(y => grid.GetColorIndex(x0 + offset, y)).ToArray(),
+            Enumerable.Range(y0, y1 - y0).Select(y => grid.GetColorIndex(x1 - 1 - offset, y)).ToArray()
+        };
+
+        var bestPeriod = 0;
+        var bestScore = 0d;
+        foreach (var period in Enumerable.Range(2, 23))
+        {
+            var sideScores = new List<double>();
+            foreach (var sequence in sequences)
+            {
+                if (sequence.Length < period * 3 || sequence.Distinct().Skip(1).Any() is false)
+                    continue;
+                var matches = 0;
+                var comparisons = 0;
+                for (var i = period; i < sequence.Length; i++)
+                {
+                    if (sequence[i] == sequence[i - period]) matches++;
+                    comparisons++;
+                }
+                if (comparisons > 0) sideScores.Add(matches / (double)comparisons);
+            }
+            if (sideScores.Count == 0) continue;
+            var score = sideScores.Average();
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestPeriod = period;
+            }
+        }
+
+        return bestScore >= 0.72 ? (bestPeriod, bestScore) : (0, bestScore);
     }
 
     private static int GetColorCount(KnotGrid grid)
