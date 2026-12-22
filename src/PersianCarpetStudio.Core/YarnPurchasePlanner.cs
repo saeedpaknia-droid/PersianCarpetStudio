@@ -19,6 +19,31 @@ public static class YarnPurchasePlanner
     /// <param name="requiredGrams">Net additional yarn needed after available stock.</param>
     /// <param name="packageGrams">Mass of one purchasable package, in grams.</param>
     /// <param name="pricePerKilogram">Supplier price per kilogram in the user's chosen currency.</param>
+
+    /// <summary>
+    /// Plans packages using a material-specific package weight when configured,
+    /// otherwise inheriting the shared default package weight.
+    /// </summary>
+    public static YarnPurchasePlan PlanForMaterial(
+        double requiredGrams,
+        double defaultPackageGrams,
+        YarnMaterialProfile? profile)
+    {
+        if (!double.IsFinite(defaultPackageGrams) || defaultPackageGrams <= 0)
+            throw new ArgumentOutOfRangeException(nameof(defaultPackageGrams),
+                "Default package mass must be finite and greater than zero.");
+
+        var materialPackageGrams = profile?.PackageWeightGrams ?? 0;
+        if (!double.IsFinite(materialPackageGrams) || materialPackageGrams < 0)
+            throw new ArgumentOutOfRangeException(nameof(profile),
+                "Material package mass must be finite and non-negative.");
+
+        var packageGrams = materialPackageGrams > 0
+            ? materialPackageGrams
+            : defaultPackageGrams;
+        return Plan(requiredGrams, packageGrams, profile?.PricePerKilogram ?? 0);
+    }
+
     public static YarnPurchasePlan Plan(
         double requiredGrams,
         double packageGrams,
