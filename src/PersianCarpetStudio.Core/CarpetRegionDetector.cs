@@ -39,6 +39,14 @@ public static class CarpetRegionDetector
             0, grid.Height - borderY, grid.Width, borderY);
         var verticalEdgeSimilarity = HistogramSimilarity(grid, 0, 0, borderX, grid.Height,
             grid.Width - borderX, 0, borderX, grid.Height);
+        var topBorderContrast = BandContrast(grid, 0, 0, grid.Width, borderY,
+            0, borderY, grid.Width, borderY);
+        var bottomBorderContrast = BandContrast(grid, 0, grid.Height - borderY, grid.Width, borderY,
+            0, grid.Height - 2 * borderY, grid.Width, borderY);
+        var leftBorderContrast = BandContrast(grid, 0, 0, borderX, grid.Height,
+            borderX, 0, borderX, grid.Height);
+        var rightBorderContrast = BandContrast(grid, grid.Width - borderX, 0, borderX, grid.Height,
+            grid.Width - 2 * borderX, 0, borderX, grid.Height);
         var cornerSimilarity = AverageCornerSimilarity(grid, cornerWidth, cornerHeight);
         var centerSymmetry = RectangleSymmetry(grid, centerX, centerY, centerWidth, centerHeight);
         var centerContrast = RectangleContrast(grid, centerX, centerY, centerWidth, centerHeight);
@@ -50,20 +58,20 @@ public static class CarpetRegionDetector
         if (horizontalSpan > 0)
         {
             Add("Top border candidate", CarpetRegionKind.Border, cornerWidth, 0, horizontalSpan, borderY,
-                0.25 + 0.7 * horizontalEdgeSimilarity,
-                $"Opposite horizontal edge color-distribution similarity: {horizontalEdgeSimilarity:P0}.");
+                0.2 + 0.35 * horizontalEdgeSimilarity + 0.45 * topBorderContrast,
+                $"Opposite-edge similarity: {horizontalEdgeSimilarity:P0}; contrast against inner band: {topBorderContrast:P0}.");
             Add("Bottom border candidate", CarpetRegionKind.Border, cornerWidth, grid.Height - borderY, horizontalSpan, borderY,
-                0.25 + 0.7 * horizontalEdgeSimilarity,
-                $"Opposite horizontal edge color-distribution similarity: {horizontalEdgeSimilarity:P0}.");
+                0.2 + 0.35 * horizontalEdgeSimilarity + 0.45 * bottomBorderContrast,
+                $"Opposite-edge similarity: {horizontalEdgeSimilarity:P0}; contrast against inner band: {bottomBorderContrast:P0}.");
         }
         if (verticalSpan > 0)
         {
             Add("Left border candidate", CarpetRegionKind.Border, 0, cornerHeight, borderX, verticalSpan,
-                0.25 + 0.7 * verticalEdgeSimilarity,
-                $"Opposite vertical edge color-distribution similarity: {verticalEdgeSimilarity:P0}.");
+                0.2 + 0.35 * verticalEdgeSimilarity + 0.45 * leftBorderContrast,
+                $"Opposite-edge similarity: {verticalEdgeSimilarity:P0}; contrast against inner band: {leftBorderContrast:P0}.");
             Add("Right border candidate", CarpetRegionKind.Border, grid.Width - borderX, cornerHeight, borderX, verticalSpan,
-                0.25 + 0.7 * verticalEdgeSimilarity,
-                $"Opposite vertical edge color-distribution similarity: {verticalEdgeSimilarity:P0}.");
+                0.2 + 0.35 * verticalEdgeSimilarity + 0.45 * rightBorderContrast,
+                $"Opposite-edge similarity: {verticalEdgeSimilarity:P0}; contrast against inner band: {rightBorderContrast:P0}.");
         }
 
         Add("Top-left corner candidate", CarpetRegionKind.Corner, 0, 0, cornerWidth, cornerHeight,
@@ -144,6 +152,12 @@ public static class CarpetRegionDetector
     private static double HistogramSimilarity(KnotGrid grid,
         int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) =>
         Cosine(Histogram(grid, ax, ay, aw, ah), Histogram(grid, bx, by, bw, bh));
+
+    private static double BandContrast(KnotGrid grid,
+        int edgeX, int edgeY, int edgeWidth, int edgeHeight,
+        int innerX, int innerY, int innerWidth, int innerHeight) =>
+        1 - HistogramSimilarity(grid, edgeX, edgeY, edgeWidth, edgeHeight,
+            innerX, innerY, innerWidth, innerHeight);
 
     private static double[] Histogram(KnotGrid grid, int x, int y, int width, int height)
     {

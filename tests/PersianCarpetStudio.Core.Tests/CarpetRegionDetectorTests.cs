@@ -43,6 +43,32 @@ public sealed class CarpetRegionDetectorTests
     }
 
     [Fact]
+    public void Suggest_BorderConfidenceRewardsEdgeBandsDistinctFromCarpetField()
+    {
+        var grid = new KnotGrid(100, 80);
+        const int edge = 4;
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+        {
+            if (x < edge || x >= grid.Width - edge || y < edge || y >= grid.Height - edge)
+                grid.SetColorIndex(x, y, 1);
+        }
+
+        var document = new CarpetDocument("border-test", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30));
+
+        var borders = CarpetRegionDetector.Suggest(document)
+            .Where(item => item.Region.Kind == CarpetRegionKind.Border)
+            .ToArray();
+
+        Assert.Equal(4, borders.Length);
+        Assert.All(borders, item => Assert.True(item.Confidence > 0.9,
+            $"Expected a strong edge-band score, got {item.Confidence:P0}: {item.Evidence}"));
+        Assert.All(borders, item => Assert.Contains("contrast against inner band", item.Evidence));
+    }
+
+    [Fact]
     public void Suggest_CornerConfidenceUsesKnotArrangementNotOnlyColorHistogram()
     {
         var grid = new KnotGrid(100, 80);
