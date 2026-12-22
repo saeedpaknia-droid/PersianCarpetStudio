@@ -79,4 +79,36 @@ public sealed class CarpetFrameBandRepeaterTests
 
         Assert.Equal(baseGrid.ToArray(), result.ToArray());
     }
+    [Fact]
+    public void Apply_RejectsLowConfidenceAndMismatchedLayerSelections()
+    {
+        var source = new KnotGrid(32, 24, 1);
+        var baseGrid = new KnotGrid(48, 36, 1);
+        var lowConfidence = new CarpetFrameBandSuggestion(2, 2, 0.9, "test",
+            LayerIndex: 2, RepeatPeriodKnots: 4, RepeatConfidence: 0.71,
+            RepeatSideCount: 2, RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom);
+        var wrongLayer = new CarpetFrameSideResizeRecommendation(CarpetFrameBandRepeatSides.Top,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1);
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [lowConfidence], [wrongLayer]);
+
+        Assert.Equal(baseGrid.ToArray(), result.ToArray());
+    }
+
+    [Fact]
+    public void Apply_RejectsPeriodLongerThanAvailableSourceSide()
+    {
+        var source = new KnotGrid(12, 12, 1);
+        var baseGrid = new KnotGrid(24, 24, 1);
+        var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "test",
+            LayerIndex: 1, RepeatPeriodKnots: 30, RepeatConfidence: 0.9,
+            RepeatSideCount: 2, RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom);
+        var selection = new CarpetFrameSideResizeRecommendation(CarpetFrameBandRepeatSides.Top,
+            CarpetFrameSideResizeMode.RepeatPattern, 30, "test", 1);
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], [selection]);
+
+        Assert.Equal(baseGrid.ToArray(), result.ToArray());
+    }
+
 }
