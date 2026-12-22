@@ -426,6 +426,24 @@ public partial class MainWindow : Window
         PaletteValue.Text = _currentDocument.Palette.Count.ToString("N0");
         DensityValue.Text = $"{_currentDocument.Density.Horizontal:0.##} × {_currentDocument.Density.Vertical:0.##}";
         RegionCountValue.Text = $"Regions: {_regions.Count}";
+        RefreshResizePreflight();
+    }
+
+    private void RefreshResizePreflight()
+    {
+        if (_currentDocument is null)
+        {
+            ResizePreflightText.Text = "Open a carpet map to inspect resize regions.";
+            return;
+        }
+
+        var active = _regions.Where(region => region.ResizePolicy != RegionResizePolicy.Independent).ToArray();
+        var fields = active.Count(region => region.Kind == CarpetRegionKind.Field);
+        var foreground = active.Count(region => region.Kind != CarpetRegionKind.Field);
+        var conflicts = SmartCarpetResizer.FindResizeConflicts(_regions).Count;
+        ResizePreflightText.Text = conflicts > 0
+            ? $"Preflight: {active.Length} active region(s), {fields} field/background, {foreground} foreground; {conflicts} overlap conflict(s) need correction."
+            : $"Preflight: {active.Length} active region(s), {fields} field/background, {foreground} foreground; no active-region overlap conflicts.";
     }
 
     private void RefreshPalette()
