@@ -62,7 +62,7 @@ public sealed class OnnxCarpetReconstructionEngine
 
         using var outputs = session.Run(inputs, ["palette_logits"]);
         var logits = outputs.Single(output => output.Name == "palette_logits").AsTensor<float>();
-        if (logits.Dimensions.Length != 4 ||
+        if (logits.Dimensions.Count != 4 ||
             logits.Dimensions[0] != 1 ||
             logits.Dimensions[1] != targetHeight ||
             logits.Dimensions[2] != targetWidth ||
