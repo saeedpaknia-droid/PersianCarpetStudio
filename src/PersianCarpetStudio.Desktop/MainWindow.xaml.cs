@@ -1970,6 +1970,24 @@ public partial class MainWindow : Window
         root.Children.Add(footer);
 
         var fields = new Dictionary<int, (TextBox Material, TextBox Calibration, TextBox Stock, TextBox Price, TextBox Package)>();
+        var columnLabels = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+        columnLabels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
+        for (var i = 0; i < 4; i++)
+            columnLabels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var labels = new[] { "Material", "g / 1,000 knots", "Stock (g)", "Price / kg", "Pack (g)" };
+        for (var i = 0; i < labels.Length; i++)
+        {
+            var label = new TextBlock
+            {
+                Text = labels[i],
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Brushes.LightGray,
+                Margin = new Thickness(0, 0, 5, 0),
+                TextWrapping = TextWrapping.Wrap
+            };
+            Grid.SetColumn(label, i);
+            columnLabels.Children.Add(label);
+        }
         var rows = new StackPanel();
         foreach (var usage in usedColors)
         {
@@ -2009,9 +2027,12 @@ public partial class MainWindow : Window
             fields.Add(usage.PaletteIndex, (material, calibration, stock, price, package));
         }
 
+        var rowsHost = new StackPanel();
+        rowsHost.Children.Add(columnLabels);
+        rowsHost.Children.Add(rows);
         root.Children.Add(new ScrollViewer
         {
-            Content = rows,
+            Content = rowsHost,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         });
@@ -2074,11 +2095,8 @@ public partial class MainWindow : Window
         return estimate.Colors.Select(color =>
         {
             _yarnProfiles.TryGetValue(color.PaletteIndex, out var profile);
-            var packageGrams = profile is { PackageWeightGrams: > 0 }
-                ? profile.PackageWeightGrams
-                : defaultPackageGrams;
-            var plan = YarnPurchasePlanner.Plan(color.PurchaseGrams, packageGrams,
-                profile?.PricePerKilogram ?? 0);
+            var plan = YarnPurchasePlanner.PlanForMaterial(
+                color.PurchaseGrams, defaultPackageGrams, profile);
             return (Color: color, Plan: plan);
         }).ToArray();
     }
