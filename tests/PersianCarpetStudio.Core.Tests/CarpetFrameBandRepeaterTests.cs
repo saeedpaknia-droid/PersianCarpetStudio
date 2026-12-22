@@ -196,6 +196,36 @@ public sealed class CarpetFrameBandRepeaterTests
     }
 
     [Fact]
+    public void Apply_RepeatsSeparatedNestedFrameBandsIndependently()
+    {
+        var source = new KnotGrid(64, 64);
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            source.SetColorIndex(x, y, (x % 4) + 1);
+
+        var baseGrid = new KnotGrid(128, 128, 9);
+        var bands = new[]
+        {
+            new CarpetFrameBandSuggestion(4, 2, 0.9, "outer", LayerIndex: 1,
+                RepeatPeriodKnots: 4, RepeatConfidence: 0.9, RepeatSideCount: 2,
+                RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom),
+            new CarpetFrameBandSuggestion(12, 3, 0.9, "inner", LayerIndex: 2,
+                RepeatPeriodKnots: 4, RepeatConfidence: 0.9, RepeatSideCount: 2,
+                RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom)
+        };
+        var selections = bands.Select(band => new CarpetFrameSideResizeRecommendation(
+            CarpetFrameBandRepeatSides.Top, CarpetFrameSideResizeMode.RepeatPattern, 4,
+            "nested repeat", band.LayerIndex)).ToArray();
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, bands, selections);
+
+        Assert.Contains(Enumerable.Range(12, 104), x =>
+            Enumerable.Range(8, 4).Any(y => baseGrid.GetColorIndex(x, y) != result.GetColorIndex(x, y)));
+        Assert.Contains(Enumerable.Range(30, 68), x =>
+            Enumerable.Range(24, 6).Any(y => baseGrid.GetColorIndex(x, y) != result.GetColorIndex(x, y)));
+    }
+
+    [Fact]
     public void Apply_DoesNotRepeatFrameMotifWhenTargetSidesShrink()
     {
         var source = new KnotGrid(80, 60);

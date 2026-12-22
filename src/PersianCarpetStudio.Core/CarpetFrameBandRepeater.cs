@@ -227,7 +227,7 @@ public static class CarpetFrameBandRepeater
     private static HashSet<int> FindUnsafeTargetLayers(KnotGrid source, KnotGrid target,
         IReadOnlyList<CarpetFrameBandSuggestion> bands)
     {
-        var intervals = new List<(int Layer, int X0, int X1, int Y0, int Y1)>();
+        var targetRings = new List<(int Layer, (int X0, int Y0, int X1, int Y1)[] Strips)>();
         var unsafeLayers = new HashSet<int>();
         foreach (var band in bands)
         {
@@ -240,29 +240,50 @@ public static class CarpetFrameBandRepeater
             }
 
             var x0 = ScaleBoundary(band.Inset, target.Width, source.Width);
-            var x1 = ScaleBoundary(band.Inset + band.Thickness, target.Width, source.Width);
+            var x1 = ScaleBoundary(source.Width - band.Inset, target.Width, source.Width);
             var y0 = ScaleBoundary(band.Inset, target.Height, source.Height);
-            var y1 = ScaleBoundary(band.Inset + band.Thickness, target.Height, source.Height);
+            var y1 = ScaleBoundary(source.Height - band.Inset, target.Height, source.Height);
             if (x1 <= x0 || y1 <= y0)
             {
                 unsafeLayers.Add(band.LayerIndex);
                 continue;
             }
-            intervals.Add((band.LayerIndex, x0, x1, y0, y1));
+
+            var thicknessX = Math.Max(1,
+                ScaleBoundary(band.Inset + band.Thickness, target.Width, source.Width) - x0);
+            var thicknessY = Math.Max(1,
+                ScaleBoundary(band.Inset + band.Thickness, target.Height, source.Height) - y0);
+            var topEnd = Math.Min(y1, y0 + thicknessY);
+            var bottomStart = Math.Max(y0, y1 - thicknessY);
+            var leftEnd = Math.Min(x1, x0 + thicknessX);
+            var rightStart = Math.Max(x0, x1 - thicknessX);
+            var strips = new List<(int X0, int Y0, int X1, int Y1)>
+            {
+                (x0, y0, x1, topEnd),
+                (x0, bottomStart, x1, y1)
+            };
+            if (bottomStart > topEnd)
+            {
+                strips.Add((x0, topEnd, leftEnd, bottomStart));
+                strips.Add((rightStart, topEnd, x1, bottomStart));
+            }
+            targetRings.Add((band.LayerIndex, strips.ToArray()));
         }
 
-        for (var i = 0; i < intervals.Count; i++)
-        for (var j = i + 1; j < intervals.Count; j++)
+        // Compare the actual four strips of each ring, not their enclosing rectangles.
+        // Nested rings naturally have overlapping bounding boxes but remain safe when
+        // their colored bands are separated by a field gap.
+        for (var i = 0; i < targetRings.Count; i++)
+        for (var j = i + 1; j < targetRings.Count; j++)
         {
-            var a = intervals[i];
-            var b = intervals[j];
-            var overlapsX = a.X0 < b.X1 && b.X0 < a.X1;
-            var overlapsY = a.Y0 < b.Y1 && b.Y0 < a.Y1;
-            if (overlapsX || overlapsY)
-            {
-                unsafeLayers.Add(a.Layer);
-                unsafeLayers.Add(b.Layer);
-            }
+            var a = targetRings[i];
+            var b = targetRings[j];
+            var intersects = a.Strips.Any(first => b.Strips.Any(second =>
+                first.X0 < second.X1 && second.X0 < first.X1 &&
+                first.Y0 < second.Y1 && second.Y0 < first.Y1));
+            if (!intersects) continue;
+            unsafeLayers.Add(a.Layer);
+            unsafeLayers.Add(b.Layer);
         }
         return unsafeLayers;
     }
