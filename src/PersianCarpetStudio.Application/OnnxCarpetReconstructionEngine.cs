@@ -79,7 +79,7 @@ public sealed class OnnxCarpetReconstructionEngine
         catch (OverflowException exception)
         {
             throw new ArgumentOutOfRangeException(nameof(targetWidth),
-                "The requested AI Resize dimensions exceed the supported tensor size.", exception);
+                "The requested AI Resize dimensions exceed the supported tensor size.");
         }
 
         if (requiredBytes > MaximumLogitBufferBytes)
