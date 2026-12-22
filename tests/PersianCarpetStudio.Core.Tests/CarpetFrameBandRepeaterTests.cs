@@ -454,4 +454,74 @@ public sealed class CarpetFrameBandRepeaterTests
             Assert.Equal(expected.GetColorIndex(x, y), actual.GetColorIndex(x, y));
     }
 
+
+
+    [Fact]
+    public void Apply_RepeatsHorizontalBandsOnWideShallowTargetsWithoutTouchingVerticalSides()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            source.SetColorIndex(x, y, (x + y * 2) % 7 + 1);
+
+        var baseGrid = new KnotGrid(96, 24, 20);
+        var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "wide shallow",
+            LayerIndex: 1, RepeatPeriodKnots: 4, RepeatConfidence: 0.9,
+            RepeatSideCount: 2,
+            RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom);
+        var selections = new[]
+        {
+            CarpetFrameBandRepeatSides.Top, CarpetFrameBandRepeatSides.Bottom
+        }.Select(side => new CarpetFrameSideResizeRecommendation(side,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "wide shallow", 1)).ToArray();
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], selections);
+
+        Assert.Contains(Enumerable.Range(12, 72), x =>
+            Enumerable.Range(2, 2).Any(y => result.GetColorIndex(x, y) != baseGrid.GetColorIndex(x, y)));
+        Assert.Contains(Enumerable.Range(12, 72), x =>
+            Enumerable.Range(20, 2).Any(y => result.GetColorIndex(x, y) != baseGrid.GetColorIndex(x, y)));
+        for (var y = 6; y < 18; y++)
+        {
+            Assert.Equal(baseGrid.GetColorIndex(2, y), result.GetColorIndex(2, y));
+            Assert.Equal(baseGrid.GetColorIndex(93, y), result.GetColorIndex(93, y));
+        }
+        AssertCornerUnchanged(baseGrid, result, 6, 0, 6);
+        AssertCornerUnchanged(baseGrid, result, 84, 0, 6);
+    }
+
+    [Fact]
+    public void Apply_RepeatsVerticalBandsOnTallNarrowTargetsWithoutTouchingHorizontalSides()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            source.SetColorIndex(x, y, (x * 2 + y) % 7 + 1);
+
+        var baseGrid = new KnotGrid(32, 72, 20);
+        var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "tall narrow",
+            LayerIndex: 1, RepeatPeriodKnots: 4, RepeatConfidence: 0.9,
+            RepeatSideCount: 2,
+            RepeatSides: CarpetFrameBandRepeatSides.Left | CarpetFrameBandRepeatSides.Right);
+        var selections = new[]
+        {
+            CarpetFrameBandRepeatSides.Left, CarpetFrameBandRepeatSides.Right
+        }.Select(side => new CarpetFrameSideResizeRecommendation(side,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "tall narrow", 1)).ToArray();
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], selections);
+
+        Assert.Contains(Enumerable.Range(12, 48), y =>
+            Enumerable.Range(2, 2).Any(x => result.GetColorIndex(x, y) != baseGrid.GetColorIndex(x, y)));
+        Assert.Contains(Enumerable.Range(12, 48), y =>
+            Enumerable.Range(30, 2).Any(x => result.GetColorIndex(x, y) != baseGrid.GetColorIndex(x, y)));
+        for (var x = 6; x < 26; x++)
+        {
+            Assert.Equal(baseGrid.GetColorIndex(x, 2), result.GetColorIndex(x, 2));
+            Assert.Equal(baseGrid.GetColorIndex(x, 69), result.GetColorIndex(x, 69));
+        }
+        AssertCornerUnchanged(baseGrid, result, 0, 6, 6);
+        AssertCornerUnchanged(baseGrid, result, 0, 60, 6);
+    }
+
 }
