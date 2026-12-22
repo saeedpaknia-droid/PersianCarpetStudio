@@ -91,6 +91,8 @@ public static class YarnConsumptionEstimator
                 throw new ArgumentOutOfRangeException(nameof(profiles),
                     $"Package weight for palette index {usage.PaletteIndex} must be finite and non-negative (zero uses the shared default).");
 
+            var availableStock = YarnStockLedger.GetBalance(
+                profile.InventoryGrams, document.YarnStockMovements, usage.PaletteIndex);
             var baseGrams = usage.KnotCount * (profile.GramsPerThousandKnots / 1000d);
             var requiredWithWaste = baseGrams * (1d + wastePercent / 100d);
             colors.Add(new YarnColorEstimate(
@@ -99,9 +101,9 @@ public static class YarnConsumptionEstimator
                 usage.KnotCount,
                 baseGrams,
                 profile.MaterialName.Trim(),
-                profile.InventoryGrams,
-                Math.Max(0, requiredWithWaste - profile.InventoryGrams),
-                Math.Max(0, requiredWithWaste - profile.InventoryGrams) / 1000d * profile.PricePerKilogram));
+                availableStock,
+                Math.Max(0, requiredWithWaste - availableStock),
+                Math.Max(0, requiredWithWaste - availableStock) / 1000d * profile.PricePerKilogram));
         }
 
         var totalBase = colors.Sum(color => color.Grams);
