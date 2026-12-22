@@ -99,3 +99,20 @@ Its quality depends on the size, correctness, diversity, and human review of
 the paired carpet maps. A successful training run or export is not itself
 proof of acceptable carpet-design quality. Keep held-out carpet projects for
 validation and review reconstructed maps before using them for production.
+
+## Evaluate model quality
+
+After training, measure the held-out validation projects and compare the
+network with a deterministic nearest-neighbor resize baseline:
+
+```bash
+python training/evaluate_model.py --checkpoint training/output/carpet-model.pt --input-dir training/samples --index-path training/prepared/dataset-index.json --split validation --output training/output/evaluation-report.json
+```
+
+The JSON report contains overall exact-knot accuracy, exact-map matches,
+per-project scores, per-palette-index recall, and the nearest-neighbor
+baseline. Review the report and the reconstructed maps together; a higher
+pixel score alone does not establish that motifs, borders, or medallions are
+visually and structurally acceptable. Keep validation projects separate from
+training data. The evaluator requires the optional PyTorch training
+dependencies and a checkpoint produced by `train_model.py`.
