@@ -197,7 +197,7 @@ public static class CarpetFrameBandDetector
         var bestScore = candidates.Where(item => item.SupportingSides == maxSupportingSides)
             .Max(item => item.Score);
         var selected = candidates
-            .Where(item => item.SupportingSides == maxSupportingSides && item.Score >= bestScore - 0.03)
+            .Where(item => item.SupportingSides == maxSupportingSides && item.Score >= bestScore - 0.12)
             .OrderBy(item => item.Period)
             .First();
         return (selected.Period, selected.Score, selected.SupportingSides, selected.Sides);
