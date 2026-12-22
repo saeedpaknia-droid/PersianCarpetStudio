@@ -6,9 +6,15 @@ using PersianCarpetStudio.Core;
 
 namespace PersianCarpetStudio.Desktop;
 
-/// <summary>A lightweight WPF 3D relief preview of the knot map.</summary>
+/// <summary>A lightweight WPF 3D relief preview with interactive orbit and zoom controls.</summary>
 public sealed class Carpet3DPreviewWindow : Window
 {
+    private readonly PerspectiveCamera _camera;
+    private double _yaw;
+    private double _pitch = 38;
+    private double _distance = 1.5;
+    private readonly double _extent;
+
     public Carpet3DPreviewWindow(CarpetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -66,8 +72,7 @@ public sealed class Carpet3DPreviewWindow : Window
             var material = new MaterialGroup();
             material.Children.Add(new DiffuseMaterial(brush));
             material.Children.Add(new SpecularMaterial(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), 18));
-            var model = new GeometryModel3D(pair.Value, material) { BackMaterial = material };
-            scene.Children.Add(model);
+            scene.Children.Add(new GeometryModel3D(pair.Value, material) { BackMaterial = material });
         }
 
         var backing = new MeshGeometry3D();
@@ -82,17 +87,10 @@ public sealed class Carpet3DPreviewWindow : Window
         var backingMaterial = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(38, 29, 22)));
         scene.Children.Add(new GeometryModel3D(backing, backingMaterial) { BackMaterial = backingMaterial });
 
-        var extent = Math.Max(grid.Width, grid.Height) / (double)scale;
-        var camera = new PerspectiveCamera
-        {
-            Position = new Point3D(0, -extent * 1.15, extent * 0.95),
-            LookDirection = new Vector3D(0, extent * 1.15, -extent * 0.95),
-            UpDirection = new Vector3D(0, 0, 1),
-            FieldOfView = 42,
-            NearPlaneDistance = 0.001,
-            FarPlaneDistance = 100
-        };
-        viewport.Camera = camera;
+        _extent = Math.Max(grid.Width, grid.Height) / (double)scale;
+        _camera = new PerspectiveCamera { FieldOfView = 42, NearPlaneDistance = 0.001, FarPlaneDistance = 100 };
+        UpdateCamera();
+        viewport.Camera = _camera;
         viewport.Children.Add(new ModelVisual3D { Content = scene });
 
         var info = new TextBlock
@@ -102,10 +100,76 @@ public sealed class Carpet3DPreviewWindow : Window
             Margin = new Thickness(14),
             FontSize = 13
         };
+        var controls = new WrapPanel
+        {
+            Margin = new Thickness(10, 4, 10, 10),
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+        controls.Children.Add(CreateButton("Rotate left", (_, _) => ChangeYaw(-15)));
+        controls.Children.Add(CreateButton("Rotate right", (_, _) => ChangeYaw(15)));
+        controls.Children.Add(CreateButton("Tilt up", (_, _) => ChangePitch(8)));
+        controls.Children.Add(CreateButton("Tilt down", (_, _) => ChangePitch(-8)));
+        controls.Children.Add(CreateButton("Zoom −", (_, _) => ChangeZoom(1.15)));
+        controls.Children.Add(CreateButton("Zoom +", (_, _) => ChangeZoom(1 / 1.15)));
+        controls.Children.Add(CreateButton("Reset view", (_, _) => ResetCamera()));
+
         var layout = new DockPanel();
         DockPanel.SetDock(info, Dock.Top);
+        DockPanel.SetDock(controls, Dock.Bottom);
         layout.Children.Add(info);
+        layout.Children.Add(controls);
         layout.Children.Add(viewport);
         Content = layout;
+    }
+
+    private static Button CreateButton(string label, RoutedEventHandler onClick)
+    {
+        var button = new Button
+        {
+            Content = label,
+            Padding = new Thickness(12, 7, 12, 7),
+            Margin = new Thickness(4, 2, 4, 2),
+            MinWidth = 86
+        };
+        button.Click += onClick;
+        return button;
+    }
+
+    private void ChangeYaw(double amount)
+    {
+        _yaw = (_yaw + amount) % 360;
+        UpdateCamera();
+    }
+
+    private void ChangePitch(double amount)
+    {
+        _pitch = Math.Clamp(_pitch + amount, 8, 78);
+        UpdateCamera();
+    }
+
+    private void ChangeZoom(double factor)
+    {
+        _distance = Math.Clamp(_distance * factor, 0.75, 4.5);
+        UpdateCamera();
+    }
+
+    private void ResetCamera()
+    {
+        _yaw = 0;
+        _pitch = 38;
+        _distance = 1.5;
+        UpdateCamera();
+    }
+
+    private void UpdateCamera()
+    {
+        var yaw = _yaw * Math.PI / 180d;
+        var pitch = _pitch * Math.PI / 180d;
+        var radius = _extent * _distance;
+        var horizontal = radius * Math.Cos(pitch);
+        var position = new Point3D(horizontal * Math.Sin(yaw), -horizontal * Math.Cos(yaw), radius * Math.Sin(pitch));
+        _camera.Position = position;
+        _camera.LookDirection = new Vector3D(-position.X, -position.Y, -position.Z);
+        _camera.UpDirection = new Vector3D(0, 0, 1);
     }
 }

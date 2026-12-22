@@ -17,12 +17,12 @@
 - Yarn material profiles, calibration, inventory, waste, purchase amount, and cost estimation.
 - Printable yarn/cost report and CSV export for Excel.
 - Project save/load, PNG/BMP export, selection/region export, and print/PDF workflow.
-- Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview.
+- Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview with interactive orbit, tilt, zoom, and reset controls.
 - GitHub Actions for Windows CI and a self-contained win-x64 ZIP package.
 
 ## Remaining before 1.0
 - A genuinely trained AI model for motif/region recognition and image reconstruction; current suggestions are heuristic only.
-- Interactive 3D camera controls, texture/material realism, and performance profiling on large maps.
+- Texture/material realism and performance profiling on large maps; basic interactive orbit, tilt, and zoom controls are implemented.
 - Dedicated multi-page PDF page layout and print preview.
 - UI automation and end-to-end testing on Windows 10 and Windows 11.
 - Code signing, branded application icon, version tagging, and formal release process.
