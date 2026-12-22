@@ -20,7 +20,8 @@ public sealed record CarpetFrameBandSuggestion(
     int LayerIndex = 0,
     CarpetFrameBandRole Role = CarpetFrameBandRole.OuterFrame,
     int RepeatPeriodKnots = 0,
-    double RepeatConfidence = 0);
+    double RepeatConfidence = 0,
+    int RepeatSideCount = 0);
 
 /// <summary>
 /// Conservative knot-grid detector for secondary rectangular frame bands.
@@ -69,10 +70,11 @@ public static class CarpetFrameBandDetector
             candidates.Add(new CarpetFrameBandSuggestion(inset, thickness, confidence,
                 $"Ring contrast: {contrast:P0}; four-side field separation: {sideContrast:P0}; opposite-side similarity: {opposite:P0}; " +
                 (repeat.Period > 0
-                    ? $"repeating motif: {repeat.Period} knots, {repeat.Confidence:P0} consistency."
+                    ? $"repeating motif: {repeat.Period} knots across {repeat.SupportingSides} sides, {repeat.Confidence:P0} consistency."
                     : "no stable repeated motif period found."),
                 RepeatPeriodKnots: repeat.Period,
-                RepeatConfidence: repeat.Confidence));
+                RepeatConfidence: repeat.Confidence,
+                RepeatSideCount: repeat.SupportingSides));
         }
 
         var selected = new List<CarpetFrameBandSuggestion>();
@@ -123,7 +125,7 @@ public static class CarpetFrameBandDetector
         return (bins, top, bottom, left, right);
     }
 
-    private static (int Period, double Confidence) MeasureRepeatPattern(
+    private static (int Period, double Confidence, int SupportingSides) MeasureRepeatPattern(
         KnotGrid grid, int inset, int thickness)
     {
         var x0 = inset;
@@ -141,6 +143,7 @@ public static class CarpetFrameBandDetector
 
         var bestPeriod = 0;
         var bestScore = 0d;
+        var bestSupportingSides = 0;
         foreach (var period in Enumerable.Range(2, 23))
         {
             var sideScores = new List<double>();
@@ -157,16 +160,18 @@ public static class CarpetFrameBandDetector
                 }
                 if (comparisons > 0) sideScores.Add(matches / (double)comparisons);
             }
-            if (sideScores.Count == 0) continue;
-            var score = sideScores.Average();
-            if (score > bestScore)
+            var supportingSides = sideScores.Count(score => score >= 0.72);
+            if (supportingSides < 2) continue;
+            var score = sideScores.Where(value => value >= 0.72).Average();
+            if (supportingSides > bestSupportingSides ||
+                supportingSides == bestSupportingSides && score > bestScore)
             {
                 bestScore = score;
                 bestPeriod = period;
+                bestSupportingSides = supportingSides;
             }
         }
-
-        return bestScore >= 0.72 ? (bestPeriod, bestScore) : (0, bestScore);
+        return bestPeriod > 0 ? (bestPeriod, bestScore, bestSupportingSides) : (0, bestScore, bestSupportingSides);
     }
 
     private static int GetColorCount(KnotGrid grid)
