@@ -270,6 +270,32 @@ public sealed class CarpetRegionDetectorTests
         suggestion.Region.ValidateAgainst(grid);
     }
 
+
+    [Fact]
+    public void Suggest_PreservesElongatedMedallionAspectInRefinedBounds()
+    {
+        var grid = new KnotGrid(120, 100);
+        for (var y = 0; y < 16; y++)
+        for (var x = 0; x < 42; x++)
+        {
+            var dx = (x - 20.5) / 20.5;
+            var dy = (y - 7.5) / 7.5;
+            if (dx * dx + dy * dy <= 1)
+                grid.SetColorIndex(39 + x, 42 + y, 1);
+        }
+
+        var document = new CarpetDocument("elongated-medallion", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30));
+        var suggestion = CarpetRegionDetector.Suggest(document)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion);
+
+        Assert.True(suggestion.Region.Width > suggestion.Region.Height * 1.8,
+            $"Expected an elongated crop, got {suggestion.Region.Width}x{suggestion.Region.Height}.");
+        Assert.Contains("shape profile: elongated", suggestion.Evidence);
+        suggestion.Region.ValidateAgainst(grid);
+    }
+
     [Fact]
     public void Suggest_DoesNotTightCropSparseDiagonalNoiseAsMedallion()
     {
