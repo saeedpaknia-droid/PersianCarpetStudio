@@ -151,6 +151,12 @@ public static class CarpetFrameBandDetector
             {
                 if (sequence.Length < period * 3 || sequence.Distinct().Skip(1).Any() is false)
                     continue;
+                var transitions = 0;
+                for (var index = 1; index < sequence.Length; index++)
+                    if (sequence[index] != sequence[index - 1]) transitions++;
+                // Ignore mostly uniform sides with a few corner pixels: they can produce
+                // deceptively high autocorrelation despite containing no repeated motif.
+                if (transitions < 4) continue;
                 var matches = 0;
                 var comparisons = 0;
                 for (var i = period; i < sequence.Length; i++)
