@@ -10,7 +10,7 @@
 - Undo/redo for supported knot edit operations.
 - Semantic regions: medallion, corner, border, motif, and custom rectangles with validation and project persistence.
 - Four-corner and four-side border layouts, inner frames, duplicate, center, mirror, and coordinate editing.
-- Heuristic region suggestions using color-distribution similarity and local symmetry. These are geometry proposals, not a trained AI model.
+- Heuristic region suggestions using knot-by-knot corner comparison under horizontal/vertical reflections, opposite-edge color-distribution similarity, and central symmetry. These are geometry proposals, not a trained AI model.
 - Multi-row border pattern tiling with configurable motif gap, row gap, selected sides, overlap validation, and atomic undo/redo.
 - Nearest-neighbor resize and region-aware resize policies: PreserveAspect, FitToBounds, RepeatPattern, Independent, and RepeatAlongLongAxis for border strips; policy can be edited per region in the desktop UI.
 - Smart resize preview-first workflow with side-by-side original/result, explicit Apply or Cancel, and display-only downsampling for large maps.
