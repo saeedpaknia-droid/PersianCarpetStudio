@@ -1074,6 +1074,14 @@ public partial class MainWindow : Window
             added++;
         }
 
+        _regionSuggestions = _regionSuggestions.Where(suggestion =>
+        {
+            var candidate = suggestion.Region;
+            return !_regions.Any(existing => existing.Kind == candidate.Kind &&
+                existing.X == candidate.X && existing.Y == candidate.Y &&
+                existing.Width == candidate.Width && existing.Height == candidate.Height);
+        }).ToArray();
+        RefreshSuggestionReviewList();
         RenderRegions();
         RefreshProperties();
         var summary = suggestions.Count == 0
