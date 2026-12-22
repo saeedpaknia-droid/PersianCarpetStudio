@@ -116,6 +116,18 @@ public sealed class CarpetRegionDetectorTests
             $"Expected symmetric center score {symmetricScore:P0} to exceed asymmetric score {asymmetricScore:P0}.");
     }
 
+    [Fact]
+    public void Suggest_MedallionEvidenceIncludesConnectedMotifShapeCue()
+    {
+        var document = CreateMedallionFixture(asymmetric: false);
+
+        var suggestion = CarpetRegionDetector.Suggest(document)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion);
+
+        Assert.Contains("connected motif coherence", suggestion.Evidence);
+        Assert.InRange(suggestion.Confidence, 0, 1);
+    }
+
     private static CarpetDocument CreateMedallionFixture(bool asymmetric)
     {
         var grid = new KnotGrid(100, 80);
