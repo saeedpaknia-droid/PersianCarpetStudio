@@ -19,7 +19,7 @@ The supplied `Gali.zip` contained 14 BMP files: four indexed originals and ten R
 - Registered index rasters were warped using nearest-neighbor only. No blur, smoothing, or palette-index interpolation was used.
 - Each pair has a JSON report, registered indexed BMP, overlay, overlap mask, and index-difference image in the generated result bundle.
 
-**Repository note:** this was a corrected experimental implementation, not a run of the checked-in `training/register_bitmap_pair.py`. The checked-in palette-distance calculation still needs the int32 overflow correction. The script's SIFT downscaling behavior also differs from the experimental run. No source-code change is included in this commit.
+**Repository note:** these results came from a separate experimental implementation, not from executing the checked-in `training/register_bitmap_pair.py`. The checked-in script now includes int32 palette-distance arithmetic and bounded grayscale feature extraction, but it has not yet been run against all ten supplied pairs. The experimental results above must not be attributed to the checked-in script. No pair is approved for training.
 
 ## Results
 
@@ -50,6 +50,6 @@ The supplied `Gali.zip` contained 14 BMP files: four indexed originals and ten R
 
 1. Inspect all ten overlays and difference maps at full resolution.
 2. Validate projected corners, orientation, scale, and local motif correspondence; reject transforms that only have a high inlier ratio.
-3. Correct and test the checked-in palette-distance arithmetic before using that script for future audits.
+3. Run and test the checked-in registration script on the supplied pairs; its int32 palette-distance arithmetic is already present, but full-pair execution remains unverified.
 4. Distinguish palette quantization effects from geometric/resampling differences before accepting low-agreement pairs.
 5. Record an explicit accepted/rejected decision for each pair. Keep every derivative of one design in the same project-level dataset split.
