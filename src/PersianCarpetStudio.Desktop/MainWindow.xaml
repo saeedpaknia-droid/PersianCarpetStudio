@@ -21,6 +21,7 @@
                 <Button Content="Open project" Padding="12,8" Margin="4,0" Click="OpenProject_Click"/>
                 <Button Content="Save project" Padding="12,8" Margin="4,0" Click="SaveProject_Click"/>
                 <Button Content="Export image" Padding="12,8" Margin="4,0" Click="ExportImage_Click"/>
+                <Button Content="Export AI training pair" Padding="12,8" Margin="4,0" Click="ExportTrainingPair_Click"/>
                 <Button Content="Export selection" Padding="12,8" Margin="4,0" Click="ExportSelection_Click"/>
                 <Button Content="Export all regions" Padding="12,8" Margin="4,0" Click="ExportAllRegions_Click"/>
                 <Button Content="Print preview" Padding="12,8" Margin="4,0" Click="PrintPreview_Click"/>
