@@ -154,7 +154,7 @@ public sealed class CarpetFrameBandRepeaterTests
         var baseGrid = new KnotGrid(4, 4, 9);
         var bands = new[]
         {
-            new CarpetFrameBandSuggestion(2, 2, 0.9, "outer", LayerIndex: 1,
+            new CarpetFrameBandSuggestion(4, 1, 0.9, "outer", LayerIndex: 1,
                 RepeatPeriodKnots: 4, RepeatConfidence: 0.9, RepeatSideCount: 2,
                 RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom)
         };
