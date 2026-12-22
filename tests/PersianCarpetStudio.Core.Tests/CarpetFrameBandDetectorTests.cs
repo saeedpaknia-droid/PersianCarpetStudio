@@ -98,6 +98,23 @@ public sealed class CarpetFrameBandDetectorTests
     }
 
     [Fact]
+    public void Suggest_DetectsNestedBandsWithDifferentThicknesses()
+    {
+        var grid = new KnotGrid(120, 100);
+        PaintRing(grid, 5, 2, 1);
+        PaintRing(grid, 14, 4, 2);
+
+        var suggestions = CarpetFrameBandDetector.Suggest(grid)
+            .OrderBy(item => item.Inset)
+            .ToArray();
+
+        Assert.Contains(suggestions, item => item.Inset == 5 && item.Thickness == 2);
+        Assert.Contains(suggestions, item => item.Inset == 14 && item.Thickness == 4);
+        Assert.Equal(Enumerable.Range(1, suggestions.Length),
+            suggestions.Select(item => item.LayerIndex));
+    }
+
+    [Fact]
     public void Suggest_ScoresFourSidedFramesAboveSingleEdgeBands()
     {
         var framed = new KnotGrid(120, 100);
