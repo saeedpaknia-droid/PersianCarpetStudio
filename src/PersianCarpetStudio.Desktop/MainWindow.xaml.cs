@@ -1023,9 +1023,10 @@ public partial class MainWindow : Window
     {
         if (_currentDocument is null) return;
         var suggestions = CarpetRegionDetector.Suggest(_currentDocument);
-        if (suggestions.Count == 0)
+        var frameBands = CarpetFrameBandDetector.Suggest(_currentDocument.Grid);
+        if (suggestions.Count == 0 && frameBands.Count == 0)
         {
-            StatusText.Text = "Map is too small for region suggestions. Open a larger carpet map first.";
+            StatusText.Text = "No reliable region or inner-frame suggestions were found for this map.";
             return;
         }
 
@@ -1049,12 +1050,18 @@ public partial class MainWindow : Window
 
         RenderRegions();
         RefreshProperties();
-        var summary = string.Join(Environment.NewLine, suggestions.Select(item =>
-            $"{item.Region.Name}: {item.Confidence:P0} — {item.Evidence}"));
+        var summary = suggestions.Count == 0
+            ? "No rectangular resize regions were proposed."
+            : string.Join(Environment.NewLine, suggestions.Select(item =>
+                $"{item.Region.Name}: {item.Confidence:P0} — {item.Evidence}"));
+        var frameSummary = frameBands.Count == 0
+            ? "No distinct nested frame bands detected."
+            : string.Join(Environment.NewLine, frameBands.Select(item =>
+                $"Inset {item.Inset}, thickness {item.Thickness} knots: {item.Confidence:P0} — {item.Evidence}"));
         MessageBox.Show(this,
-            $"Added {added} non-duplicate suggestions with confidence ≥ 50%. Review every rectangle manually; this is a heuristic proposal, not an AI recognition model.\n\n{summary}",
-            "Carpet region suggestions", MessageBoxButton.OK, MessageBoxImage.Information);
-        StatusText.Text = $"Region suggestions: {added} added. Review and adjust them before smart resizing.";
+            $"Added {added} non-duplicate resize-region suggestions. Review every rectangle manually; these are heuristic proposals, not trained AI recognition.\n\nResize regions:\n{summary}\n\nNested frame bands (reference only; not added as overlapping resize regions):\n{frameSummary}",
+            "Carpet region and frame suggestions", MessageBoxButton.OK, MessageBoxImage.Information);
+        StatusText.Text = $"Region suggestions: {added} added; {frameBands.Count} nested frame band(s) detected for review.";
     }
 
     private void AddRegion_Click(object sender, RoutedEventArgs e)
