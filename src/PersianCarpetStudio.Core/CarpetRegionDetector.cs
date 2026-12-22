@@ -40,13 +40,13 @@ public static class CarpetRegionDetector
         var verticalEdgeSimilarity = HistogramSimilarity(grid, 0, 0, borderX, grid.Height,
             grid.Width - borderX, 0, borderX, grid.Height);
         var topBorderContrast = BandContrast(grid, 0, 0, grid.Width, borderY,
-            0, borderY, grid.Width, borderY);
+            borderX, borderY, grid.Width - 2 * borderX, borderY);
         var bottomBorderContrast = BandContrast(grid, 0, grid.Height - borderY, grid.Width, borderY,
-            0, grid.Height - 2 * borderY, grid.Width, borderY);
+            borderX, grid.Height - 2 * borderY, grid.Width - 2 * borderX, borderY);
         var leftBorderContrast = BandContrast(grid, 0, 0, borderX, grid.Height,
-            borderX, 0, borderX, grid.Height);
+            borderX, borderY, borderX, grid.Height - 2 * borderY);
         var rightBorderContrast = BandContrast(grid, grid.Width - borderX, 0, borderX, grid.Height,
-            grid.Width - 2 * borderX, 0, borderX, grid.Height);
+            grid.Width - 2 * borderX, borderY, borderX, grid.Height - 2 * borderY);
         var cornerSimilarity = AverageCornerSimilarity(grid, cornerWidth, cornerHeight);
         var centerSymmetry = RectangleSymmetry(grid, centerX, centerY, centerWidth, centerHeight);
         var centerContrast = RectangleContrast(grid, centerX, centerY, centerWidth, centerHeight);
