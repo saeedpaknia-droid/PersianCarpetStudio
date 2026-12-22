@@ -213,3 +213,39 @@ public sealed class KnotEditHistoryTests
         Assert.Throws<InvalidOperationException>(()=>history.RepeatPatternOnBorder(selection,CarpetBorderSides.All,0));
         Assert.Equal(before,grid.ToArray()); Assert.False(history.CanUndo);
     }
+
+    [Fact]
+    public void MultiRowBorderPattern_CreatesNestedRowsAndSupportsUndoRedo()
+    {
+        var grid = new KnotGrid(8, 8);
+        grid.SetColorIndex(0, 0, 2);
+        grid.SetColorIndex(1, 0, 3);
+        var before = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 1, 0);
+
+        Assert.True(history.RepeatMultiRowBorderPattern(selection, CarpetBorderSides.Top, 2, 1, 1) > 0);
+        Assert.Equal(2, grid.GetColorIndex(0, 0));
+        Assert.Equal(3, grid.GetColorIndex(1, 0));
+        Assert.Equal(2, grid.GetColorIndex(0, 2));
+        Assert.Equal(3, grid.GetColorIndex(1, 2));
+        Assert.True(history.Undo());
+        Assert.Equal(before, grid.ToArray());
+        Assert.True(history.Redo());
+        Assert.Equal(2, grid.GetColorIndex(0, 2));
+    }
+
+    [Fact]
+    public void MultiRowBorderPattern_RejectsRowsOutsideGridWithoutMutation()
+    {
+        var grid = new KnotGrid(6, 3);
+        grid.SetColorIndex(0, 0, 7);
+        var before = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 0, 0);
+        Assert.Throws<ArgumentException>(() =>
+            history.RepeatMultiRowBorderPattern(selection, CarpetBorderSides.Top, 3, 0, 1));
+        Assert.Equal(before, grid.ToArray());
+        Assert.False(history.CanUndo);
+    }
+}
