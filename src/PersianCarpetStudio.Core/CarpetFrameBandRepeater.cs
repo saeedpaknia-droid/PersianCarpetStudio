@@ -26,9 +26,10 @@ public static class CarpetFrameBandRepeater
         for (var x = 0; x < resizedBase.Width; x++)
             result.SetColorIndex(x, y, resizedBase.GetColorIndex(x, y));
 
+        var unsafeLayers = FindUnsafeTargetLayers(source, resizedBase, bands);
         foreach (var band in bands)
         {
-            if (band.Inset < 0 || band.Thickness <= 0 ||
+            if (unsafeLayers.Contains(band.LayerIndex) || band.Inset < 0 || band.Thickness <= 0 ||
                 band.Inset + band.Thickness >= source.Width - band.Inset ||
                 band.Inset + band.Thickness >= source.Height - band.Inset)
                 continue;
@@ -139,6 +140,52 @@ public static class CarpetFrameBandRepeater
                   Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness));
             target.SetColorIndex(x, y, source.GetColorIndex(sourceX, sourceY));
         }
+    }
+
+    // A scaled frame ring must retain a real, non-overlapping interval on both axes.
+    // If a ring collapses or intersects another detected layer, leave that layer at the
+    // ordinary nearest-neighbour resize rather than painting ambiguous overlapping repeats.
+    private static HashSet<int> FindUnsafeTargetLayers(KnotGrid source, KnotGrid target,
+        IReadOnlyList<CarpetFrameBandSuggestion> bands)
+    {
+        var intervals = new List<(int Layer, int X0, int X1, int Y0, int Y1)>();
+        var unsafeLayers = new HashSet<int>();
+        foreach (var band in bands)
+        {
+            if (band.Inset < 0 || band.Thickness <= 0 ||
+                band.Inset + band.Thickness >= source.Width - band.Inset ||
+                band.Inset + band.Thickness >= source.Height - band.Inset)
+            {
+                unsafeLayers.Add(band.LayerIndex);
+                continue;
+            }
+
+            var x0 = ScaleBoundary(band.Inset, target.Width, source.Width);
+            var x1 = ScaleBoundary(band.Inset + band.Thickness, target.Width, source.Width);
+            var y0 = ScaleBoundary(band.Inset, target.Height, source.Height);
+            var y1 = ScaleBoundary(band.Inset + band.Thickness, target.Height, source.Height);
+            if (x1 <= x0 || y1 <= y0)
+            {
+                unsafeLayers.Add(band.LayerIndex);
+                continue;
+            }
+            intervals.Add((band.LayerIndex, x0, x1, y0, y1));
+        }
+
+        for (var i = 0; i < intervals.Count; i++)
+        for (var j = i + 1; j < intervals.Count; j++)
+        {
+            var a = intervals[i];
+            var b = intervals[j];
+            var overlapsX = a.X0 < b.X1 && b.X0 < a.X1;
+            var overlapsY = a.Y0 < b.Y1 && b.Y0 < a.Y1;
+            if (overlapsX || overlapsY)
+            {
+                unsafeLayers.Add(a.Layer);
+                unsafeLayers.Add(b.Layer);
+            }
+        }
+        return unsafeLayers;
     }
 
     private static int ScaleBoundary(int value, int target, int original) =>

@@ -143,4 +143,51 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.False(baseGrid.ToArray().SequenceEqual(result.ToArray()));
     }
 
+
+    [Fact]
+    public void Apply_SkipsFrameLayersThatCollapseAtTinyTargetSize()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            source.SetColorIndex(x, y, (x + y) % 3 + 1);
+        var baseGrid = new KnotGrid(4, 4, 9);
+        var bands = new[]
+        {
+            new CarpetFrameBandSuggestion(2, 2, 0.9, "outer", LayerIndex: 1,
+                RepeatPeriodKnots: 4, RepeatConfidence: 0.9, RepeatSideCount: 2,
+                RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom)
+        };
+        var selection = new CarpetFrameSideResizeRecommendation(CarpetFrameBandRepeatSides.Top,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1);
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, bands, [selection]);
+
+        Assert.Equal(baseGrid.ToArray(), result.ToArray());
+    }
+
+    [Fact]
+    public void Apply_SkipsBothLayersWhenScaledFrameBandsOverlap()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            source.SetColorIndex(x, y, (x + y) % 5 + 1);
+        var baseGrid = new KnotGrid(12, 12, 9);
+        var bands = new[]
+        {
+            new CarpetFrameBandSuggestion(2, 3, 0.9, "outer", LayerIndex: 1,
+                RepeatPeriodKnots: 4, RepeatConfidence: 0.9, RepeatSideCount: 2,
+                RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom),
+            new CarpetFrameBandSuggestion(4, 3, 0.9, "inner", LayerIndex: 2,
+                RepeatPeriodKnots: 4, RepeatConfidence: 0.9, RepeatSideCount: 2,
+                RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom)
+        };
+        var selections = bands.Select(band => new CarpetFrameSideResizeRecommendation(
+            CarpetFrameBandRepeatSides.Top, CarpetFrameSideResizeMode.RepeatPattern, 4, "test", band.LayerIndex)).ToArray();
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, bands, selections);
+
+        Assert.Equal(baseGrid.ToArray(), result.ToArray());
+    }
 }
