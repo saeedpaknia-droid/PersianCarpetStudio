@@ -13,7 +13,7 @@ public sealed class SmartResizePreviewWindow : Window
     public IReadOnlyList<CarpetFrameSideResizeRecommendation> FrameResizeSelections => _frameResizeSelections.ToArray();
     private readonly List<CarpetFrameSideResizeRecommendation> _frameResizeSelections = new();
 
-    public SmartResizePreviewWindow(CarpetDocument original, CarpetDocument candidate, IReadOnlyList<CarpetFrameBandSuggestion>? frameBands = null, CarpetDocument? baseline = null)
+    public SmartResizePreviewWindow(CarpetDocument original, CarpetDocument candidate, IReadOnlyList<CarpetFrameBandSuggestion>? frameBands = null, CarpetDocument? baseline = null, IReadOnlyList<CarpetFrameSideResizeRecommendation>? frameSelections = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(candidate);
@@ -52,6 +52,28 @@ public sealed class SmartResizePreviewWindow : Window
                 Text = $"Smart-region and frame result versus ordinary nearest-neighbor: {changed:N0} knots differ ({percent:0.00}%).",
                 Margin = new Thickness(0, 4, 0, 0),
                 Foreground = new SolidColorBrush(Color.FromRgb(190, 211, 224)),
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
+
+        if (frameSelections is not null)
+        {
+            var selected = frameSelections
+                .Where(item => item.Mode == CarpetFrameSideResizeMode.RepeatPattern)
+                .Select(item => $"L{item.LayerIndex} {item.Side}")
+                .ToArray();
+            var preserved = frameSelections
+                .Where(item => item.Mode == CarpetFrameSideResizeMode.Preserve)
+                .Select(item => $"L{item.LayerIndex} {item.Side}")
+                .ToArray();
+            heading.Children.Add(new TextBlock
+            {
+                Text = "FRAME PLAN REVIEW — repeat requested: " +
+                       (selected.Length == 0 ? "none" : string.Join(", ", selected)) +
+                       "; preserve: " + (preserved.Length == 0 ? "none" : string.Join(", ", preserved)) +
+                       ". Safety checks may skip a requested repeat when the target frame collapses or overlaps another layer.",
+                Margin = new Thickness(0, 5, 0, 0),
+                Foreground = new SolidColorBrush(Color.FromRgb(235, 205, 155)),
                 TextWrapping = TextWrapping.Wrap
             });
         }

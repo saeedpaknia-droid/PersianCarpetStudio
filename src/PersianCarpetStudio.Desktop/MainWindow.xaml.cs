@@ -1089,7 +1089,7 @@ public partial class MainWindow : Window
                     candidate.Density, candidate.Regions, candidate.YarnProfiles);
 
                 // Show the actual transformed knot grid and require a final confirmation.
-                var resultPreview = new SmartResizePreviewWindow(original, candidate, null, baseline) { Owner = this };
+                var resultPreview = new SmartResizePreviewWindow(original, candidate, null, baseline, frameSelections) { Owner = this };
                 if (resultPreview.ShowDialog() != true || !resultPreview.ApplyChanges)
                 {
                     StatusText.Text = "Smart resize cancelled after frame-repeat preview; the original map was not changed.";
