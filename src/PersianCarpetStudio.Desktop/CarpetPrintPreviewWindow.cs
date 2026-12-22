@@ -143,7 +143,7 @@ public sealed class CarpetPrintPreviewWindow : Window
     private void Print_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new PrintDialog();
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog() != true) return;
         try
         {
             dialog.PrintDocument(_document.DocumentPaginator, Title);
