@@ -22,6 +22,21 @@ schema version, task, and source/target palette identity. It writes
 `dataset-index.json` and creates deterministic train/validation splits by
 `projectName`, so maps from one carpet project cannot leak across both splits.
 
+## Audit dataset quality before training
+
+Run the audit against the prepared index:
+
+```bash
+python training/audit_dataset.py --input-dir training/samples --index-path training/prepared/dataset-index.json --output training/prepared/dataset-audit.json
+```
+
+The report includes sample and project counts, split sizes, source/target
+dimension distributions, palette-size and palette-index usage, unchanged
+source/target pairs, exact duplicate pairs, and warnings for small or
+unvalidated datasets. Review duplicate and unchanged-pair warnings before
+training; they can distort evaluation or teach the model an identity mapping.
+The audit does not modify or remove source samples.
+
 Run its tests from the repository root:
 
 ```bash
@@ -40,10 +55,9 @@ No training run or trained ONNX weights are included yet. The dataset must be
 collected and reviewed first; the preparation script intentionally does not
 invent pairs, synthesize labels, or claim model quality.
 
-
 ## Train and export a compatible ONNX model
 
-The repository now includes a palette-aware residual CNN and a supervised training
+The repository includes a palette-aware residual CNN and a supervised training
 entry point. Training is intentionally separate from the Windows application:
 the application runs ONNX inference, while Python is used to train and package
 the model.
@@ -54,7 +68,7 @@ Install the optional training dependencies:
 python -m pip install -r training/requirements.txt
 ```
 
-Prepare the exported pairs as described above, then train:
+Prepare and audit the exported pairs as described above, then train:
 
 ```bash
 python training/train_model.py --input-dir training/samples --index-path training/prepared/dataset-index.json --epochs 30 --device cpu
@@ -62,10 +76,10 @@ python training/train_model.py --input-dir training/samples --index-path trainin
 
 Use `--device auto` to select CUDA when a compatible PyTorch/CUDA installation
 is available. CPU mode is the default and is the safest starting point on older
-workstation GPUs. Training
-processes one carpet pair at a time; large, high-resolution maps can require
-substantial memory and time. Start with a small, representative dataset and
-inspect the held-out project accuracy before trusting the output.
+workstation GPUs. Training processes one carpet pair at a time; large,
+high-resolution maps can require substantial memory and time. Start with a
+small, representative dataset and inspect the held-out project accuracy before
+trusting the output.
 
 The command writes a PyTorch checkpoint and two ONNX package files under
 `training/output/` by default. Before writing the manifest, it runs ONNX graph
@@ -82,6 +96,6 @@ RGB colors.
 
 The model is an initial trainable baseline, not a pre-trained production model.
 Its quality depends on the size, correctness, diversity, and human review of
-the paired carpet maps. A successful training run or export is not itself proof
-of acceptable carpet-design quality. Keep held-out carpet projects for
+the paired carpet maps. A successful training run or export is not itself
+proof of acceptable carpet-design quality. Keep held-out carpet projects for
 validation and review reconstructed maps before using them for production.
