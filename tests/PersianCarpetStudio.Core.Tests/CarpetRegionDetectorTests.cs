@@ -370,3 +370,36 @@ public sealed class CarpetRegionDetectorTests
         Assert.Empty(CarpetRegionDetector.Suggest(document));
     }
 }
+
+    [Theory]
+    [InlineData(12, 12)]
+    [InlineData(13, 17)]
+    [InlineData(17, 13)]
+    [InlineData(31, 29)]
+    public void Suggest_HandlesSmallOddAndBoundarySizedMapsWithoutOverlappingRegions(int width, int height)
+    {
+        var grid = new KnotGrid(width, height);
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+            if ((x + y) % 3 == 0)
+                grid.SetColorIndex(x, y, 1);
+
+        var document = new CarpetDocument("boundary-map", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30));
+
+        var first = CarpetRegionDetector.Suggest(document);
+        var second = CarpetRegionDetector.Suggest(document);
+
+        Assert.Equal(9, first.Count);
+        Assert.Equal(first.Select(item => item.Region), second.Select(item => item.Region));
+        Assert.All(first, item =>
+        {
+            item.Region.ValidateAgainst(grid);
+            Assert.InRange(item.Confidence, 0, 1);
+        });
+        for (var i = 0; i < first.Count; i++)
+        for (var j = i + 1; j < first.Count; j++)
+            Assert.False(first[i].Region.Intersects(first[j].Region));
+    }
+
