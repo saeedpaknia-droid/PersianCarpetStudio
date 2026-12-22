@@ -228,7 +228,7 @@ public partial class MainWindow : Window
         if (document.Palette.Count is < 1 or > 256)
             throw new InvalidOperationException("Indexed BMP export requires between 1 and 256 palette colors.");
 
-        var colors = document.Palette.Colors
+        var colors = document.Palette.ToArray()
             .Select(color => Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue))
             .ToArray();
         var bitmapPalette = new BitmapPalette(colors);
