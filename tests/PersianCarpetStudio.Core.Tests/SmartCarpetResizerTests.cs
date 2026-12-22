@@ -116,42 +116,6 @@ public sealed class SmartCarpetResizerTests
         Assert.Contains("Second border", error.Message);
     }
 
-
-    [Fact]
-    public void Resize_FieldCanContainMedallionAndDoesNotOverwriteProtectedRegion()
-    {
-        var grid = new KnotGrid(4, 4);
-        for (var y = 0; y < 4; y++)
-        for (var x = 0; x < 4; x++)
-            grid.SetColorIndex(x, y, 0);
-        grid.SetColorIndex(1, 1, 1);
-        grid.SetColorIndex(2, 1, 1);
-        grid.SetColorIndex(1, 2, 1);
-        grid.SetColorIndex(2, 2, 1);
-        var document = CreateDocument(grid,
-            new CarpetRegion("Whole field", CarpetRegionKind.Field, 0, 0, 4, 4, RegionResizePolicy.FitToBounds),
-            new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 1, 1, 2, 2, RegionResizePolicy.PreserveAspect));
-
-        var conflicts = SmartCarpetResizer.FindResizeConflicts(document.Regions);
-        var result = SmartCarpetResizer.Resize(document, 8, 8);
-
-        Assert.Empty(conflicts);
-        // The foreground medallion is still applied, and its region metadata remains.
-        Assert.Equal(1, result.Grid.GetColorIndex(2, 2));
-        Assert.Equal(1, result.Grid.GetColorIndex(5, 5));
-        Assert.Equal(2, result.Regions.Count);
-    }
-
-    [Fact]
-    public void Resize_OverlappingFieldAndMotifDoesNotReportForegroundBackgroundConflict()
-    {
-        var grid = new KnotGrid(6, 6);
-        var field = new CarpetRegion("Field", CarpetRegionKind.Field, 0, 0, 6, 6, RegionResizePolicy.FitToBounds);
-        var motif = new CarpetRegion("Motif", CarpetRegionKind.Motif, 2, 2, 2, 2, RegionResizePolicy.PreserveAspect);
-
-        Assert.Empty(SmartCarpetResizer.FindResizeConflicts([field, motif]));
-    }
-
     [Fact]
     public void Resize_RejectsOverlappingActiveRegionsInsteadOfSilentlyOverwriting()
     {

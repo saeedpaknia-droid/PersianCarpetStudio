@@ -15,13 +15,18 @@ public static class SmartCarpetResizer
             region.ResizePolicy != RegionResizePolicy.Independent).ToArray();
         var conflicts = new List<(CarpetRegion First, CarpetRegion Second)>();
         for (var i = 0; i < active.Length; i++)
-        for (var j = i + 1; j < active.Length; j++)
-            // A Field is a background layer. It may geometrically contain foreground
-            // regions; those regions are protected during field painting below.
-            if (active[i].Kind == CarpetRegionKind.Field ^ active[j].Kind == CarpetRegionKind.Field)
-                continue;
-            if (active[i].Intersects(active[j]))
-                conflicts.Add((active[i], active[j]));
+        {
+            for (var j = i + 1; j < active.Length; j++)
+            {
+                // A Field is a background layer. It may geometrically contain foreground
+                // regions; those regions are protected during field painting below.
+                if ((active[i].Kind == CarpetRegionKind.Field) !=
+                    (active[j].Kind == CarpetRegionKind.Field))
+                    continue;
+                if (active[i].Intersects(active[j]))
+                    conflicts.Add((active[i], active[j]));
+            }
+        }
         return conflicts;
     }
 
