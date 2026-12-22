@@ -67,13 +67,17 @@ install OpenCV and NumPy in addition to Pillow:
 
 ```bash
 python -m pip install Pillow numpy opencv-python
-python training/register_bitmap_pair.py --original "original.bmp" --output "resized.bmp" --report "registration.json" --warped-output "registered-indexed.bmp"
+python training/register_bitmap_pair.py --original "original.bmp" --output "resized.bmp" --report "registration.json" --warped-output "registered-indexed.bmp" --overlay-output "overlay.png" --overlap-mask-output "overlap-mask.png" --difference-output "index-difference.png"
 ```
 
 The tool maps RGB pixels to the original palette, estimates an output-to-original
 homography with SIFT (or ORB when SIFT is unavailable), and reports overlap-only
-index agreement and a palette-index confusion matrix. It uses nearest-neighbor
-warping for discrete indices; it does not interpolate palette indices.
+index agreement and a palette-index confusion matrix. It can also write an indexed
+registered BMP, an RGB overlay, an 8-bit overlap mask, and a diagnostic image
+(green = matching index, red = different index, dark gray = outside overlap).
+It uses nearest-neighbor warping for discrete indices; it does not interpolate
+palette indices. Diagnostic colors are only for visual review and do not alter
+source or registered palette-index data.
 
 **Important:** repeated carpet motifs can confuse feature matching. Treat the
 homography and score as provisional until the registered output is visually
