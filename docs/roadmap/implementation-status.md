@@ -13,6 +13,8 @@
 - Heuristic region suggestions using color-distribution similarity and local symmetry. These are geometry proposals, not a trained AI model.
 - Multi-row border pattern tiling with configurable motif gap, row gap, selected sides, overlap validation, and atomic undo/redo.
 - Nearest-neighbor resize and region-aware resize policies: PreserveAspect, FitToBounds, RepeatPattern, Independent, and RepeatAlongLongAxis for border strips; policy can be edited per region in the desktop UI.
+- Smart resize preview-first workflow with side-by-side original/result, explicit Apply or Cancel, and display-only downsampling for large maps.
+- Non-overlapping heuristic proposals for central medallion, corner blocks, and border strips; source and mapped-target region collision checks prevent silent overwrite, including tiny regions collapsing onto the same target knot.
 - Optional physical-size preservation by adjusting horizontal/vertical knot density.
 - Yarn material profiles, calibration, inventory, waste, purchase amount, and cost estimation.
 - Printable yarn/cost report and CSV export for Excel.
@@ -22,6 +24,7 @@
 
 ## Remaining before 1.0
 - A genuinely trained AI model for motif/region recognition and image reconstruction; current suggestions are heuristic only.
+- Broader visual regression fixtures from real carpet maps, plus Windows UI automation to verify the preview and Apply/Cancel workflow end to end.
 - Texture/material realism and performance profiling on large maps; basic interactive orbit, tilt, and zoom controls are implemented.
 - Multi-page print preview with poster-style tiled carpet pages and direct print / Microsoft Print to PDF handoff.
 - UI automation and end-to-end testing on Windows 10 and Windows 11.

@@ -26,6 +26,8 @@
 - Leave Preserve physical carpet size checked to keep the approximate real-world width and height; the app adjusts horizontal and vertical density.
 - Use nearest-neighbor resize for a straightforward exact-index resize.
 - In CARPET REGIONS, choose a resize behavior for each selected region before applying Smart resize: Preserve aspect ratio keeps motif proportions; Fit to bounds stretches the region; Repeat pattern tiles in both directions; Independent uses the ordinary resize mapping; Repeat along long axis repeats a border strip along its longer source dimension while scaling its thickness. The selected policy is saved with the project.
+- Smart resize now opens a side-by-side preview of the original and proposed map. Select Apply resize to commit it, or Cancel to leave the current map unchanged. Very large maps are sampled only for preview display; the actual result keeps exact palette indices.
+- Region suggestions avoid overlapping border/corner candidates so they can be activated together. They are still heuristic proposals and should be reviewed before resizing.
 
 ## 5. Yarn and cost
 - Calibrate each color from a real woven sample where possible.
