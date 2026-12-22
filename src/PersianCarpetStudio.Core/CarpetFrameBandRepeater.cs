@@ -1,0 +1,144 @@
+namespace PersianCarpetStudio.Core;
+
+/// <summary>
+/// Applies a user-approved, detector-supported repeat plan to the four straight
+/// sides of detected frame rings. Corners and unselected sides retain the base resize.
+/// </summary>
+public static class CarpetFrameBandRepeater
+{
+    private const double MinimumRepeatConfidence = 0.72;
+
+    public static KnotGrid Apply(
+        KnotGrid source,
+        KnotGrid resizedBase,
+        IReadOnlyList<CarpetFrameBandSuggestion> bands,
+        IReadOnlyList<CarpetFrameSideResizeRecommendation> selections)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(resizedBase);
+        ArgumentNullException.ThrowIfNull(bands);
+        ArgumentNullException.ThrowIfNull(selections);
+        if (resizedBase.Width <= 0 || resizedBase.Height <= 0)
+            throw new ArgumentException("The resized grid must have positive dimensions.", nameof(resizedBase));
+
+        var result = new KnotGrid(resizedBase.Width, resizedBase.Height);
+        for (var y = 0; y < resizedBase.Height; y++)
+        for (var x = 0; x < resizedBase.Width; x++)
+            result.SetColorIndex(x, y, resizedBase.GetColorIndex(x, y));
+
+        foreach (var band in bands)
+        {
+            if (band.Inset < 0 || band.Thickness <= 0 ||
+                band.Inset + band.Thickness >= source.Width - band.Inset ||
+                band.Inset + band.Thickness >= source.Height - band.Inset)
+                continue;
+
+            var sourceX0 = band.Inset;
+            var sourceX1 = source.Width - band.Inset;
+            var sourceY0 = band.Inset;
+            var sourceY1 = source.Height - band.Inset;
+            var targetX0 = ScaleBoundary(sourceX0, resizedBase.Width, source.Width);
+            var targetX1 = ScaleBoundary(sourceX1, resizedBase.Width, source.Width);
+            var targetY0 = ScaleBoundary(sourceY0, resizedBase.Height, source.Height);
+            var targetY1 = ScaleBoundary(sourceY1, resizedBase.Height, source.Height);
+            var targetThicknessX = Math.Max(1,
+                ScaleBoundary(band.Inset + band.Thickness, resizedBase.Width, source.Width) - targetX0);
+            var targetThicknessY = Math.Max(1,
+                ScaleBoundary(band.Inset + band.Thickness, resizedBase.Height, source.Height) - targetY0);
+
+            foreach (var selection in selections.Where(item =>
+                         item.LayerIndex == band.LayerIndex &&
+                         item.Mode == CarpetFrameSideResizeMode.RepeatPattern))
+            {
+                if (band.RepeatPeriodKnots < 2 ||
+                    band.RepeatConfidence < MinimumRepeatConfidence ||
+                    band.RepeatSideCount < 2 ||
+                    (band.RepeatSides & selection.Side) != selection.Side)
+                    continue;
+
+                switch (selection.Side)
+                {
+                    case CarpetFrameBandRepeatSides.Top:
+                        RepeatHorizontal(source, result, band, sourceX0 + band.Thickness,
+                            sourceX1 - band.Thickness, sourceY0, targetX0 + targetThicknessX,
+                            targetX1 - targetThicknessX, targetY0, targetY0 + targetThicknessY,
+                            band.RepeatPeriodKnots, true);
+                        break;
+                    case CarpetFrameBandRepeatSides.Bottom:
+                        RepeatHorizontal(source, result, band, sourceX0 + band.Thickness,
+                            sourceX1 - band.Thickness, sourceY1 - band.Thickness, targetX0 + targetThicknessX,
+                            targetX1 - targetThicknessX, targetY1 - targetThicknessY, targetY1,
+                            band.RepeatPeriodKnots, false);
+                        break;
+                    case CarpetFrameBandRepeatSides.Left:
+                        RepeatVertical(source, result, band, sourceY0 + band.Thickness,
+                            sourceY1 - band.Thickness, sourceX0, targetY0 + targetThicknessY,
+                            targetY1 - targetThicknessY, targetX0, targetX0 + targetThicknessX,
+                            band.RepeatPeriodKnots, true);
+                        break;
+                    case CarpetFrameBandRepeatSides.Right:
+                        RepeatVertical(source, result, band, sourceY0 + band.Thickness,
+                            sourceY1 - band.Thickness, sourceX1 - band.Thickness, targetY0 + targetThicknessY,
+                            targetY1 - targetThicknessY, targetX1 - targetThicknessX, targetX1,
+                            band.RepeatPeriodKnots, false);
+                        break;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static void RepeatHorizontal(KnotGrid source, KnotGrid target, CarpetFrameBandSuggestion band,
+        int sourceAxisStart, int sourceAxisEnd, int sourceCrossStart,
+        int targetAxisStart, int targetAxisEnd, int targetCrossStart, int targetCrossEnd,
+        int sourcePeriod, bool fromTop)
+    {
+        var sourceLength = sourceAxisEnd - sourceAxisStart;
+        var targetLength = targetAxisEnd - targetAxisStart;
+        var targetThickness = targetCrossEnd - targetCrossStart;
+        if (sourceLength <= 0 || targetLength <= 0 || targetThickness <= 0) return;
+        var targetPeriod = Math.Max(1, (int)Math.Round((double)sourcePeriod * targetLength / sourceLength));
+        for (var y = targetCrossStart; y < targetCrossEnd; y++)
+        for (var x = targetAxisStart; x < targetAxisEnd; x++)
+        {
+            var axisOffset = x - targetAxisStart;
+            var patternOffset = (int)((long)(axisOffset % targetPeriod) * sourcePeriod / targetPeriod);
+            var sourceX = sourceAxisStart + Math.Min(sourcePeriod - 1, patternOffset);
+            var crossOffset = y - targetCrossStart;
+            var sourceY = fromTop
+                ? band.Inset + Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness))
+                : source.Height - band.Inset - band.Thickness +
+                  Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness));
+            target.SetColorIndex(x, y, source.GetColorIndex(sourceX, sourceY));
+        }
+    }
+
+    private static void RepeatVertical(KnotGrid source, KnotGrid target, CarpetFrameBandSuggestion band,
+        int sourceAxisStart, int sourceAxisEnd, int sourceCrossStart,
+        int targetAxisStart, int targetAxisEnd, int targetCrossStart, int targetCrossEnd,
+        int sourcePeriod, bool fromLeft)
+    {
+        var sourceLength = sourceAxisEnd - sourceAxisStart;
+        var targetLength = targetAxisEnd - targetAxisStart;
+        var targetThickness = targetCrossEnd - targetCrossStart;
+        if (sourceLength <= 0 || targetLength <= 0 || targetThickness <= 0) return;
+        var targetPeriod = Math.Max(1, (int)Math.Round((double)sourcePeriod * targetLength / sourceLength));
+        for (var y = targetAxisStart; y < targetAxisEnd; y++)
+        for (var x = targetCrossStart; x < targetCrossEnd; x++)
+        {
+            var axisOffset = y - targetAxisStart;
+            var patternOffset = (int)((long)(axisOffset % targetPeriod) * sourcePeriod / targetPeriod);
+            var sourceY = sourceAxisStart + Math.Min(sourcePeriod - 1, patternOffset);
+            var crossOffset = x - targetCrossStart;
+            var sourceX = fromLeft
+                ? band.Inset + Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness))
+                : source.Width - band.Inset - band.Thickness +
+                  Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness));
+            target.SetColorIndex(x, y, source.GetColorIndex(sourceX, sourceY));
+        }
+    }
+
+    private static int ScaleBoundary(int value, int target, int original) =>
+        (int)Math.Clamp(Math.Round((double)value * target / original, MidpointRounding.AwayFromZero), 0, target);
+}
