@@ -103,7 +103,6 @@ public sealed class SmartCarpetResizerTests
     }
 
     [Fact]
-    [Fact]
     public void Resize_RejectsDisjointRegionsThatCollapseOntoSameTargetKnot()
     {
         var grid = new KnotGrid(10, 2);
@@ -117,6 +116,7 @@ public sealed class SmartCarpetResizerTests
         Assert.Contains("Second border", error.Message);
     }
 
+    [Fact]
     public void Resize_RejectsOverlappingActiveRegionsInsteadOfSilentlyOverwriting()
     {
         var grid = new KnotGrid(8, 8);
