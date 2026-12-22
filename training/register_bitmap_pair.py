@@ -45,17 +45,32 @@ def read_original(path: Path):
 
 
 def map_to_palette(rgb: np.ndarray, used: np.ndarray, colors: np.ndarray):
-    pixels = rgb.astype(np.int16).reshape(-1, 3)
+    # RGB channel differences can reach 255; squaring signed int16 values
+    # can overflow. Promote both operands to int32 before subtraction/squaring.
+    pixels = rgb.astype(np.int32).reshape(-1, 3)
+    palette = colors.astype(np.int32, copy=False)
     # Chunk to limit temporary memory for large bitmap files.
     mapped = np.empty(len(pixels), dtype=np.uint8)
     for start in range(0, len(pixels), 200_000):
         p = pixels[start:start+200_000]
-        d2 = ((p[:, None, :] - colors[None, :, :]) ** 2).sum(axis=2)
+        delta = p[:, None, :] - palette[None, :, :]
+        d2 = np.sum(delta * delta, axis=2, dtype=np.int32)
         mapped[start:start+len(p)] = used[np.argmin(d2, axis=1)]
     return mapped.reshape(rgb.shape[:2])
 
 
-def detect_features(gray: np.ndarray):
+def detect_features(gray: np.ndarray, max_dimension: int = 1200):
+    # Detect on a bounded grayscale image for predictable memory/runtime, then
+    # map keypoint coordinates back to the native image canvas.
+    h, w = gray.shape
+    scale = min(1.0, max_dimension / float(max(h, w)))
+    if scale < 1.0:
+        small = cv2.resize(
+            gray, (max(1, round(w * scale)), max(1, round(h * scale))),
+            interpolation=cv2.INTER_AREA
+        )
+    else:
+        small = gray
     if hasattr(cv2, "SIFT_create"):
         detector = cv2.SIFT_create(nfeatures=12000)
         norm = cv2.NORM_L2
@@ -64,17 +79,24 @@ def detect_features(gray: np.ndarray):
         detector = cv2.ORB_create(nfeatures=16000, scaleFactor=1.2, nlevels=8)
         norm = cv2.NORM_HAMMING
         method = "ORB"
-    keypoints, descriptors = detector.detectAndCompute(gray, None)
+    keypoints, descriptors = detector.detectAndCompute(small, None)
+    if scale < 1.0 and keypoints:
+        keypoints = [
+            cv2.KeyPoint(k.pt[0] / scale, k.pt[1] / scale, k.size / scale,
+                         k.angle, k.response, k.octave, k.class_id)
+            for k in keypoints
+        ]
     return method, keypoints, descriptors, norm
 
 
-def register(original_rgb: np.ndarray, output_rgb: np.ndarray, ratio: float, min_matches: int):
+def register(original_rgb: np.ndarray, output_rgb: np.ndarray, ratio: float, min_matches: int,
+             feature_max_dimension: int):
     # Resize only for feature extraction if an image is exceptionally large;
     # coordinates are mapped back to each image's native canvas.
     og = cv2.cvtColor(original_rgb, cv2.COLOR_RGB2GRAY)
     tg = cv2.cvtColor(output_rgb, cv2.COLOR_RGB2GRAY)
-    method, ko, do, norm = detect_features(og)
-    _, kt, dt, _ = detect_features(tg)
+    method, ko, do, norm = detect_features(og, feature_max_dimension)
+    _, kt, dt, _ = detect_features(tg, feature_max_dimension)
     if do is None or dt is None or len(ko) < 4 or len(kt) < 4:
         raise RuntimeError("Not enough detectable features for registration")
     matcher = cv2.BFMatcher(norm)
@@ -103,13 +125,18 @@ def main():
     ap.add_argument("--warped-output", type=Path)
     ap.add_argument("--ratio", type=float, default=0.75)
     ap.add_argument("--min-matches", type=int, default=12)
+    ap.add_argument("--feature-max-dimension", type=int, default=1200,
+                    help="Maximum grayscale dimension for feature detection (default: 1200)")
     args = ap.parse_args()
+    if args.feature_max_dimension < 256:
+        ap.error("--feature-max-dimension must be at least 256")
 
     original_idx, original_rgb, used, colors = read_original(args.original)
     with Image.open(args.output) as im:
         output_rgb = np.asarray(im.convert("RGB"), dtype=np.uint8).copy()
     output_idx = map_to_palette(output_rgb, used, colors)
-    H, fit = register(original_rgb, output_rgb, args.ratio, args.min_matches)
+    H, fit = register(original_rgb, output_rgb, args.ratio, args.min_matches,
+                      args.feature_max_dimension)
 
     h, w = original_idx.shape
     warped_idx = cv2.warpPerspective(output_idx, H, (w, h),
@@ -135,7 +162,8 @@ def main():
         "output": {"file": args.output.name, "sha256": sha256(args.output),
                    "width": int(output_rgb.shape[1]), "height": int(output_rgb.shape[0])},
         "registration": {**fit, "homographyOutputToOriginal": H.tolist(),
-                         "ransacReprojectionThresholdPx": 4.0},
+                         "ransacReprojectionThresholdPx": 4.0,
+                         "featureMaxDimension": args.feature_max_dimension},
         "overlap": {"pixels": count, "percentOfOriginalCanvas": count/(w*h)*100},
         "metrics": {"overlapIndexAgreementPixels": agree,
                     "overlapIndexAgreementPercent": agree/count*100,
