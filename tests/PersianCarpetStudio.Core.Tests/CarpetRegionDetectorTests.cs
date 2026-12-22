@@ -369,7 +369,6 @@ public sealed class CarpetRegionDetectorTests
             new CarpetPalette([new PaletteColor(0,0,0)]), new CarpetDensity(30, 30));
         Assert.Empty(CarpetRegionDetector.Suggest(document));
     }
-}
 
     [Theory]
     [InlineData(12, 12)]
@@ -402,4 +401,4 @@ public sealed class CarpetRegionDetectorTests
         for (var j = i + 1; j < first.Count; j++)
             Assert.False(first[i].Region.Intersects(first[j].Region));
     }
-
+}
