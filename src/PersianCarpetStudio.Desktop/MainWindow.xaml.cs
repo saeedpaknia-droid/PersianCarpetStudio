@@ -2088,19 +2088,44 @@ public partial class MainWindow : Window
                 estimate = YarnConsumptionEstimator.Estimate(_currentDocument, gramsPerThousand, wastePercent);
             }
 
-            var colorLines = estimate.Colors
-                .OrderByDescending(color => color.Grams)
-                .Select(color => $"#{color.Color.Red:X2}{color.Color.Green:X2}{color.Color.Blue:X2} " +
-                    $"({color.MaterialName}): {color.KnotCount:N0} knots — {color.Grams:N1} g; " +
-                    $"stock {color.InventoryGrams:N1} g; buy {color.PurchaseGrams:N1} g; cost {color.EstimatedPurchaseCost:N0}");
+            if (!double.TryParse(YarnPackageGramsBox.Text,
+                    System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.CurrentCulture, out var packageGrams) ||
+                !double.IsFinite(packageGrams) || packageGrams <= 0)
+            {
+                MessageBox.Show(this, "Enter a package weight greater than zero grams.",
+                    "Invalid yarn package weight", MessageBoxButton.OK, MessageBoxImage.Warning);
+                YarnPackageGramsBox.Focus();
+                return;
+            }
+
+            var packagePlans = estimate.Colors.Select(color =>
+            {
+                _yarnProfiles.TryGetValue(color.PaletteIndex, out var profile);
+                var plan = YarnPurchasePlanner.Plan(color.PurchaseGrams, packageGrams,
+                    profile?.PricePerKilogram ?? 0);
+                return (Color: color, Plan: plan);
+            }).ToArray();
+            var totalPackages = packagePlans.Sum(item => item.Plan.PackagesToBuy);
+            var totalPurchased = packagePlans.Sum(item => item.Plan.PurchasedGrams);
+            var totalSurplus = packagePlans.Sum(item => item.Plan.SurplusGrams);
+            var packageCost = packagePlans.Sum(item => item.Plan.EstimatedCost);
+            var colorLines = packagePlans
+                .OrderByDescending(item => item.Plan.RequiredGrams)
+                .Select(item => $"#{item.Color.Color.Red:X2}{item.Color.Color.Green:X2}{item.Color.Color.Blue:X2} " +
+                    $"({item.Color.MaterialName}): need {item.Plan.RequiredGrams:N1} g; " +
+                    $"buy {item.Plan.PackagesToBuy} × {packageGrams:N0} g = {item.Plan.PurchasedGrams:N1} g; " +
+                    $"surplus {item.Plan.SurplusGrams:N1} g; cost {item.Plan.EstimatedCost:N0}");
             var message = $"Total knots: {estimate.TotalKnots:N0}\n" +
                 $"Base yarn: {estimate.BaseGrams:N1} g\n" +
                 $"Waste allowance ({wastePercent:0.##}%): {estimate.WasteGrams:N1} g\n" +
                 $"Estimated total: {estimate.TotalGrams:N1} g ({estimate.TotalGrams / 1000d:N3} kg)\n" +
                 $"Available stock: {estimate.TotalInventoryGrams:N1} g\n" +
-                $"Estimated purchase requirement: {estimate.TotalPurchaseGrams:N1} g\n" +
-                $"Estimated purchase cost: {estimate.TotalEstimatedPurchaseCost:N0} (currency follows entered price)\n\n" +
-                "Consumption by palette color:\n" + string.Join("\n", colorLines);
+                $"Net purchase requirement: {estimate.TotalPurchaseGrams:N1} g\n" +
+                $"Package size: {packageGrams:N1} g; packages to buy: {totalPackages:N0}\n" +
+                $"Purchased mass: {totalPurchased:N1} g; surplus: {totalSurplus:N1} g\n" +
+                $"Package-based estimated cost: {packageCost:N0} (currency follows entered price)\n\n" +
+                "Purchase plan by palette color:\n" + string.Join("\n", colorLines);
             MessageBox.Show(this, message, "Yarn consumption and stock estimate",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g; purchase requirement {estimate.TotalPurchaseGrams:N1} g; estimated cost {estimate.TotalEstimatedPurchaseCost:N0}.";
