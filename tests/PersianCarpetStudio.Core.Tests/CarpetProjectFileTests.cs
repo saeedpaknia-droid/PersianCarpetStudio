@@ -221,18 +221,4 @@ public sealed class CarpetProjectFileTests
         });
     }
 
-    private static async Task AssertInvalidProject(object project)
-    {
-        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
-        try
-        {
-            await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(project));
-            await Assert.ThrowsAsync<InvalidDataException>(() => CarpetProjectFile.LoadAsync(path));
-        }
-        finally
-        {
-            if (File.Exists(path)) File.Delete(path);
-        }
-    }
-
 }
