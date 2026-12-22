@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Check training Python syntax
-        run: python -m py_compile training/prepare_dataset.py training/model.py training/train_model.py
+        run: python -m py_compile training/prepare_dataset.py training/audit_dataset.py training/model.py training/train_model.py
       - name: Test training dataset and model tools
         run: python -m unittest discover -s training/tests -v
 
