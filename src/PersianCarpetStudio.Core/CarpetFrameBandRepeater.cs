@@ -124,7 +124,8 @@ public static class CarpetFrameBandRepeater
         var targetLength = targetAxisEnd - targetAxisStart;
         var targetThickness = targetCrossEnd - targetCrossStart;
         if (sourceLength <= 0 || targetLength <= 0 || targetThickness <= 0) return;
-        var targetPeriod = Math.Max(1, (int)Math.Round((double)sourcePeriod * targetLength / sourceLength));
+        if (sourcePeriod > sourceLength) return;
+        var targetPeriod = sourcePeriod;
         for (var y = targetAxisStart; y < targetAxisEnd; y++)
         for (var x = targetCrossStart; x < targetCrossEnd; x++)
         {
