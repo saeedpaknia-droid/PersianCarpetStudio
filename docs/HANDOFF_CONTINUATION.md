@@ -1,6 +1,6 @@
 # Persian Carpet AI Studio — handoff for continuing in another ChatGPT conversation
 
-**Last updated:** 2026-12-22  
+**Last updated:** 2026-12-23  
 **Repository:** https://github.com/saeedpaknia-droid/PersianCarpetStudio  
 **Working branch:** `work/carpet-training-dataset-pipeline`
 
@@ -15,6 +15,11 @@ This document is the handoff point for a new conversation. Read it together with
 - Keep all variants derived from the same original design in the same project-level split to prevent leakage.
 - Preserve discrete knot/palette indices. Do not use blur, smoothing, or ordinary interpolation as a substitute for index-preserving operations.
 
+## CI status
+
+- GitHub Actions workflow `Python Training Pipeline Tests` completed successfully for commit `9da6d07d2b7b4003e4f52c14e395d82d7c724859` (run ID `51176380245`). Checkout, Python setup, dependency installation, and the unittest step all completed successfully.
+- This confirms the current unit-test suite passes; it does not validate the full registration run, create the final dataset, or train a model.
+
 ## Existing project files
 
 The following files were checked on the working branch:
@@ -22,7 +27,7 @@ The following files were checked on the working branch:
 - `training/prepare_dataset.py` — validates exported training pairs and splits by project name.
 - `training/README.md` — describes the paired-map export schema and preparation pipeline.
 - `training/audit_bitmap_pair.py` — nearest-original-palette audit for an indexed original BMP and RGB derivative.
-- `training/register_bitmap_pair.py` — feature-based geometric registration audit tool (SIFT/ORB based); this tool has been added but has **not yet been run against the uploaded carpet files**.
+- `training/register_bitmap_pair.py` — feature-based geometric registration audit tool (SIFT/ORB based); its committed version has not yet been run end-to-end against all ten uploaded carpet pairs. Separate experimental results exist and are documented, but must not be attributed to this script.
 - `docs/audits/maps-01-to-03-preliminary-audit.md` — preliminary audit of maps 1–3.
 - `docs/audits/map-04-derakhti-preliminary-audit.md` — preliminary audit of map 4.
 
@@ -86,7 +91,7 @@ The registration tool now exists in `training/register_bitmap_pair.py`, but has 
 
 1. Reopen/read `training/register_bitmap_pair.py` and inspect its arguments and output schema.
 2. Obtain the original BMPs and derivative BMPs again if they are not attached/available in the new conversation. The local `/mnt/data` upload paths from the previous conversation may not persist.
-3. Run registration on each original/derivative pair and save machine-readable JSON reports plus registered indexed outputs.
+3. Run the committed registration script on each original/derivative pair and save machine-readable JSON reports plus registered indexed outputs; keep experimental results clearly separated.
 4. Visually inspect overlays and masks, especially for repeated motifs and crop/aspect-ratio differences.
 5. For each accepted alignment, calculate overlap-only exact index agreement and a confusion matrix between original palette indices and mapped derivative indices. Report coverage/overlap separately.
 6. Keep all variants of Golestani in one project split; both Anahita variants in one split; and do the same for all variants of any other original.
