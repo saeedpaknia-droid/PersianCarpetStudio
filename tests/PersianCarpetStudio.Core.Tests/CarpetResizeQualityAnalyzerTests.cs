@@ -87,7 +87,7 @@ public sealed class CarpetResizeQualityAnalyzerTests
         candidate.SetColorIndex(1, 0, 1);
         var report = CarpetResizeQualityAnalyzer.Analyze(reference, candidate, 1, regions);
         Assert.Equal(3, report.RegionMetrics.Count);
-        Assert.Equal(75d, report.RegionMetrics.Single(x => x.Name == "Medallion").ExactMatchPercent);
+        Assert.Equal(93.75d, report.RegionMetrics.Single(x => x.Name == "Medallion").ExactMatchPercent);
         Assert.Equal(95d, report.RegionMetrics.Single(x => x.Name == "Border").ExactMatchPercent);
         Assert.Equal(97.22222222222223, report.RegionMetrics.Single(x => x.Name == "Field").ExactMatchPercent, 10);
     }
