@@ -380,6 +380,42 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.Equal(baseGrid.GetColorIndex(42, 30), result.GetColorIndex(42, 30));
     }
 
+
+    [Fact]
+    public void Apply_AlignsRepeatedBottomMotifPhaseToBothAdjacentCornerPatches()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 20; y < 22; y++)
+        for (var x = 4; x < 28; x++)
+            source.SetColorIndex(x, y, x % 4 + 1);
+
+        var baseGrid = new KnotGrid(48, 36, 9);
+        // Phase 2 joins the first repeated knot to source x=6 and the last
+        // repeated knot to source x=5; both lower corner edges agree.
+        for (var y = 27; y < 33; y++)
+        {
+            var sourceY = y < 30 ? 20 : 21;
+            baseGrid.SetColorIndex(5, y, source.GetColorIndex(6, sourceY));
+            baseGrid.SetColorIndex(42, y, source.GetColorIndex(5, sourceY));
+        }
+
+        var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "bottom phase seam",
+            LayerIndex: 1, RepeatPeriodKnots: 4, RepeatConfidence: 0.9,
+            RepeatSideCount: 2,
+            RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom);
+        var selection = new CarpetFrameSideResizeRecommendation(CarpetFrameBandRepeatSides.Bottom,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1);
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], [selection]);
+
+        Assert.Equal(baseGrid.GetColorIndex(5, 27), result.GetColorIndex(6, 27));
+        Assert.Equal(baseGrid.GetColorIndex(42, 27), result.GetColorIndex(41, 27));
+        Assert.Equal(baseGrid.GetColorIndex(5, 32), result.GetColorIndex(6, 32));
+        Assert.Equal(baseGrid.GetColorIndex(42, 32), result.GetColorIndex(41, 32));
+        Assert.Equal(baseGrid.GetColorIndex(5, 27), result.GetColorIndex(5, 27));
+        Assert.Equal(baseGrid.GetColorIndex(42, 32), result.GetColorIndex(42, 32));
+    }
+
     private static void AssertCornerUnchanged(KnotGrid expected, KnotGrid actual,
         int x0, int y0, int size)
     {
