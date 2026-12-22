@@ -46,7 +46,7 @@ public sealed class CarpetTrainingPairExporterTests
             Assert.Equal(2, sourceData.GetProperty("palette").GetArrayLength());
             Assert.Equal(12, sourceData.GetProperty("palette")[0].GetProperty("red").GetInt32());
             Assert.Equal(200, sourceData.GetProperty("palette")[1].GetProperty("alpha").GetInt32());
-            Assert.Equal("medallion",
+            Assert.Equal("Medallion",
                 sourceData.GetProperty("regions")[0].GetProperty("kind").GetString());
 
             var targetData = root.GetProperty("target");
