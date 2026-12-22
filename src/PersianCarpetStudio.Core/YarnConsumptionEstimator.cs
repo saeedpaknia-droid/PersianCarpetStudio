@@ -5,7 +5,8 @@ public sealed record YarnMaterialProfile(
     string MaterialName,
     double GramsPerThousandKnots,
     double InventoryGrams = 0,
-    double PricePerKilogram = 0);
+    double PricePerKilogram = 0,
+    double PackageWeightGrams = 0);
 
 /// <summary>Estimated yarn consumption and stock requirement for one palette color.</summary>
 public sealed record YarnColorEstimate(
@@ -86,6 +87,9 @@ public static class YarnConsumptionEstimator
             if (!double.IsFinite(profile.PricePerKilogram) || profile.PricePerKilogram < 0)
                 throw new ArgumentOutOfRangeException(nameof(profiles),
                     $"Price per kilogram for palette index {usage.PaletteIndex} must be finite and non-negative.");
+            if (!double.IsFinite(profile.PackageWeightGrams) || profile.PackageWeightGrams < 0)
+                throw new ArgumentOutOfRangeException(nameof(profiles),
+                    $"Package weight for palette index {usage.PaletteIndex} must be finite and non-negative (zero uses the shared default).");
 
             var baseGrams = usage.KnotCount * (profile.GramsPerThousandKnots / 1000d);
             var requiredWithWaste = baseGrams * (1d + wastePercent / 100d);
