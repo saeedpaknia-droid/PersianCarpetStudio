@@ -55,7 +55,12 @@ public sealed class CarpetReconstructionEvaluatorTests
     public void Evaluate_RejectsDifferentOrderedPalettes()
     {
         var expected = Document("Expected", [0, 1, 1, 2]);
-        var reversed = new CarpetPalette(Palette().ToArray().Reverse());
+        var reversed = new CarpetPalette(
+        [
+            new PaletteColor(255, 255, 255),
+            new PaletteColor(0, 0, 0),
+            new PaletteColor(200, 100, 50)
+        ]);
         var actual = new CarpetDocument("Actual", new KnotGrid(2, 2), reversed, new CarpetDensity(7, 7));
 
         Assert.Throws<ArgumentException>(() =>
