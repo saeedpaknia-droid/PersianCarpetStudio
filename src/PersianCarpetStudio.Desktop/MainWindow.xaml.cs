@@ -2347,6 +2347,46 @@ public partial class MainWindow : Window
         MessageBox.Show(this, message, "Carpet analysis", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
+    private void AnalyzeFrameBands_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null)
+        {
+            StatusText.Text = "Open a carpet map before analyzing its frame.";
+            return;
+        }
+
+        try
+        {
+            var analyses = CarpetFrameBandAnalyzer.Analyze(_currentDocument.Grid);
+            if (analyses.Count == 0)
+            {
+                MessageBox.Show(this,
+                    "No confident four-sided frame band was detected. You can still define the border manually in Carpet Regions.",
+                    "Frame analysis", MessageBoxButton.OK, MessageBoxImage.Information);
+                StatusText.Text = "Frame analysis completed: no reliable band detected.";
+                return;
+            }
+
+            var lines = analyses.Select(item =>
+            {
+                var band = item.Band;
+                var sides = item.SideThickness;
+                var repeat = band.RepeatPeriodKnots > 0
+                    ? $"\n  Repeat: every {band.RepeatPeriodKnots} knots; {band.RepeatSideCount} side(s), {band.RepeatConfidence:P0}"
+                    : "\n  Repeat: no stable motif period detected";
+                return $"{band.Role} — layer {band.LayerIndex}\n  Inset: {band.Inset} knots; detected band: {band.Thickness} knots\n  Side thickness (T/B/L/R): {sides.Top}/{sides.Bottom}/{sides.Left}/{sides.Right} knots\n  Confidence: {band.Confidence:P0}{repeat}\n  Evidence: {band.Evidence}";
+            });
+            var message = "Detected frame bands (analysis only; the knot map was not changed):\n\n" +
+                          string.Join("\n\n", lines);
+            MessageBox.Show(this, message, "Carpet frame analysis", MessageBoxButton.OK, MessageBoxImage.Information);
+            StatusText.Text = $"Frame analysis completed: {analyses.Count} band(s) detected; source knots preserved.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Frame analysis failed", ex);
+        }
+    }
+
     private void ShowError(string title, Exception exception) =>
         MessageBox.Show(this, exception.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
 }

@@ -198,6 +198,8 @@
                     <TextBlock x:Name="ResizePreflightText" Text="Open a carpet map to inspect resize regions." FontSize="10" Foreground="#FFD0D4DC" TextWrapping="Wrap" Margin="2,5,2,2"/>
                     <TextBlock Text="Field regions act as backgrounds; foreground motifs are protected. Region suggestions are heuristic and require review." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,2,2,5"/>
                     <Button Content="Analyze map" Padding="9" Margin="0,6,0,0" Click="Analyze_Click"/>
+                    <Button Content="Analyze frame bands and side thickness" Padding="9" Margin="0,5,0,0" Click="AnalyzeFrameBands_Click"/>
+                    <TextBlock Text="Detects rectangular frame layers and reports top, bottom, left and right thickness without changing the knot map." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,4,2,2"/>
                     <Button Content="Compare resize quality (two projects)" Padding="9" Margin="0,5,0,0" Click="CompareResizeQuality_Click"/>
                     <Button Content="Open 3D carpet preview" Padding="9" Margin="0,5,0,0" Click="Preview3D_Click"/>
                     <Separator Margin="0,10"/>
