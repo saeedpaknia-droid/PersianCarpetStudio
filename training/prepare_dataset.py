@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +50,7 @@ def _validate_map(value: Any, label: str) -> tuple[int, int, int]:
 
     for density_name in ("horizontalDensity", "verticalDensity"):
         density = value.get(density_name)
-        if not isinstance(density, (int, float)) or isinstance(density, bool) or density <= 0:
+        if not isinstance(density, (int, float)) or isinstance(density, bool) or not math.isfinite(density) or density <= 0:
             raise DatasetError(f"{label}.{density_name} must be positive")
 
     if not isinstance(value.get("regions", []), list):
