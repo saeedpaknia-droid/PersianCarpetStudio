@@ -178,7 +178,13 @@ def main():
     b = warped_idx[overlap].astype(np.int64)
     agree = int((a == b).sum())
     labels = sorted(int(x) for x in used)
-    matrix = [[int(np.sum((a == i) & (b == j))) for j in labels] for i in labels]
+    # Count the discrete index-pair frequencies in one pass. This is exactly
+    # equivalent to the nested equality counts above, but avoids scanning the
+    # full overlap image once for every palette-index pair.
+    pair_counts = np.bincount(
+        a.astype(np.int64) * 256 + b.astype(np.int64), minlength=256 * 256
+    ).reshape(256, 256)
+    matrix = [[int(pair_counts[i, j]) for j in labels] for i in labels]
 
     report = {
         "status": "registration-estimate; visual review required",
