@@ -10,8 +10,8 @@ namespace PersianCarpetStudio.Application;
 public sealed class OnnxCarpetReconstructionEngine
 {
     /// <summary>
-    /// Caps the raw float-logit tensor at 128 MiB. The managed conversion buffer temporarily
-    /// duplicates logits, so this keeps peak inference memory bounded before ONNX allocates output.
+    /// Caps the raw float-logit tensor at 128 MiB. The engine reads the ONNX tensor directly
+    /// into the discrete knot grid without allocating a second full-size logits buffer.
     /// </summary>
     public const long MaximumLogitBufferBytes = 128L * 1024 * 1024;
 
