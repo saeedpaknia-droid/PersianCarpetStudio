@@ -1081,12 +1081,13 @@ public partial class MainWindow : Window
                 .ToArray();
 
             var frameRepeatWasApplied = false;
+            string[] sideExecutionReport = Array.Empty<string>();
             if (selectedFramePlan.Length > 0)
             {
                 var standardResizeGrid = candidate.Grid;
                 var repeatedGrid = CarpetFrameBandRepeater.Apply(original.Grid, standardResizeGrid, frameBands, frameSelections);
                 frameRepeatWasApplied = !repeatedGrid.ToArray().SequenceEqual(standardResizeGrid.ToArray());
-                var sideExecutionReport = frameSelections
+                sideExecutionReport = frameSelections
                     .Where(item => item.Mode == CarpetFrameSideResizeMode.RepeatPattern)
                     .Select(item =>
                     {
