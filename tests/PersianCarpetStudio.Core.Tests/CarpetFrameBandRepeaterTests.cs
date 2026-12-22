@@ -279,6 +279,37 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.Equal(baseGrid.GetColorIndex(4, 31), result.GetColorIndex(4, 31));
     }
 
+    [Fact]
+    public void Apply_AlignsRepeatedTopMotifPhaseToBothAdjacentCornerPatches()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 2; y < 4; y++)
+        for (var x = 4; x < 28; x++)
+            source.SetColorIndex(x, y, x % 4 + 1);
+
+        var baseGrid = new KnotGrid(48, 36, 9);
+        // The resized corner pixels indicate that phase 2 is the best join:
+        // source x=6 at the left join and source x=5 at the right join.
+        for (var y = 3; y < 6; y++)
+        {
+            baseGrid.SetColorIndex(5, y, source.GetColorIndex(6, 2));
+            baseGrid.SetColorIndex(42, y, source.GetColorIndex(5, 2));
+        }
+
+        var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "phase seam",
+            LayerIndex: 1, RepeatPeriodKnots: 4, RepeatConfidence: 0.9,
+            RepeatSideCount: 2,
+            RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom);
+        var selection = new CarpetFrameSideResizeRecommendation(CarpetFrameBandRepeatSides.Top,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1);
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], [selection]);
+
+        Assert.Equal(baseGrid.GetColorIndex(5, 4), result.GetColorIndex(6, 4));
+        Assert.Equal(baseGrid.GetColorIndex(42, 4), result.GetColorIndex(41, 4));
+        Assert.Equal(baseGrid.GetColorIndex(5, 4), baseGrid.GetColorIndex(5, 4));
+    }
+
     private static void AssertCornerUnchanged(KnotGrid expected, KnotGrid actual,
         int x0, int y0, int size)
     {

@@ -101,11 +101,13 @@ public static class CarpetFrameBandRepeater
         if (sourceLength <= 0 || targetLength <= sourceLength || targetThickness <= 0) return;
         if (sourcePeriod > sourceLength) return;
         var targetPeriod = sourcePeriod;
+        var phase = FindHorizontalPhase(source, target, band, sourceAxisStart,
+            targetAxisStart, targetAxisEnd, targetCrossStart, targetCrossEnd, sourcePeriod, fromTop);
         for (var y = targetCrossStart; y < targetCrossEnd; y++)
         for (var x = targetAxisStart; x < targetAxisEnd; x++)
         {
             var axisOffset = x - targetAxisStart;
-            var patternOffset = (int)((long)(axisOffset % targetPeriod) * sourcePeriod / targetPeriod);
+            var patternOffset = (int)((long)((axisOffset + phase) % targetPeriod) * sourcePeriod / targetPeriod);
             var sourceX = sourceAxisStart + Math.Min(sourcePeriod - 1, patternOffset);
             var crossOffset = y - targetCrossStart;
             var sourceY = fromTop
@@ -127,11 +129,13 @@ public static class CarpetFrameBandRepeater
         if (sourceLength <= 0 || targetLength <= sourceLength || targetThickness <= 0) return;
         if (sourcePeriod > sourceLength) return;
         var targetPeriod = sourcePeriod;
+        var phase = FindVerticalPhase(source, target, band, sourceAxisStart,
+            targetAxisStart, targetAxisEnd, targetCrossStart, targetCrossEnd, sourcePeriod, fromLeft);
         for (var y = targetAxisStart; y < targetAxisEnd; y++)
         for (var x = targetCrossStart; x < targetCrossEnd; x++)
         {
             var axisOffset = y - targetAxisStart;
-            var patternOffset = (int)((long)(axisOffset % targetPeriod) * sourcePeriod / targetPeriod);
+            var patternOffset = (int)((long)((axisOffset + phase) % targetPeriod) * sourcePeriod / targetPeriod);
             var sourceY = sourceAxisStart + Math.Min(sourcePeriod - 1, patternOffset);
             var crossOffset = x - targetCrossStart;
             var sourceX = fromLeft
@@ -140,6 +144,81 @@ public static class CarpetFrameBandRepeater
                   Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness));
             target.SetColorIndex(x, y, source.GetColorIndex(sourceX, sourceY));
         }
+    }
+
+    // Choose a cyclic motif phase that best matches the ordinary-resize corner pixels
+    // immediately before and after the repeated straight segment. Protected corner patches
+    // remain untouched; only the phase of the straight run is adjusted.
+    private static int FindHorizontalPhase(KnotGrid source, KnotGrid target, CarpetFrameBandSuggestion band,
+        int sourceAxisStart, int targetAxisStart, int targetAxisEnd,
+        int targetCrossStart, int targetCrossEnd, int period, bool fromTop)
+    {
+        var bestPhase = 0;
+        var bestMatches = -1;
+        var targetThickness = targetCrossEnd - targetCrossStart;
+        var targetLength = targetAxisEnd - targetAxisStart;
+        for (var phase = 0; phase < period; phase++)
+        {
+            var matches = 0;
+            for (var y = targetCrossStart; y < targetCrossEnd; y++)
+            {
+                var crossOffset = y - targetCrossStart;
+                var sourceY = fromTop
+                    ? band.Inset + Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness))
+                    : source.Height - band.Inset - band.Thickness +
+                      Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness));
+                var firstX = sourceAxisStart + phase;
+                var lastX = sourceAxisStart + ((phase + targetLength - 1) % period);
+                if (targetAxisStart > 0 &&
+                    source.GetColorIndex(firstX, sourceY) == target.GetColorIndex(targetAxisStart - 1, y))
+                    matches++;
+                if (targetAxisEnd < target.Width &&
+                    source.GetColorIndex(lastX, sourceY) == target.GetColorIndex(targetAxisEnd, y))
+                    matches++;
+            }
+            if (matches > bestMatches)
+            {
+                bestMatches = matches;
+                bestPhase = phase;
+            }
+        }
+        return bestPhase;
+    }
+
+    private static int FindVerticalPhase(KnotGrid source, KnotGrid target, CarpetFrameBandSuggestion band,
+        int sourceAxisStart, int targetAxisStart, int targetAxisEnd,
+        int targetCrossStart, int targetCrossEnd, int period, bool fromLeft)
+    {
+        var bestPhase = 0;
+        var bestMatches = -1;
+        var targetThickness = targetCrossEnd - targetCrossStart;
+        var targetLength = targetAxisEnd - targetAxisStart;
+        for (var phase = 0; phase < period; phase++)
+        {
+            var matches = 0;
+            for (var x = targetCrossStart; x < targetCrossEnd; x++)
+            {
+                var crossOffset = x - targetCrossStart;
+                var sourceX = fromLeft
+                    ? band.Inset + Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness))
+                    : source.Width - band.Inset - band.Thickness +
+                      Math.Min(band.Thickness - 1, (int)((long)crossOffset * band.Thickness / targetThickness));
+                var firstY = sourceAxisStart + phase;
+                var lastY = sourceAxisStart + ((phase + targetLength - 1) % period);
+                if (targetAxisStart > 0 &&
+                    source.GetColorIndex(sourceX, firstY) == target.GetColorIndex(x, targetAxisStart - 1))
+                    matches++;
+                if (targetAxisEnd < target.Height &&
+                    source.GetColorIndex(sourceX, lastY) == target.GetColorIndex(x, targetAxisEnd))
+                    matches++;
+            }
+            if (matches > bestMatches)
+            {
+                bestMatches = matches;
+                bestPhase = phase;
+            }
+        }
+        return bestPhase;
     }
 
     // A scaled frame ring must retain a real, non-overlapping interval on both axes.
