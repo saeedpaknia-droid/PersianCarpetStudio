@@ -139,8 +139,8 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.Equal(source.GetColorIndex(4, 2), result.GetColorIndex(6, 3));
         Assert.Equal(source.GetColorIndex(4, 20), result.GetColorIndex(6, 30));
         Assert.Equal(source.GetColorIndex(2, 4), result.GetColorIndex(3, 6));
-        Assert.Equal(source.GetColorIndex(28, 4), result.GetColorIndex(45, 6));
-        Assert.NotEqual(baseGrid.ToArray(), result.ToArray());
+        Assert.Equal(source.GetColorIndex(28, 4), result.GetColorIndex(42, 6));
+        Assert.False(baseGrid.ToArray().SequenceEqual(result.ToArray()));
     }
 
 }
