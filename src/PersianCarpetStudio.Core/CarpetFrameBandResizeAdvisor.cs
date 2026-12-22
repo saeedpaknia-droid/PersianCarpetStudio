@@ -12,7 +12,8 @@ public sealed record CarpetFrameSideResizeRecommendation(
     CarpetFrameBandRepeatSides Side,
     CarpetFrameSideResizeMode Mode,
     int RepeatPeriodKnots,
-    string Reason);
+    string Reason,
+    int LayerIndex = 0);
 
 /// <summary>
 /// Converts frame-band repeat evidence into conservative side-by-side resize guidance.
@@ -45,11 +46,11 @@ public static class CarpetFrameBandResizeAdvisor
             return confirmed
                 ? new CarpetFrameSideResizeRecommendation(side, CarpetFrameSideResizeMode.RepeatPattern,
                     band.RepeatPeriodKnots,
-                    $"Repeat this side using the detected {band.RepeatPeriodKnots}-knot rhythm; confidence {band.RepeatConfidence:P0}.")
+                    $"Repeat this side using the detected {band.RepeatPeriodKnots}-knot rhythm; confidence {band.RepeatConfidence:P0}.", band.LayerIndex)
                 : new CarpetFrameSideResizeRecommendation(side, CarpetFrameSideResizeMode.Preserve, 0,
                     validEvidence
                         ? "No repeat pattern was confirmed on this side; preserve its original knots."
-                        : "Repeat evidence is insufficient; preserve this side's original knots.");
+                        : "Repeat evidence is insufficient; preserve this side's original knots.", band.LayerIndex);
         }).ToArray();
     }
 }

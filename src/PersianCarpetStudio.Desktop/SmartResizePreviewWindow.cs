@@ -144,7 +144,7 @@ public sealed class SmartResizePreviewWindow : Window
     private void UpdateFrameChoice(CheckBox choice, bool repeat)
     {
         if (choice.Tag is not CarpetFrameSideResizeRecommendation original) return;
-        var index = _frameResizeSelections.FindIndex(item => item.Side == original.Side &&
+        var index = _frameResizeSelections.FindIndex(item => item.LayerIndex == original.LayerIndex && item.Side == original.Side &&
             item.RepeatPeriodKnots == original.RepeatPeriodKnots && item.Reason == original.Reason);
         if (index < 0) return;
         _frameResizeSelections[index] = original with
