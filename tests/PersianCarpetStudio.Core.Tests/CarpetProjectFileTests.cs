@@ -104,4 +104,66 @@ public sealed class CarpetProjectFileTests
         }
     }
 
+    [Fact]
+    public async Task Load_RejectsBlankProjectName()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = " ",
+            Width = 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = new[] { new PaletteColor(10, 20, 30) },
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d
+        });
+    }
+
+    [Fact]
+    public async Task Load_RejectsEmptyPalette()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "invalid",
+            Width = 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = Array.Empty<PaletteColor>(),
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d
+        });
+    }
+
+    [Fact]
+    public async Task Load_RejectsGridDimensionOverflow()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "invalid",
+            Width = int.MaxValue,
+            Height = 2,
+            Cells = Array.Empty<int>(),
+            Palette = new[] { new PaletteColor(10, 20, 30) },
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d
+        });
+    }
+
+    private static async Task AssertInvalidProject(object project)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        try
+        {
+            await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(project));
+            await Assert.ThrowsAsync<InvalidDataException>(() => CarpetProjectFile.LoadAsync(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
 }
