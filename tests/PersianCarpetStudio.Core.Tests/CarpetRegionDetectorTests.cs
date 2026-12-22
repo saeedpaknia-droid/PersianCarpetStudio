@@ -101,9 +101,9 @@ public sealed class CarpetRegionDetectorTests
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
         {
-            var dx = Math.Abs(x - (width - 1) / 2);
-            var dy = Math.Abs(y - (height - 1) / 2);
-            var inside = dx * 2 + dy * 2 <= 18;
+            var dx = Math.Abs(2 * x - (width - 1));
+            var dy = Math.Abs(2 * y - (height - 1));
+            var inside = dx + dy <= 18;
             if (inside) grid.SetColorIndex(left + x, top + y, 1);
         }
 
