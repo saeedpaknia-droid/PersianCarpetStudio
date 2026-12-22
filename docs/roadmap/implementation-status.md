@@ -25,7 +25,7 @@
 - Interactive 3D camera controls, texture/material realism, and performance profiling on large maps.
 - Dedicated multi-page PDF page layout and print preview.
 - UI automation and end-to-end testing on Windows 10 and Windows 11.
-- Signed MSI/MSIX installer, application icon, versioning, and release process.
+- Code signing, branded application icon, version tagging, and formal release process.
 - Accessibility, localization, and final usability review.
 
 ## Important limitations
@@ -34,4 +34,4 @@
 - Heuristic region suggestions require visual review and can be wrong on asymmetric or unusually designed carpets.
 - The 3D view is a relief preview sampled at up to approximately 160 cells along the longest side; it is not a physically accurate pile simulation.
 - Yarn mass and cost are estimates based on user-supplied calibration, stock, and prices.
-- The Windows ZIP is self-contained and portable; it is not a signed installer.
+- The Windows workflow builds an Inno Setup installer EXE and a self-contained portable ZIP. The installer is not code-signed yet.
