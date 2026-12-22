@@ -60,25 +60,25 @@ public static class CarpetFrameBandRepeater
                 {
                     case CarpetFrameBandRepeatSides.Top:
                         RepeatHorizontal(source, result, band, sourceX0 + band.Thickness,
-                            sourceX1 - band.Thickness, sourceY0, targetX0 + targetThicknessX,
+                            sourceX1 - band.Thickness, targetX0 + targetThicknessX,
                             targetX1 - targetThicknessX, targetY0, targetY0 + targetThicknessY,
                             band.RepeatPeriodKnots, true);
                         break;
                     case CarpetFrameBandRepeatSides.Bottom:
                         RepeatHorizontal(source, result, band, sourceX0 + band.Thickness,
-                            sourceX1 - band.Thickness, sourceY1 - band.Thickness, targetX0 + targetThicknessX,
+                            sourceX1 - band.Thickness, targetX0 + targetThicknessX,
                             targetX1 - targetThicknessX, targetY1 - targetThicknessY, targetY1,
                             band.RepeatPeriodKnots, false);
                         break;
                     case CarpetFrameBandRepeatSides.Left:
                         RepeatVertical(source, result, band, sourceY0 + band.Thickness,
-                            sourceY1 - band.Thickness, sourceX0, targetY0 + targetThicknessY,
+                            sourceY1 - band.Thickness, targetY0 + targetThicknessY,
                             targetY1 - targetThicknessY, targetX0, targetX0 + targetThicknessX,
                             band.RepeatPeriodKnots, true);
                         break;
                     case CarpetFrameBandRepeatSides.Right:
                         RepeatVertical(source, result, band, sourceY0 + band.Thickness,
-                            sourceY1 - band.Thickness, sourceX1 - band.Thickness, targetY0 + targetThicknessY,
+                            sourceY1 - band.Thickness, targetY0 + targetThicknessY,
                             targetY1 - targetThicknessY, targetX1 - targetThicknessX, targetX1,
                             band.RepeatPeriodKnots, false);
                         break;
@@ -90,7 +90,7 @@ public static class CarpetFrameBandRepeater
     }
 
     private static void RepeatHorizontal(KnotGrid source, KnotGrid target, CarpetFrameBandSuggestion band,
-        int sourceAxisStart, int sourceAxisEnd, int sourceCrossStart,
+        int sourceAxisStart, int sourceAxisEnd,
         int targetAxisStart, int targetAxisEnd, int targetCrossStart, int targetCrossEnd,
         int sourcePeriod, bool fromTop)
     {
@@ -116,7 +116,7 @@ public static class CarpetFrameBandRepeater
     }
 
     private static void RepeatVertical(KnotGrid source, KnotGrid target, CarpetFrameBandSuggestion band,
-        int sourceAxisStart, int sourceAxisEnd, int sourceCrossStart,
+        int sourceAxisStart, int sourceAxisEnd,
         int targetAxisStart, int targetAxisEnd, int targetCrossStart, int targetCrossEnd,
         int sourcePeriod, bool fromLeft)
     {

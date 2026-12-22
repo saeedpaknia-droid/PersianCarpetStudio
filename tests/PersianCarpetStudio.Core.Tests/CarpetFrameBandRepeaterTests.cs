@@ -111,4 +111,36 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.Equal(baseGrid.ToArray(), result.ToArray());
     }
 
+
+    [Fact]
+    public void Apply_RepeatsAllFourSidesUsingTheirOwnSourceAxes()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            source.SetColorIndex(x, y, (x + y) % 7 + 1);
+
+        var baseGrid = new KnotGrid(48, 36, 20);
+        var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "four-side test",
+            LayerIndex: 1, RepeatPeriodKnots: 4, RepeatConfidence: 0.9,
+            RepeatSideCount: 4,
+            RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom |
+                         CarpetFrameBandRepeatSides.Left | CarpetFrameBandRepeatSides.Right);
+        var selections = new[]
+        {
+            CarpetFrameBandRepeatSides.Top, CarpetFrameBandRepeatSides.Bottom,
+            CarpetFrameBandRepeatSides.Left, CarpetFrameBandRepeatSides.Right
+        }.Select(side => new CarpetFrameSideResizeRecommendation(side,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1)).ToArray();
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], selections);
+
+        // Top and bottom use horizontal source sequences; left and right use vertical ones.
+        Assert.Equal(source.GetColorIndex(4, 2), result.GetColorIndex(6, 3));
+        Assert.Equal(source.GetColorIndex(4, 20), result.GetColorIndex(6, 30));
+        Assert.Equal(source.GetColorIndex(2, 4), result.GetColorIndex(3, 6));
+        Assert.Equal(source.GetColorIndex(28, 4), result.GetColorIndex(45, 6));
+        Assert.NotEqual(baseGrid.ToArray(), result.ToArray());
+    }
+
 }
