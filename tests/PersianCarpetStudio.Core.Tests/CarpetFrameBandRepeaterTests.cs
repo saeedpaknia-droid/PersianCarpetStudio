@@ -513,8 +513,8 @@ public sealed class CarpetFrameBandRepeaterTests
 
         Assert.Contains(Enumerable.Range(12, 48), y =>
             Enumerable.Range(2, 2).Any(x => result.GetColorIndex(x, y) != baseGrid.GetColorIndex(x, y)));
-        Assert.Contains(Enumerable.Range(12, 48), y =>
-            Enumerable.Range(30, 2).Any(x => result.GetColorIndex(x, y) != baseGrid.GetColorIndex(x, y)));
+        Assert.Contains(Enumerable.Range(12, 42), y =>
+            Enumerable.Range(28, 2).Any(x => result.GetColorIndex(x, y) != baseGrid.GetColorIndex(x, y)));
         for (var x = 6; x < 26; x++)
         {
             Assert.Equal(baseGrid.GetColorIndex(x, 2), result.GetColorIndex(x, 2));
