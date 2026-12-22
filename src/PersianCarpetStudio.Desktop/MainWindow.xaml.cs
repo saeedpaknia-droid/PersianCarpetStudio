@@ -1235,6 +1235,24 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void ApplyRecommendedRegionPolicy_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || RegionListBox.SelectedIndex < 0)
+        {
+            StatusText.Text = "Select a carpet region before applying a recommended resize policy.";
+            return;
+        }
+
+        var index = RegionListBox.SelectedIndex;
+        var current = _regions[index];
+        var adjusted = CarpetResizePolicyAdvisor.ApplyRecommendation(current);
+        _regions[index] = adjusted;
+        RenderRegions();
+        RegionListBox.SelectedIndex = index;
+        RefreshProperties();
+        StatusText.Text = $"Recommended policy for '{adjusted.Name}': {adjusted.ResizePolicy}. {CarpetResizePolicyAdvisor.Recommend(adjusted.Kind).Reason} Save project to keep the change.";
+    }
+
     private void RegionListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         var index = RegionListBox.SelectedIndex;
