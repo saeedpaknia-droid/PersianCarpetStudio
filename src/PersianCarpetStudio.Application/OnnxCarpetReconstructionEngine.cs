@@ -10,8 +10,8 @@ namespace PersianCarpetStudio.Application;
 public sealed class OnnxCarpetReconstructionEngine
 {
     /// <summary>
-    /// Caps the raw float-logit tensor at 128 MiB. The managed conversion buffer temporarily
-    /// duplicates logits, so this keeps peak inference memory bounded before ONNX allocates output.
+    /// Caps the raw float-logit tensor at 128 MiB. The engine reads the ONNX tensor directly
+    /// into the discrete knot grid without allocating a second full-size logits buffer.
     /// </summary>
     public const long MaximumLogitBufferBytes = 128L * 1024 * 1024;
 
@@ -51,14 +51,30 @@ public sealed class OnnxCarpetReconstructionEngine
                 "The model output dimensions do not match the requested carpet size and source palette.");
         }
 
-        var flattenedLogits = new float[checked(checked(targetWidth * targetHeight) * source.Palette.Count)];
-        var offset = 0;
+        // Consume the ONNX tensor directly. Copying it into a second flattened float[]
+        // would temporarily double the largest allocation for high-resolution carpet maps.
+        var result = new KnotGrid(targetWidth, targetHeight);
         for (var y = 0; y < targetHeight; y++)
         for (var x = 0; x < targetWidth; x++)
-        for (var paletteIndex = 0; paletteIndex < source.Palette.Count; paletteIndex++)
-            flattenedLogits[offset++] = logits[0, y, x, paletteIndex];
+        {
+            var bestIndex = 0;
+            var bestScore = float.NegativeInfinity;
+            for (var paletteIndex = 0; paletteIndex < source.Palette.Count; paletteIndex++)
+            {
+                var score = logits[0, y, x, paletteIndex];
+                if (!float.IsFinite(score))
+                    throw new InvalidDataException("The model produced a non-finite palette score.");
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestIndex = paletteIndex;
+                }
+            }
 
-        return ConvertLogitsToGrid(flattenedLogits, targetWidth, targetHeight, source.Palette.Count);
+            result.SetColorIndex(x, y, bestIndex);
+        }
+
+        return result;
     }
 
     /// <summary>Rejects requests whose output tensor would exceed the configured memory budget.</summary>
