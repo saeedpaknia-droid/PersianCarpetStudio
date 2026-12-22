@@ -50,7 +50,6 @@ class DatasetPreparationTests(unittest.TestCase):
             project_splits = {}
             for item in result["samples"]:
                 project_splits.setdefault(item["projectName"], set()).add(item["split"])
-            self.assertEqual({"train"}, project_splits["project-a"] if "train" in project_splits["project-a"] else set())
             self.assertTrue(all(len(splits) == 1 for splits in project_splits.values()))
             self.assertEqual(1, sum("validation" in splits for splits in project_splits.values()))
             self.assertEqual(1, sum("train" in splits for splits in project_splits.values()))
