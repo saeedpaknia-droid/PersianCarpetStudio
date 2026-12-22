@@ -52,7 +52,7 @@ public sealed class SmartResizePreviewWindow : Window
         heading.Children.Add(new TextBlock
         {
             Text = preflight.HasWarnings
-                ? "RESIZE PREFLIGHT — REVIEW WARNINGS\\n" + string.Join(Environment.NewLine, preflightLines)
+                ? "RESIZE PREFLIGHT — REVIEW WARNINGS\n" + string.Join(Environment.NewLine, preflightLines)
                 : "RESIZE PREFLIGHT — no palette colors lost and no region is severely reduced.",
             Margin = new Thickness(0, 6, 0, 0),
             Foreground = preflight.HasWarnings
