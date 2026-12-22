@@ -1904,6 +1904,45 @@ public partial class MainWindow : Window
         }
     }
 
+
+    private async void CompareResizeQuality_Click(object sender, RoutedEventArgs e)
+    {
+        var referenceDialog = new OpenFileDialog
+        {
+            Title = "Choose the original/reference carpet project",
+            Filter = "Persian Carpet Studio (*.pcstudio)|*.pcstudio",
+            CheckFileExists = true
+        };
+        if (referenceDialog.ShowDialog(this) != true) return;
+
+        var candidateDialog = new OpenFileDialog
+        {
+            Title = "Choose the resized/candidate carpet project",
+            Filter = "Persian Carpet Studio (*.pcstudio)|*.pcstudio",
+            CheckFileExists = true
+        };
+        if (candidateDialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var reference = await CarpetProjectFile.LoadAsync(referenceDialog.FileName);
+            var candidate = await CarpetProjectFile.LoadAsync(candidateDialog.FileName);
+            var comparison = new CarpetResizeQualityComparisonWindow(
+                reference, candidate,
+                Path.GetFileName(referenceDialog.FileName),
+                Path.GetFileName(candidateDialog.FileName))
+            { Owner = this };
+            comparison.ShowDialog();
+            StatusText.Text = "Resize quality comparison completed.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   InvalidDataException or NotSupportedException or InvalidOperationException or
+                                   System.Text.Json.JsonException)
+        {
+            ShowError("Resize quality comparison failed", ex);
+        }
+    }
+
     private void Preview3D_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;

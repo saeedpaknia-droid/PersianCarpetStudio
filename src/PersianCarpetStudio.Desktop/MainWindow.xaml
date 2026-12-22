@@ -175,6 +175,7 @@
                     <Button Content="Resize map (nearest neighbor)" Padding="9" Click="Resize_Click"/>
                     <Button Content="Smart resize (preserve motifs)" Padding="9" Margin="0,5,0,0" Click="SmartResize_Click"/>
                     <Button Content="Analyze map" Padding="9" Margin="0,6,0,0" Click="Analyze_Click"/>
+                    <Button Content="Compare resize quality (two projects)" Padding="9" Margin="0,5,0,0" Click="CompareResizeQuality_Click"/>
                     <Button Content="Open 3D carpet preview" Padding="9" Margin="0,5,0,0" Click="Preview3D_Click"/>
                     <Separator Margin="0,10"/>
                     <TextBlock Text="YARN CONSUMPTION" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,6"/>
