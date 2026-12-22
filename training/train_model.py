@@ -44,24 +44,26 @@ def _tensor_pair(sample_path: Path, device: torch.device) -> tuple[torch.Tensor,
 
 
 def _load_split(
-    input_dir: Path, index_path: Path, split: str, device: torch.device
-) -> list[tuple[torch.Tensor, ...]]:
+    input_dir: Path, index_path: Path, split: str
+) -> list[Path]:
     index = json.loads(index_path.read_text(encoding="utf-8"))
     if index.get("schemaVersion") != 1 or index.get("task") != "paired-knot-map-reconstruction":
         raise DatasetError("Unsupported dataset index schema or task.")
     selected = [item for item in index.get("samples", []) if item.get("split") == split]
-    pairs: list[tuple[torch.Tensor, ...]] = []
+    pairs: list[Path] = []
     for item in selected:
         filename = item.get("file")
         if not isinstance(filename, str) or Path(filename).name != filename:
             raise DatasetError("Dataset index contains an unsafe sample filename.")
         sample_path = input_dir / filename
         validate_sample(sample_path)
-        pairs.append(_tensor_pair(sample_path, device))
+        pairs.append(sample_path)
     return pairs
 
 
-def _evaluate(model: torch.nn.Module, pairs: list[tuple[torch.Tensor, ...]]) -> tuple[float, float]:
+def _evaluate(
+    model: torch.nn.Module, pairs: list[Path], device: torch.device
+) -> tuple[float, float]:
     if not pairs:
         return float("nan"), float("nan")
     model.eval()
@@ -69,7 +71,8 @@ def _evaluate(model: torch.nn.Module, pairs: list[tuple[torch.Tensor, ...]]) -> 
     correct = 0
     count = 0
     with torch.no_grad():
-        for source_indices, palette_rgba, target_size, target in pairs:
+        for sample_path in pairs:
+            source_indices, palette_rgba, target_size, target = _tensor_pair(sample_path, device)
             logits = model(source_indices, palette_rgba, target_size)
             loss = F.cross_entropy(logits.permute(0, 3, 1, 2), target)
             total_loss += float(loss.item())
@@ -149,8 +152,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     input_dir = args.input_dir.resolve()
     index_path = args.index_path.resolve()
-    train_pairs = _load_split(input_dir, index_path, "train", device)
-    validation_pairs = _load_split(input_dir, index_path, "validation", device)
+    train_pairs = _load_split(input_dir, index_path, "train")
+    validation_pairs = _load_split(input_dir, index_path, "validation")
     if not train_pairs:
         raise DatasetError("The dataset index contains no training samples.")
     if args.epochs <= 0 or args.learning_rate <= 0:
@@ -163,13 +166,16 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     best_metric = float("-inf")
     best_state: dict[str, torch.Tensor] | None = None
+    best_validation_accuracy = float("nan")
     history: list[dict[str, float]] = []
 
     for epoch in range(1, args.epochs + 1):
         model.train()
         running_loss = 0.0
         for pair_index in torch.randperm(len(train_pairs)).tolist():
-            source_indices, palette_rgba, target_size, target = train_pairs[pair_index]
+            source_indices, palette_rgba, target_size, target = _tensor_pair(
+                train_pairs[pair_index], device
+            )
             optimizer.zero_grad(set_to_none=True)
             logits = model(source_indices, palette_rgba, target_size)
             loss = F.cross_entropy(logits.permute(0, 3, 1, 2), target)
@@ -178,7 +184,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
             optimizer.step()
             running_loss += float(loss.detach().item())
 
-        validation_loss, validation_accuracy = _evaluate(model, validation_pairs)
+        validation_loss, validation_accuracy = _evaluate(model, validation_pairs, device)
         train_loss = running_loss / len(train_pairs)
         metric = validation_accuracy if validation_pairs else -train_loss
         history.append({
@@ -189,6 +195,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         })
         if metric > best_metric:
             best_metric = metric
+            best_validation_accuracy = validation_accuracy
             best_state = {
                 name: tensor.detach().cpu().clone()
                 for name, tensor in model.state_dict().items()
@@ -215,8 +222,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     }, checkpoint_path)
 
     manifest_path = _export(
-        model, train_pairs[0], args.onnx_output.resolve(),
-        args.epochs, validation_accuracy,
+        model, _tensor_pair(train_pairs[0], device), args.onnx_output.resolve(),
+        args.epochs, best_validation_accuracy,
     )
     return {
         "device": str(device),
