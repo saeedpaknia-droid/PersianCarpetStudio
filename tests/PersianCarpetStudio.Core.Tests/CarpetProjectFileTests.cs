@@ -89,7 +89,7 @@ public sealed class CarpetProjectFileTests
             Height = 1,
             Cells = new[] { 0 },
             Palette = new[] { new PaletteColor(10, 20, 30) },
-            HorizontalDensity = double.NaN,
+            HorizontalDensity = 0d,
             VerticalDensity = 30d
         };
 
