@@ -79,7 +79,7 @@ def register(original_rgb: np.ndarray, output_rgb: np.ndarray, ratio: float, min
         raise RuntimeError("Not enough detectable features for registration")
     matcher = cv2.BFMatcher(norm)
     pairs = matcher.knnMatch(dt, do, k=2)  # output -> original
-    good = [m for m, n in pairs if m.distance < ratio * n.distance]
+    good = [pair[0] for pair in pairs if len(pair) >= 2 and pair[0].distance < ratio * pair[1].distance]
     if len(good) < min_matches:
         raise RuntimeError(f"Only {len(good)} ratio-test matches; need {min_matches}")
     src = np.float32([kt[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
