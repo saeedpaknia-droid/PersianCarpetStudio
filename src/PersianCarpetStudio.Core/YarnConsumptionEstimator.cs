@@ -51,7 +51,9 @@ public static class YarnConsumptionEstimator
         var analysis = CarpetAnalyzer.Analyze(document);
         var profiles = analysis.Colors.ToDictionary(
             usage => usage.PaletteIndex,
-            _ => new YarnMaterialProfile("Unspecified", gramsPerThousandKnots));
+            usage => document.YarnProfiles.TryGetValue(usage.PaletteIndex, out var existing)
+                ? existing with { GramsPerThousandKnots = gramsPerThousandKnots }
+                : new YarnMaterialProfile("Unspecified", gramsPerThousandKnots));
         return Estimate(document, profiles, wastePercent);
     }
 
