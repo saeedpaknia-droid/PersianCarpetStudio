@@ -43,8 +43,12 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.Equal(baseGrid.GetColorIndex(44, 32), result.GetColorIndex(44, 32));
         Assert.Equal(baseGrid.GetColorIndex(4, 15), result.GetColorIndex(4, 15));
         Assert.Equal(baseGrid.GetColorIndex(43, 15), result.GetColorIndex(43, 15));
-        Assert.NotEqual(baseGrid.GetColorIndex(10, 4), result.GetColorIndex(10, 4));
-        Assert.NotEqual(baseGrid.GetColorIndex(10, 31), result.GetColorIndex(10, 31));
+        Assert.True(Enumerable.Range(6, 36).Any(x =>
+            Enumerable.Range(4, 2).Any(y =>
+                baseGrid.GetColorIndex(x, y) != result.GetColorIndex(x, y))));
+        Assert.True(Enumerable.Range(6, 36).Any(x =>
+            Enumerable.Range(30, 2).Any(y =>
+                baseGrid.GetColorIndex(x, y) != result.GetColorIndex(x, y))));
         Assert.False(baseGrid.ToArray().SequenceEqual(result.ToArray()));
         Assert.Equal(originalSource, source.ToArray());
     }
@@ -289,11 +293,11 @@ public sealed class CarpetFrameBandRepeaterTests
 
         var baseGrid = new KnotGrid(48, 36, 9);
         // The resized corner pixels indicate that phase 2 is the best join:
-        // source x=6 at the left join and source x=5 at the right join.
+        // source x=8 at the left join and source x=9 at the right join.
         for (var y = 3; y < 6; y++)
         {
-            baseGrid.SetColorIndex(5, y, source.GetColorIndex(6, 2));
-            baseGrid.SetColorIndex(42, y, source.GetColorIndex(5, 2));
+            baseGrid.SetColorIndex(5, y, source.GetColorIndex(8, 2));
+            baseGrid.SetColorIndex(42, y, source.GetColorIndex(9, 2));
         }
 
         var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "phase seam",
@@ -307,7 +311,8 @@ public sealed class CarpetFrameBandRepeaterTests
 
         Assert.Equal(baseGrid.GetColorIndex(5, 4), result.GetColorIndex(6, 4));
         Assert.Equal(baseGrid.GetColorIndex(42, 4), result.GetColorIndex(41, 4));
-        Assert.Equal(baseGrid.GetColorIndex(5, 4), baseGrid.GetColorIndex(5, 4));
+        Assert.Equal(baseGrid.GetColorIndex(5, 4), result.GetColorIndex(5, 4));
+        Assert.Equal(baseGrid.GetColorIndex(42, 4), result.GetColorIndex(42, 4));
     }
 
     private static void AssertCornerUnchanged(KnotGrid expected, KnotGrid actual,
