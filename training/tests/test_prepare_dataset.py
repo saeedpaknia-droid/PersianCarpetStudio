@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from prepare_dataset import DatasetError, prepare, validate_sample
+from training.prepare_dataset import DatasetError, prepare, validate_sample
 
 
 def make_map(indices, width=2, height=1):
@@ -48,9 +48,11 @@ class DatasetPreparationTests(unittest.TestCase):
             self.assertEqual(2, result["projectCount"])
             self.assertEqual(1, result["validationCount"])
             self.assertEqual(2, result["trainCount"])
-            splits = {item["projectName"]: item["split"] for item in result["samples"]}
-            self.assertEqual(splits["a"] if "a" in splits else splits["project-a"],
-                             splits["project-a"])
+            project_a_splits = {
+                item["split"] for item in result["samples"]
+                if item["projectName"] == "project-a"
+            }
+            self.assertEqual(1, len(project_a_splits))
             self.assertTrue((output / "dataset-index.json").exists())
 
     def test_rejects_palette_order_mismatch(self):
@@ -66,7 +68,9 @@ class DatasetPreparationTests(unittest.TestCase):
     def test_rejects_palette_index_out_of_range(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "bad.json"
-            path.write_text(json.dumps(make_sample("project-a", source=make_map([0, 4]))), encoding="utf-8")
+            path.write_text(
+                json.dumps(make_sample("project-a", source=make_map([0, 4]))),
+                encoding="utf-8")
             with self.assertRaises(DatasetError):
                 validate_sample(path)
 
