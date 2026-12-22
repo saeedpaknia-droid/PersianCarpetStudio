@@ -166,4 +166,59 @@ public sealed class CarpetProjectFileTests
         }
     }
 
+    [Fact]
+    public async Task Load_RejectsRegionOutsideGrid()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "invalid",
+            Width = 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = new[] { new PaletteColor(10, 20, 30) },
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d,
+            Regions = new[]
+            {
+                new
+                {
+                    Name = "outside",
+                    Kind = CarpetRegionKind.Border,
+                    X = 1,
+                    Y = 0,
+                    Width = 1,
+                    Height = 1,
+                    ResizePolicy = RegionResizePolicy.RepeatPattern
+                }
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Load_RejectsInvalidYarnProfile()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "invalid",
+            Width = 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = new[] { new PaletteColor(10, 20, 30) },
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d,
+            YarnProfiles = new Dictionary<int, object>
+            {
+                [0] = new
+                {
+                    MaterialName = "Wool",
+                    GramsPerThousandKnots = -1d,
+                    InventoryGrams = 0d,
+                    PricePerKilogram = 100d
+                }
+            }
+        });
+    }
+
 }
