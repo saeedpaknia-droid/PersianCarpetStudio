@@ -54,7 +54,18 @@ public static class CarpetMapConverter
 
         // Per-color yarn profiles remain valid when no colors are merged. When quantization
         // merges distinct source colors, the user must recalibrate the consolidated palette.
-        var profiles = reduced ? null : source.YarnProfiles;
+        IReadOnlyDictionary<int, YarnMaterialProfile>? profiles = null;
+        if (!reduced)
+        {
+            var remappedProfiles = new Dictionary<int, YarnMaterialProfile>();
+            foreach (var pair in source.YarnProfiles)
+            {
+                if ((uint)pair.Key >= (uint)indexMap.Length) continue;
+                var mappedIndex = indexMap[pair.Key];
+                if (mappedIndex >= 0) remappedProfiles[mappedIndex] = pair.Value;
+            }
+            profiles = remappedProfiles;
+        }
         return new CarpetDocument(source.Name, outputGrid, new CarpetPalette(outputColors),
             source.Density, resized.Regions, profiles);
     }

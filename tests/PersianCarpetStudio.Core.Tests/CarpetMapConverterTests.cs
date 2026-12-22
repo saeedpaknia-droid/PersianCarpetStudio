@@ -67,4 +67,27 @@ public sealed class CarpetMapConverterTests
         Assert.Empty(result.YarnProfiles);
     }
 
+
+    [Fact]
+    public void Convert_RemapsProfilesWhenUnusedPaletteEntriesAreCompacted()
+    {
+        var grid = new KnotGrid(2, 1);
+        grid.SetColorIndex(1, 0, 2);
+        var profile = new YarnMaterialProfile("Silk", 20);
+        var source = new CarpetDocument("sparse", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(10,10,10), new PaletteColor(20,20,20)]),
+            new CarpetDensity(30, 30),
+            yarnProfiles: new Dictionary<int, YarnMaterialProfile>
+            {
+                [1] = new YarnMaterialProfile("Unused", 5),
+                [2] = profile
+            });
+
+        var result = CarpetMapConverter.Convert(source, 2, 1, 4);
+
+        Assert.Single(result.Palette.ToArray());
+        Assert.Single(result.YarnProfiles);
+        Assert.Equal(profile, result.YarnProfiles[0]);
+    }
+
 }
