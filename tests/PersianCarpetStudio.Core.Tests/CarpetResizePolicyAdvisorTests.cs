@@ -21,6 +21,15 @@ public sealed class CarpetResizePolicyAdvisorTests
     }
 
     [Fact]
+    public void Recommend_FieldUsesFitToBounds()
+    {
+        var recommendation = CarpetResizePolicyAdvisor.Recommend(CarpetRegionKind.Field);
+
+        Assert.Equal(RegionResizePolicy.FitToBounds, recommendation.Policy);
+        Assert.Contains("field", recommendation.Reason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void ApplyRecommendation_PreservesRegionGeometryAndName()
     {
         var region = new CarpetRegion("Main border", CarpetRegionKind.Border,

@@ -1,7 +1,7 @@
 namespace PersianCarpetStudio.Core;
 
 /// <summary>Semantic role of a manually identified area in a carpet map.</summary>
-public enum CarpetRegionKind { Medallion, Corner, Border, Motif, Custom }
+public enum CarpetRegionKind { Medallion, Corner, Border, Motif, Custom, Field }
 
 /// <summary>How an area should behave when its destination bounds change.</summary>
 public enum RegionResizePolicy { PreserveAspect, FitToBounds, RepeatPattern, Independent, RepeatAlongLongAxis }

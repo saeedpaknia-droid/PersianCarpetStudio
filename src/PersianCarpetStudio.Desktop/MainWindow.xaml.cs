@@ -1097,26 +1097,13 @@ public partial class MainWindow : Window
         catch (ArgumentException ex) { ShowError("Add region failed", ex); }
     }
 
-    private static RegionResizePolicy GetResizePolicy(CarpetRegionKind kind) =>
-        CarpetResizePolicyAdvisor.Recommend(kind).Policy;
-
-    private void RecommendRegionPolicy_Click(object sender, RoutedEventArgs e)
+    private static RegionResizePolicy GetResizePolicy(CarpetRegionKind kind) => kind switch
     {
-        if (RegionListBox.SelectedIndex < 0 || (uint)RegionListBox.SelectedIndex >= (uint)_regions.Count)
-        {
-            StatusText.Text = "Select a region before requesting a resize-policy recommendation.";
-            return;
-        }
-
-        var index = RegionListBox.SelectedIndex;
-        var current = _regions[index];
-        var recommendation = CarpetResizePolicyAdvisor.Recommend(current.Kind);
-        _regions[index] = CarpetResizePolicyAdvisor.ApplyRecommendation(current);
-        RenderRegions();
-        RegionListBox.SelectedIndex = index;
-        RefreshProperties();
-        StatusText.Text = $"Recommended {recommendation.Policy} for '{current.Name}': {recommendation.Reason} Save project to keep the change.";
-    }
+        CarpetRegionKind.Border => RegionResizePolicy.RepeatPattern,
+        CarpetRegionKind.Corner => RegionResizePolicy.FitToBounds,
+        CarpetRegionKind.Custom => RegionResizePolicy.Independent,
+        _ => RegionResizePolicy.PreserveAspect
+    };
 
     private void RegionOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
