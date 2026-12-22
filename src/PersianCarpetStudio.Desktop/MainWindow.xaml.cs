@@ -182,7 +182,8 @@ public partial class MainWindow : Window
         try
         {
             _currentDocument = new CarpetDocument(_currentDocument.Name, _currentDocument.Grid,
-                _currentDocument.Palette, _currentDocument.Density, _regions, _yarnProfiles);
+                _currentDocument.Palette, _currentDocument.Density, _regions, _yarnProfiles,
+                _currentDocument.YarnStockMovements);
             await CarpetProjectFile.SaveAsync(_currentDocument, dialog.FileName);
             _currentProjectPath = dialog.FileName;
             StatusText.Text = $"Saved: {dialog.FileName}";
@@ -1127,7 +1128,8 @@ public partial class MainWindow : Window
                                    : "no knot difference from standard resize");
                     }).ToArray();
                 candidate = new CarpetDocument(candidate.Name, repeatedGrid, candidate.Palette,
-                    candidate.Density, candidate.Regions, candidate.YarnProfiles);
+                    candidate.Density, candidate.Regions, candidate.YarnProfiles,
+                    candidate.YarnStockMovements);
 
                 // Show the actual transformed knot grid and require a final confirmation.
                 var resultPreview = new SmartResizePreviewWindow(original, candidate, null, baseline, frameSelections) { Owner = this };
@@ -1922,6 +1924,32 @@ public partial class MainWindow : Window
             RegionListBox.SelectedIndex = Math.Clamp(previousSelection, 0, _regions.Count - 1);
     }
 
+
+    private void ManageYarnStockLedger_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null)
+        {
+            StatusText.Text = "Open a carpet map before recording yarn stock movements.";
+            return;
+        }
+
+        try
+        {
+            var snapshot = new CarpetDocument(_currentDocument.Name, _currentDocument.Grid,
+                _currentDocument.Palette, _currentDocument.Density, _regions, _yarnProfiles,
+                _currentDocument.YarnStockMovements);
+            var dialog = new YarnStockLedgerWindow(snapshot) { Owner = this };
+            if (dialog.ShowDialog() != true) return;
+
+            _currentDocument = new CarpetDocument(snapshot.Name, snapshot.Grid, snapshot.Palette,
+                snapshot.Density, snapshot.Regions, _yarnProfiles, dialog.Movements);
+            StatusText.Text = $"Yarn stock ledger updated: {dialog.Movements.Count} movement(s) recorded.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Yarn stock ledger update failed", ex);
+        }
+    }
 
     private void ManageYarnProfiles_Click(object sender, RoutedEventArgs e)
     {
