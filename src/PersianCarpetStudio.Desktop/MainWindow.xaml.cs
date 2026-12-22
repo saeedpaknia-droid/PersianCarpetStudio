@@ -31,6 +31,10 @@ public partial class MainWindow : Window
     private readonly ScaleTransform _zoomTransform = new(1, 1);
     private readonly List<CarpetRegion> _regions = new();
     private IReadOnlyList<CarpetRegionSuggestion> _regionSuggestions = Array.Empty<CarpetRegionSuggestion>();
+    private int _activeRegionDragIndex = -1;
+    private string _activeRegionDragHandle = "";
+    private Point _regionDragStart;
+    private CarpetRegion? _regionDragOriginal;
     private readonly Dictionary<int, YarnMaterialProfile> _yarnProfiles = new();
 
     public MainWindow()
@@ -1101,6 +1105,117 @@ public partial class MainWindow : Window
         _ => RegionResizePolicy.PreserveAspect
     };
 
+    private void RegionOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_currentDocument is null || sender is not FrameworkElement element ||
+            element.Tag is not ValueTuple<int, string> dragInfo ||
+            (uint)dragInfo.Item1 >= (uint)_regions.Count)
+            return;
+
+        _activeRegionDragIndex = dragInfo.Item1;
+        _activeRegionDragHandle = dragInfo.Item2;
+        _regionDragOriginal = _regions[_activeRegionDragIndex];
+        _regionDragStart = e.GetPosition(RegionOverlay);
+        RegionListBox.SelectedIndex = _activeRegionDragIndex;
+        element.CaptureMouse();
+        e.Handled = true;
+        StatusText.Text = _activeRegionDragHandle == "move"
+            ? "Dragging region. Release to save its new position."
+            : "Resizing region. Release to apply the new knot bounds.";
+    }
+
+    private void RegionOverlay_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_activeRegionDragIndex < 0 || _regionDragOriginal is null ||
+            _currentDocument is null || e.LeftButton != MouseButtonState.Pressed)
+            return;
+
+        var current = e.GetPosition(RegionOverlay);
+        var dx = (int)Math.Round(current.X - _regionDragStart.X);
+        var dy = (int)Math.Round(current.Y - _regionDragStart.Y);
+        var original = _regionDragOriginal;
+        var x = original.X;
+        var y = original.Y;
+        var width = original.Width;
+        var height = original.Height;
+        var maxWidth = _currentDocument.Grid.Width;
+        var maxHeight = _currentDocument.Grid.Height;
+
+        if (_activeRegionDragHandle == "move")
+        {
+            x = Math.Clamp(original.X + dx, 0, maxWidth - width);
+            y = Math.Clamp(original.Y + dy, 0, maxHeight - height);
+        }
+        else
+        {
+            if (_activeRegionDragHandle.Contains('w'))
+            {
+                var right = original.X + original.Width;
+                x = Math.Clamp(original.X + dx, 0, right - 1);
+                width = right - x;
+            }
+            if (_activeRegionDragHandle.Contains('e'))
+                width = Math.Clamp(original.Width + dx, 1, maxWidth - original.X);
+            if (_activeRegionDragHandle.Contains('n'))
+            {
+                var bottom = original.Y + original.Height;
+                y = Math.Clamp(original.Y + dy, 0, bottom - 1);
+                height = bottom - y;
+            }
+            if (_activeRegionDragHandle.Contains('s'))
+                height = Math.Clamp(original.Height + dy, 1, maxHeight - original.Y);
+        }
+
+        var preview = new CarpetRegion(original.Name, original.Kind, x, y, width, height, original.ResizePolicy);
+        _regions[_activeRegionDragIndex] = preview;
+        RegionXBox.Text = x.ToString();
+        RegionYBox.Text = y.ToString();
+        RegionWidthBox.Text = width.ToString();
+        RegionHeightBox.Text = height.ToString();
+
+        foreach (var shape in RegionOverlay.Children.OfType<FrameworkElement>())
+        {
+            if (shape.Tag is not ValueTuple<int, string> tag || tag.Item1 != _activeRegionDragIndex)
+                continue;
+            if (tag.Item2 == "move")
+            {
+                if (shape is Rectangle outline)
+                {
+                    outline.Width = width;
+                    outline.Height = height;
+                    Canvas.SetLeft(outline, x);
+                    Canvas.SetTop(outline, y);
+                }
+            }
+            else if (shape is Rectangle grip)
+            {
+                var name = tag.Item2;
+                var left = name.Contains('w') ? x - 4 :
+                    name.Contains('e') ? x + width - 4 : x + width / 2d - 4;
+                var top = name.Contains('n') ? y - 4 :
+                    name.Contains('s') ? y + height - 4 : y + height / 2d - 4;
+                Canvas.SetLeft(grip, left);
+                Canvas.SetTop(grip, top);
+            }
+        }
+        e.Handled = true;
+    }
+
+    private void RegionOverlay_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_activeRegionDragIndex < 0 || sender is not UIElement element) return;
+        element.ReleaseMouseCapture();
+        var index = _activeRegionDragIndex;
+        _activeRegionDragIndex = -1;
+        _activeRegionDragHandle = "";
+        _regionDragOriginal = null;
+        RenderRegions();
+        RegionListBox.SelectedIndex = index;
+        RefreshProperties();
+        StatusText.Text = "Region bounds updated on the knot map. Save the project to keep the change.";
+        e.Handled = true;
+    }
+
     private void RegionListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         var index = RegionListBox.SelectedIndex;
@@ -1463,11 +1578,44 @@ public partial class MainWindow : Window
                 Stroke = color,
                 StrokeThickness = 2,
                 Fill = new SolidColorBrush(Color.FromArgb(22, 255, 255, 255)),
-                ToolTip = $"{region.Name} — {region.Kind} ({region.Width} × {region.Height})"
+                Cursor = Cursors.SizeAll,
+                Tag = (index, "move"),
+                ToolTip = $"{region.Name} — {region.Kind}. Drag inside to move; drag a square handle to resize."
             };
+            outline.MouseLeftButtonDown += RegionOverlay_MouseLeftButtonDown;
+            outline.MouseMove += RegionOverlay_MouseMove;
+            outline.MouseLeftButtonUp += RegionOverlay_MouseLeftButtonUp;
             Canvas.SetLeft(outline, region.X);
             Canvas.SetTop(outline, region.Y);
             RegionOverlay.Children.Add(outline);
+
+            // Eight resize grips let the user adjust the region directly on the knot map.
+            foreach (var grip in new[] { "nw", "n", "ne", "e", "se", "s", "sw", "w" })
+            {
+                var handle = new Rectangle
+                {
+                    Width = 8,
+                    Height = 8,
+                    Fill = color,
+                    Stroke = Brushes.Black,
+                    StrokeThickness = 0.7,
+                    Cursor = grip is "n" or "s" ? Cursors.SizeNS :
+                        grip is "e" or "w" ? Cursors.SizeWE :
+                        grip is "nw" or "se" ? Cursors.SizeNWSE : Cursors.SizeNESW,
+                    Tag = (index, grip),
+                    ToolTip = $"Resize {region.Name}"
+                };
+                handle.MouseLeftButtonDown += RegionOverlay_MouseLeftButtonDown;
+                handle.MouseMove += RegionOverlay_MouseMove;
+                handle.MouseLeftButtonUp += RegionOverlay_MouseLeftButtonUp;
+                var left = grip.Contains('w') ? region.X - 4 :
+                    grip.Contains('e') ? region.X + region.Width - 4 : region.X + region.Width / 2d - 4;
+                var top = grip.Contains('n') ? region.Y - 4 :
+                    grip.Contains('s') ? region.Y + region.Height - 4 : region.Y + region.Height / 2d - 4;
+                Canvas.SetLeft(handle, left);
+                Canvas.SetTop(handle, top);
+                RegionOverlay.Children.Add(handle);
+            }
         }
 
         // Lower-confidence proposals remain visible as dashed review overlays.
@@ -1489,6 +1637,7 @@ public partial class MainWindow : Window
             };
             var candidate = new Rectangle
             {
+                IsHitTestVisible = false,
                 Width = region.Width,
                 Height = region.Height,
                 Stroke = color,
