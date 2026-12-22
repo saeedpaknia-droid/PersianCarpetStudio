@@ -105,7 +105,7 @@ The default remains `feature-homography`. The new mode is only for verified full
 - Documentation commit: `91c4c4030975d3602d733df53806f8f5e81f3b10`.
 - GitHub Actions run `51181607286` for commit `91c4c403` completed successfully; the `training-tests` job passed.
 
-The locally generated dimension-scale candidate batch uses the same center-aligned transform formula as the committed helper. The per-pair reports, candidate registered indexed BMPs, overlays, masks, and difference images are included in the separate results archive.
+The committed `dimension-scale` CLI mode was executed on all ten real image pairs. The local script copy used for execution matched Git blob SHA `a6547fd93b60174091e0f6601d5b0456ccabfead` exactly; all ten commands completed successfully. Registered BMP, overlay, overlap-mask, and difference-image pixel arrays, as well as index-agreement counts and percentages, were compared with the earlier independent candidate batch and were identical for all ten pairs. Raw CLI JSON reports and a run manifest are included in the separate results archive.
 
 ## Required next steps
 
