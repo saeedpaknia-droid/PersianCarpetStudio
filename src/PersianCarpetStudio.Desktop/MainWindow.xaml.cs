@@ -1925,6 +1925,63 @@ public partial class MainWindow : Window
     }
 
 
+    private void RecordYarnConsumption_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null)
+        {
+            StatusText.Text = "Open a carpet map before recording project yarn consumption.";
+            return;
+        }
+
+        if (!double.TryParse(YarnWastePercentBox.Text,
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.CurrentCulture, out var wastePercent) ||
+            !double.IsFinite(wastePercent) || wastePercent < 0 || wastePercent > 500)
+        {
+            MessageBox.Show(this, "Enter a waste allowance from 0 to 500 percent.",
+                "Invalid waste allowance", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            var snapshot = new CarpetDocument(_currentDocument.Name, _currentDocument.Grid,
+                _currentDocument.Palette, _currentDocument.Density, _regions, _yarnProfiles,
+                _currentDocument.YarnStockMovements);
+            YarnConsumptionEstimate estimate;
+            if (_yarnProfiles.Count > 0)
+            {
+                estimate = YarnConsumptionEstimator.Estimate(snapshot, _yarnProfiles, wastePercent);
+            }
+            else
+            {
+                if (!double.TryParse(YarnGramsPerThousandBox.Text,
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.CurrentCulture, out var calibration) ||
+                    !double.IsFinite(calibration) || calibration <= 0)
+                {
+                    MessageBox.Show(this,
+                        "Set per-color yarn profiles or enter a shared grams-per-1,000-knots calibration first.",
+                        "Yarn calibration required", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                estimate = YarnConsumptionEstimator.Estimate(snapshot, calibration, wastePercent);
+            }
+
+            var dialog = new YarnConsumptionPostingWindow(snapshot, estimate) { Owner = this };
+            if (dialog.ShowDialog() != true) return;
+
+            _currentDocument = new CarpetDocument(snapshot.Name, snapshot.Grid, snapshot.Palette,
+                snapshot.Density, snapshot.Regions, _yarnProfiles, dialog.Movements);
+            StatusText.Text = $"Recorded yarn consumption for {_currentDocument.Name}: " +
+                $"{dialog.Movements.Count - snapshot.YarnStockMovements.Count} movement(s) added.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            ShowError("Yarn consumption posting failed", ex);
+        }
+    }
+
     private void ManageYarnStockLedger_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null)
