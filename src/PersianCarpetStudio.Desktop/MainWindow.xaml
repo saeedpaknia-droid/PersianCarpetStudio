@@ -208,6 +208,8 @@
                     <TextBox x:Name="YarnGramsPerThousandBox" Text="" Padding="5" Margin="0,3,0,6"/>
                     <TextBlock Text="Waste allowance (%)" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="YarnWastePercentBox" Text="0" Padding="5" Margin="0,3,0,6"/>
+                    <TextBlock Text="Package / skein weight (grams)" FontSize="11" Foreground="#FFB8BEC8"/>
+                    <TextBox x:Name="YarnPackageGramsBox" Text="1000" Padding="5" Margin="0,3,0,6"/>
                     <Button Content="Manage yarn profiles and stock" Padding="9" Margin="0,0,0,5" Click="ManageYarnProfiles_Click"/>
                     <TextBlock Text="Currency unit for entered prices (e.g. toman, euro)" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap" Margin="0,6,0,2"/>
                     <TextBox x:Name="YarnCurrencyUnitBox" Text="" Padding="5" Margin="0,2,0,6"/>
