@@ -11,7 +11,7 @@ public sealed class CarpetRegionDetectorTests
         var grid = new KnotGrid(100, 80);
         grid.SetColorIndex(50, 40, 1);
         var document = new CarpetDocument("test", grid,
-            new CarpetPalette([new PaletteColor(0,0,0)]), new CarpetDensity(30, 30));
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]), new CarpetDensity(30, 30));
 
         var suggestions = CarpetRegionDetector.Suggest(document);
 
