@@ -1,5 +1,4 @@
 using Microsoft.ML.OnnxRuntime;
-using Microsoft.ML.OnnxRuntime.Tensors;
 using PersianCarpetStudio.Core;
 
 namespace PersianCarpetStudio.Application;
@@ -19,11 +18,8 @@ public sealed class OnnxCarpetReconstructionEngine
         ArgumentNullException.ThrowIfNull(source);
         if (string.IsNullOrWhiteSpace(modelPath))
             throw new ArgumentException("An ONNX model path is required.", nameof(modelPath));
-        if (targetWidth <= 0)
-            throw new ArgumentOutOfRangeException(nameof(targetWidth));
-        if (targetHeight <= 0)
-            throw new ArgumentOutOfRangeException(nameof(targetHeight));
 
+        var inferenceInput = OnnxCarpetInferenceInput.Create(source, targetWidth, targetHeight);
         using var session = new InferenceSession(modelPath);
         var metadata = OnnxRuntimeGraphValidator.ValidateMetadata(
             session.InputMetadata.ToDictionary(
@@ -36,50 +32,26 @@ public sealed class OnnxCarpetReconstructionEngine
         if (!metadata.IsValid)
             throw new InvalidDataException(metadata.Error ?? "The ONNX graph is incompatible.");
 
-        var paletteSize = source.Palette.Count;
-        var indexData = source.Grid.ToArray().Select(index => (long)index).ToArray();
-        var paletteData = new float[checked(paletteSize * 4)];
-        for (var index = 0; index < paletteSize; index++)
-        {
-            var color = source.Palette[index];
-            var paletteOffset = index * 4;
-            paletteData[paletteOffset] = color.Red / 255f;
-            paletteData[paletteOffset + 1] = color.Green / 255f;
-            paletteData[paletteOffset + 2] = color.Blue / 255f;
-            paletteData[paletteOffset + 3] = color.Alpha / 255f;
-        }
-
-        var targetSize = new long[] { targetHeight, targetWidth };
-        var inputs = new[]
-        {
-            NamedOnnxValue.CreateFromTensor("palette_indices",
-                new DenseTensor<long>(indexData, [1, source.Grid.Height, source.Grid.Width])),
-            NamedOnnxValue.CreateFromTensor("palette_rgba",
-                new DenseTensor<float>(paletteData, [1, paletteSize, 4])),
-            NamedOnnxValue.CreateFromTensor("target_size",
-                new DenseTensor<long>(targetSize, [1, 2]))
-        };
-
-        using var outputs = session.Run(inputs, ["palette_logits"]);
+        using var outputs = session.Run(inferenceInput.ToNamedOnnxValues(), ["palette_logits"]);
         var logits = outputs.Single(output => output.Name == "palette_logits").AsTensor<float>();
         if (logits.Dimensions.Length != 4 ||
             logits.Dimensions[0] != 1 ||
             logits.Dimensions[1] != targetHeight ||
             logits.Dimensions[2] != targetWidth ||
-            logits.Dimensions[3] != paletteSize)
+            logits.Dimensions[3] != source.Palette.Count)
         {
             throw new InvalidDataException(
                 "The model output dimensions do not match the requested carpet size and source palette.");
         }
 
-        var flattenedLogits = new float[checked(targetWidth * targetHeight * paletteSize)];
+        var flattenedLogits = new float[checked(checked(targetWidth * targetHeight) * source.Palette.Count)];
         var offset = 0;
         for (var y = 0; y < targetHeight; y++)
         for (var x = 0; x < targetWidth; x++)
-        for (var paletteIndex = 0; paletteIndex < paletteSize; paletteIndex++)
+        for (var paletteIndex = 0; paletteIndex < source.Palette.Count; paletteIndex++)
             flattenedLogits[offset++] = logits[0, y, x, paletteIndex];
 
-        return ConvertLogitsToGrid(flattenedLogits, targetWidth, targetHeight, paletteSize);
+        return ConvertLogitsToGrid(flattenedLogits, targetWidth, targetHeight, source.Palette.Count);
     }
 
     /// <summary>
