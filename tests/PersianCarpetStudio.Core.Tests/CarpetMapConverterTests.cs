@@ -85,9 +85,9 @@ public sealed class CarpetMapConverterTests
 
         var result = CarpetMapConverter.Convert(source, 2, 1, 4);
 
-        Assert.Single(result.Palette.ToArray());
+        Assert.Equal(2, result.Palette.Count);
         Assert.Single(result.YarnProfiles);
-        Assert.Equal(profile, result.YarnProfiles[0]);
+        Assert.Equal(profile, result.YarnProfiles[1]);
     }
 
 }
