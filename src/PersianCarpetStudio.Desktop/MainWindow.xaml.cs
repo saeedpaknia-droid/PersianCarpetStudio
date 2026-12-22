@@ -1937,9 +1937,9 @@ public partial class MainWindow : Window
         {
             Title = "Yarn profiles and inventory",
             Owner = this,
-            Width = 620,
-            Height = 620,
-            MinWidth = 480,
+            Width = 820,
+            Height = 650,
+            MinWidth = 600,
             MinHeight = 400,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = new SolidColorBrush(Color.FromRgb(32, 36, 44)),
@@ -1949,7 +1949,7 @@ public partial class MainWindow : Window
         var root = new DockPanel { Margin = new Thickness(14) };
         var help = new TextBlock
         {
-            Text = "For each used color, enter material, grams per 1,000 knots, stock in grams, and purchase price per kilogram.",
+            Text = "For each used color, enter material, grams per 1,000 knots, stock, price per kilogram, and package weight in grams. Use 0 for package weight to inherit the shared package weight.",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 10)
         };
@@ -1969,7 +1969,7 @@ public partial class MainWindow : Window
         DockPanel.SetDock(footer, Dock.Bottom);
         root.Children.Add(footer);
 
-        var fields = new Dictionary<int, (TextBox Material, TextBox Calibration, TextBox Stock, TextBox Price)>();
+        var fields = new Dictionary<int, (TextBox Material, TextBox Calibration, TextBox Stock, TextBox Price, TextBox Package)>();
         var rows = new StackPanel();
         foreach (var usage in usedColors)
         {
@@ -1988,21 +1988,25 @@ public partial class MainWindow : Window
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var material = new TextBox { Text = existing?.MaterialName ?? "Wool", Margin = new Thickness(0, 0, 5, 0), Padding = new Thickness(5) };
             var calibration = new TextBox { Text = existing?.GramsPerThousandKnots.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? "", ToolTip = "grams per 1,000 knots", Margin = new Thickness(0, 0, 5, 0), Padding = new Thickness(5) };
             var stock = new TextBox { Text = (existing?.InventoryGrams ?? 0).ToString(System.Globalization.CultureInfo.CurrentCulture), ToolTip = "available stock in grams", Margin = new Thickness(0, 0, 5, 0), Padding = new Thickness(5) };
-            var price = new TextBox { Text = (existing?.PricePerKilogram ?? 0).ToString(System.Globalization.CultureInfo.CurrentCulture), ToolTip = "purchase price per kilogram", Padding = new Thickness(5) };
+            var price = new TextBox { Text = (existing?.PricePerKilogram ?? 0).ToString(System.Globalization.CultureInfo.CurrentCulture), ToolTip = "purchase price per kilogram", Margin = new Thickness(0, 0, 5, 0), Padding = new Thickness(5) };
+            var package = new TextBox { Text = (existing?.PackageWeightGrams ?? 0).ToString(System.Globalization.CultureInfo.CurrentCulture), ToolTip = "package weight in grams; 0 inherits shared default", Padding = new Thickness(5) };
             Grid.SetColumn(material, 0);
             Grid.SetColumn(calibration, 1);
             Grid.SetColumn(stock, 2);
             Grid.SetColumn(price, 3);
+            Grid.SetColumn(package, 4);
             row.Children.Add(material);
             row.Children.Add(calibration);
             row.Children.Add(stock);
             row.Children.Add(price);
+            row.Children.Add(package);
             section.Children.Add(row);
             rows.Children.Add(section);
-            fields.Add(usage.PaletteIndex, (material, calibration, stock, price));
+            fields.Add(usage.PaletteIndex, (material, calibration, stock, price, package));
         }
 
         root.Children.Add(new ScrollViewer
@@ -2028,14 +2032,17 @@ public partial class MainWindow : Window
                     !double.IsFinite(inventory) || inventory < 0 ||
                     !double.TryParse(value.Price.Text, System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.CurrentCulture, out var pricePerKilogram) ||
-                    !double.IsFinite(pricePerKilogram) || pricePerKilogram < 0)
+                    !double.IsFinite(pricePerKilogram) || pricePerKilogram < 0 ||
+                    !double.TryParse(value.Package.Text, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.CurrentCulture, out var packageWeight) ||
+                    !double.IsFinite(packageWeight) || packageWeight < 0)
                 {
                     MessageBox.Show(dialog,
-                        $"Check material, calibration, stock, and non-negative price for palette index {pair.Key}.",
+                        $"Check material, calibration, stock, price, and package weight (zero or greater) for palette index {pair.Key}.",
                         "Invalid yarn profile", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
-                updated[pair.Key] = new YarnMaterialProfile(value.Material.Text.Trim(), grams, inventory, pricePerKilogram);
+                updated[pair.Key] = new YarnMaterialProfile(value.Material.Text.Trim(), grams, inventory, pricePerKilogram, packageWeight);
             }
 
             _yarnProfiles.Clear();
@@ -2062,11 +2069,14 @@ public partial class MainWindow : Window
     }
 
     private (YarnColorEstimate Color, YarnPurchasePlan Plan)[] BuildYarnPackagePlans(
-        YarnConsumptionEstimate estimate, double packageGrams)
+        YarnConsumptionEstimate estimate, double defaultPackageGrams)
     {
         return estimate.Colors.Select(color =>
         {
             _yarnProfiles.TryGetValue(color.PaletteIndex, out var profile);
+            var packageGrams = profile is { PackageWeightGrams: > 0 }
+                ? profile.PackageWeightGrams
+                : defaultPackageGrams;
             var plan = YarnPurchasePlanner.Plan(color.PurchaseGrams, packageGrams,
                 profile?.PricePerKilogram ?? 0);
             return (Color: color, Plan: plan);
@@ -2125,13 +2135,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var packagePlans = estimate.Colors.Select(color =>
-            {
-                _yarnProfiles.TryGetValue(color.PaletteIndex, out var profile);
-                var plan = YarnPurchasePlanner.Plan(color.PurchaseGrams, packageGrams,
-                    profile?.PricePerKilogram ?? 0);
-                return (Color: color, Plan: plan);
-            }).ToArray();
+            var packagePlans = BuildYarnPackagePlans(estimate, packageGrams);
             var totalPackages = packagePlans.Sum(item => item.Plan.PackagesToBuy);
             var totalPurchased = packagePlans.Sum(item => item.Plan.PurchasedGrams);
             var totalSurplus = packagePlans.Sum(item => item.Plan.SurplusGrams);
@@ -2140,7 +2144,7 @@ public partial class MainWindow : Window
                 .OrderByDescending(item => item.Plan.RequiredGrams)
                 .Select(item => $"#{item.Color.Color.Red:X2}{item.Color.Color.Green:X2}{item.Color.Color.Blue:X2} " +
                     $"({item.Color.MaterialName}): need {item.Plan.RequiredGrams:N1} g; " +
-                    $"buy {item.Plan.PackagesToBuy} × {packageGrams:N0} g = {item.Plan.PurchasedGrams:N1} g; " +
+                    $"buy {item.Plan.PackagesToBuy} × {item.Plan.PackageGrams:N0} g = {item.Plan.PurchasedGrams:N1} g; " +
                     $"surplus {item.Plan.SurplusGrams:N1} g; cost {item.Plan.EstimatedCost:N0}");
             var message = $"Total knots: {estimate.TotalKnots:N0}\n" +
                 $"Base yarn: {estimate.BaseGrams:N1} g\n" +
@@ -2148,7 +2152,7 @@ public partial class MainWindow : Window
                 $"Estimated total: {estimate.TotalGrams:N1} g ({estimate.TotalGrams / 1000d:N3} kg)\n" +
                 $"Available stock: {estimate.TotalInventoryGrams:N1} g\n" +
                 $"Net purchase requirement: {estimate.TotalPurchaseGrams:N1} g\n" +
-                $"Package size: {packageGrams:N1} g; packages to buy: {totalPackages:N0}\n" +
+                $"Shared default package size: {packageGrams:N1} g; packages to buy: {totalPackages:N0}\n" +
                 $"Purchased mass: {totalPurchased:N1} g; surplus: {totalSurplus:N1} g\n" +
                 $"Package-based estimated cost: {packageCost:N0} (currency follows entered price)\n\n" +
                 "Purchase plan by palette color:\n" + string.Join("\n", colorLines);
@@ -2253,7 +2257,7 @@ public partial class MainWindow : Window
         });
 
         var table = new Table { CellSpacing = 0 };
-        var headers = new[] { "Color", "Material", "Knots", "Base (g)", "Waste (g)", "Stock (g)", "Need (g)", "Packages", "Bought (g)", "Surplus (g)", "Price/kg", $"Package cost ({currencyUnit})" };
+        var headers = new[] { "Color", "Material", "Knots", "Base (g)", "Waste (g)", "Stock (g)", "Need (g)", "Pack (g)", "Packages", "Bought (g)", "Surplus (g)", "Price/kg", $"Package cost ({currencyUnit})" };
         foreach (var _ in headers) table.Columns.Add(new TableColumn());
         var headerGroup = new TableRowGroup();
         var headerRow = new TableRow { Background = System.Windows.Media.Brushes.LightGray };
@@ -2274,7 +2278,7 @@ public partial class MainWindow : Window
                 hex, color.MaterialName, color.KnotCount.ToString("N0"),
                 color.Grams.ToString("N1"), (color.Grams * wastePercent / 100d).ToString("N1"),
                 color.InventoryGrams.ToString("N1"), item.Plan.RequiredGrams.ToString("N1"),
-                item.Plan.PackagesToBuy.ToString("N0"), item.Plan.PurchasedGrams.ToString("N1"),
+                item.Plan.PackageGrams.ToString("N1"), item.Plan.PackagesToBuy.ToString("N0"), item.Plan.PurchasedGrams.ToString("N1"),
                 item.Plan.SurplusGrams.ToString("N1"), (profile?.PricePerKilogram ?? 0).ToString("N0"),
                 item.Plan.EstimatedCost.ToString("N0")
             };
@@ -2289,7 +2293,7 @@ public partial class MainWindow : Window
             $"TOTALS    Knots: {estimate.TotalKnots:N0}    Base yarn: {estimate.BaseGrams:N1} g    " +
             $"Waste: {estimate.WasteGrams:N1} g    Required: {estimate.TotalGrams:N1} g ({estimate.TotalGrams / 1000d:N3} kg)    " +
             $"Stock: {estimate.TotalInventoryGrams:N1} g    Need: {estimate.TotalPurchaseGrams:N1} g    " +
-            $"Packages: {totalPackages:N0} × {packageGrams:N1} g    Purchased: {totalPurchasedGrams:N1} g    " +
+            $"Packages: {totalPackages:N0} across per-color package sizes    Purchased: {totalPurchasedGrams:N1} g    " +
             $"Surplus: {totalSurplusGrams:N1} g    Package cost: {packageBasedCost:N0} {currencyUnit}"))
         {
             FontWeight = FontWeights.Bold,
@@ -2401,7 +2405,7 @@ public partial class MainWindow : Window
             Csv("Currency unit") + "," + Csv(currencyUnit),
             Csv("Waste allowance (%)") + "," + wastePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
             "",
-            string.Join(",", new[] { "Palette index", "Color", "Material", "Knots", "Base grams", "Waste grams", "Stock grams", "Net purchase need grams", "Packages to buy", "Purchased grams", "Surplus grams", "Package weight grams", "Price per kg", "Package-based estimated cost" }.Select(Csv))
+            string.Join(",", new[] { "Palette index", "Color", "Material", "Knots", "Base grams", "Waste grams", "Stock grams", "Net purchase need grams", "Package weight grams", "Packages to buy", "Purchased grams", "Surplus grams", "Price per kg", "Package-based estimated cost" }.Select(Csv))
         };
         foreach (var item in packagePlans.OrderByDescending(item => item.Plan.RequiredGrams))
         {
@@ -2417,10 +2421,10 @@ public partial class MainWindow : Window
                 (color.Grams * wastePercent / 100d).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
                 color.InventoryGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
                 item.Plan.RequiredGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
+                item.Plan.PackageGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
                 item.Plan.PackagesToBuy.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 item.Plan.PurchasedGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
                 item.Plan.SurplusGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
-                packageGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
                 (profile?.PricePerKilogram ?? 0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
                 item.Plan.EstimatedCost.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
             };
@@ -2433,7 +2437,7 @@ public partial class MainWindow : Window
         lines.Add(Csv("Total required grams") + "," + estimate.TotalGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Available stock grams") + "," + estimate.TotalInventoryGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Net purchase need grams") + "," + estimate.TotalPurchaseGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
-        lines.Add(Csv("Package weight grams") + "," + packageGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+        lines.Add(Csv("Shared default package weight grams") + "," + packageGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Packages to buy") + "," + totalPackages.ToString(System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Purchased grams") + "," + totalPurchasedGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Surplus grams") + "," + totalSurplusGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
