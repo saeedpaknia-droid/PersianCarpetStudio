@@ -12,8 +12,8 @@ public sealed record OnnxModelManifestValidationResult(
 
 /// <summary>
 /// Validates the versioned model contract and verifies the referenced ONNX file's SHA-256.
-/// This deliberately does not load or execute ONNX graphs; runtime tensor metadata is checked
-/// when a compatible inference runtime is integrated.
+/// This validates the manifest and file integrity only. The separate package validator
+/// loads the graph and checks runtime tensor metadata before inference.
 /// </summary>
 public static class OnnxModelManifestValidator
 {
