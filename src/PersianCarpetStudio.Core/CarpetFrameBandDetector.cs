@@ -191,15 +191,21 @@ public static class CarpetFrameBandDetector
             return (0, 0, 0, CarpetFrameBandRepeatSides.None);
 
         // Autocorrelation also scores integer multiples of a motif's fundamental period.
-        // Prefer the shortest period with the strongest side support and a score close to
-        // the best score, rather than reporting (for example) 24 for a six-knot motif.
-        var maxSupportingSides = candidates.Max(item => item.SupportingSides);
-        var bestScore = candidates.Where(item => item.SupportingSides == maxSupportingSides)
-            .Max(item => item.Score);
+        // A longer multiple can appear on additional noisy sides simply because it has
+        // fewer comparisons. Prefer the shortest period that is independently supported
+        // by at least two sides; this avoids allowing a noisy side to promote 6 to 24.
         var selected = candidates
-            .Where(item => item.SupportingSides == maxSupportingSides && item.Score >= bestScore - 0.12)
+            .Where(item => item.Score >= 0.90)
             .OrderBy(item => item.Period)
-            .First();
+            .ThenByDescending(item => item.Score)
+            .ThenByDescending(item => item.SupportingSides)
+            .FirstOrDefault();
+        if (selected.Period == 0)
+            selected = candidates
+                .OrderByDescending(item => item.SupportingSides)
+                .ThenByDescending(item => item.Score)
+                .ThenBy(item => item.Period)
+                .First();
         return (selected.Period, selected.Score, selected.SupportingSides, selected.Sides);
     }
 
