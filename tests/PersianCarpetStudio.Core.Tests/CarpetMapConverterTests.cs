@@ -46,4 +46,25 @@ public sealed class CarpetMapConverterTests
         Assert.Throws<ArgumentOutOfRangeException>(() => CarpetMapConverter.Convert(source, 2, 2, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => CarpetMapConverter.Convert(source, 0, 2, 8));
     }
+
+    [Fact]
+    public void Convert_ResetsPerColorProfilesWhenSourceColorsAreMerged()
+    {
+        var grid = new KnotGrid(2, 1);
+        grid.SetColorIndex(1, 0, 1);
+        var source = new CarpetDocument("merged", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30),
+            yarnProfiles: new Dictionary<int, YarnMaterialProfile>
+            {
+                [0] = new YarnMaterialProfile("Wool", 10),
+                [1] = new YarnMaterialProfile("Silk", 12)
+            });
+
+        var result = CarpetMapConverter.Convert(source, 2, 1, 1);
+
+        Assert.Single(result.Palette.ToArray());
+        Assert.Empty(result.YarnProfiles);
+    }
+
 }

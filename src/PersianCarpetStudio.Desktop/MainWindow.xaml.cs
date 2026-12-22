@@ -485,6 +485,7 @@ public partial class MainWindow : Window
             _currentDocument = CarpetPaletteEditor.RemoveUnusedColor(_currentDocument, _selectedColorIndex);
             _selectedColorIndex = Math.Clamp(_selectedColorIndex, 0, _currentDocument.Palette.Count - 1);
             _regions.Clear(); _regions.AddRange(_currentDocument.Regions);
+            var yarnProfilesWereReset = hadYarnProfiles && _currentDocument.YarnProfiles.Count == 0;
             _yarnProfiles.Clear();
             foreach (var pair in _currentDocument.YarnProfiles) _yarnProfiles[pair.Key] = pair.Value;
             _history = new KnotEditHistory(_currentDocument.Grid);
@@ -941,7 +942,7 @@ public partial class MainWindow : Window
 
         try
         {
-            var reduced = CarpetAnalyzer.Analyze(_currentDocument).UsedColorCount > maximumColors;
+            var hadYarnProfiles = _currentDocument.YarnProfiles.Count > 0;
             _currentDocument = CarpetMapConverter.Convert(_currentDocument, width, height, maximumColors);
             _regions.Clear();
             _regions.AddRange(_currentDocument.Regions);
@@ -951,9 +952,9 @@ public partial class MainWindow : Window
             RefreshMap();
             RefreshProperties();
             RefreshPalette();
-            StatusText.Text = reduced
+            StatusText.Text = yarnProfilesWereReset
                 ? $"Knot map created at {width:N0} × {height:N0} with at most {maximumColors} colors. Color consolidation reset per-color yarn profiles; recalibrate them."
-                : $"Knot map created at {width:N0} × {height:N0}; exact colors retained.";
+                : $"Knot map created at {width:N0} × {height:N0}; yarn profiles retained.";
         }
         catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or OverflowException)
         {
