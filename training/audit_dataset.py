@@ -20,6 +20,8 @@ def _read_index(index_path: Path) -> dict[str, Any]:
         index = json.loads(index_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise DatasetError(f"Cannot read dataset index: {exc}") from exc
+    if not isinstance(index, dict):
+        raise DatasetError("Dataset index root must be an object.")
     if index.get("schemaVersion") != 1 or index.get("task") != "paired-knot-map-reconstruction":
         raise DatasetError("Unsupported dataset index schema or task.")
     if not isinstance(index.get("samples"), list):
