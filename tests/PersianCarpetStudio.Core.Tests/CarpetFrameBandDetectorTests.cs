@@ -40,6 +40,8 @@ public sealed class CarpetFrameBandDetectorTests
         Assert.NotNull(suggestion);
         Assert.InRange(suggestion!.RepeatPeriodKnots, 2, 24);
         Assert.True(suggestion.RepeatConfidence >= 0.72);
+        Assert.Equal(CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom,
+            suggestion.RepeatSides);
         Assert.Contains("repeating motif", suggestion.Evidence);
     }
 
@@ -60,6 +62,7 @@ public sealed class CarpetFrameBandDetectorTests
         Assert.NotNull(suggestion);
         Assert.Equal(0, suggestion!.RepeatPeriodKnots);
         Assert.Equal(0, suggestion.RepeatSideCount);
+        Assert.Equal(CarpetFrameBandRepeatSides.None, suggestion.RepeatSides);
     }
 
     [Fact]

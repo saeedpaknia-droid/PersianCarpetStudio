@@ -12,6 +12,16 @@ public enum CarpetFrameBandRole
     InnerAccent
 }
 
+[Flags]
+public enum CarpetFrameBandRepeatSides
+{
+    None = 0,
+    Top = 1,
+    Bottom = 2,
+    Left = 4,
+    Right = 8
+}
+
 public sealed record CarpetFrameBandSuggestion(
     int Inset,
     int Thickness,
@@ -21,7 +31,8 @@ public sealed record CarpetFrameBandSuggestion(
     CarpetFrameBandRole Role = CarpetFrameBandRole.OuterFrame,
     int RepeatPeriodKnots = 0,
     double RepeatConfidence = 0,
-    int RepeatSideCount = 0);
+    int RepeatSideCount = 0,
+    CarpetFrameBandRepeatSides RepeatSides = CarpetFrameBandRepeatSides.None);
 
 /// <summary>
 /// Conservative knot-grid detector for secondary rectangular frame bands.
@@ -74,7 +85,8 @@ public static class CarpetFrameBandDetector
                     : "no stable repeated motif period found."),
                 RepeatPeriodKnots: repeat.Period,
                 RepeatConfidence: repeat.Confidence,
-                RepeatSideCount: repeat.SupportingSides));
+                RepeatSideCount: repeat.SupportingSides,
+                RepeatSides: repeat.Sides));
         }
 
         var selected = new List<CarpetFrameBandSuggestion>();
@@ -125,7 +137,7 @@ public static class CarpetFrameBandDetector
         return (bins, top, bottom, left, right);
     }
 
-    private static (int Period, double Confidence, int SupportingSides) MeasureRepeatPattern(
+    private static (int Period, double Confidence, int SupportingSides, CarpetFrameBandRepeatSides Sides) MeasureRepeatPattern(
         KnotGrid grid, int inset, int thickness)
     {
         var x0 = inset;
@@ -144,10 +156,15 @@ public static class CarpetFrameBandDetector
         var bestPeriod = 0;
         var bestScore = 0d;
         var bestSupportingSides = 0;
+        var bestSides = CarpetFrameBandRepeatSides.None;
         foreach (var period in Enumerable.Range(2, 23))
         {
-            var sideScores = new List<double>();
-            foreach (var sequence in sequences)
+            var sideScores = new List<(CarpetFrameBandRepeatSides Side, double Score)>();
+            var sideFlags = new[] { CarpetFrameBandRepeatSides.Top, CarpetFrameBandRepeatSides.Bottom,
+                CarpetFrameBandRepeatSides.Left, CarpetFrameBandRepeatSides.Right };
+            for (var sideIndex = 0; sideIndex < sequences.Length; sideIndex++)
+            {
+                var sequence = sequences[sideIndex];
             {
                 if (sequence.Length < period * 3 || sequence.Distinct().Skip(1).Any() is false)
                     continue;
@@ -164,20 +181,24 @@ public static class CarpetFrameBandDetector
                     if (sequence[i] == sequence[i - period]) matches++;
                     comparisons++;
                 }
-                if (comparisons > 0) sideScores.Add(matches / (double)comparisons);
+                if (comparisons > 0) sideScores.Add((sideFlags[sideIndex], matches / (double)comparisons));
             }
-            var supportingSides = sideScores.Count(score => score >= 0.72);
+            var supporting = sideScores.Where(item => item.Score >= 0.72).ToArray();
+            var supportingSides = supporting.Length;
             if (supportingSides < 2) continue;
-            var score = sideScores.Where(value => value >= 0.72).Average();
+            var score = supporting.Average(value => value.Score);
             if (supportingSides > bestSupportingSides ||
                 supportingSides == bestSupportingSides && score > bestScore)
             {
                 bestScore = score;
                 bestPeriod = period;
                 bestSupportingSides = supportingSides;
+                bestSides = supporting.Aggregate(CarpetFrameBandRepeatSides.None,
+                    (current, item) => current | item.Side);
             }
         }
-        return bestPeriod > 0 ? (bestPeriod, bestScore, bestSupportingSides) : (0, bestScore, bestSupportingSides);
+        return bestPeriod > 0 ? (bestPeriod, bestScore, bestSupportingSides, bestSides) :
+            (0, bestScore, bestSupportingSides, CarpetFrameBandRepeatSides.None);
     }
 
     private static int GetColorCount(KnotGrid grid)
