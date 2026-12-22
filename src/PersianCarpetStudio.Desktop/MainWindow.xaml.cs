@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     private string? _currentProjectPath;
     private readonly ScaleTransform _zoomTransform = new(1, 1);
     private readonly List<CarpetRegion> _regions = new();
+    private IReadOnlyList<CarpetRegionSuggestion> _regionSuggestions = Array.Empty<CarpetRegionSuggestion>();
     private readonly Dictionary<int, YarnMaterialProfile> _yarnProfiles = new();
 
     public MainWindow()
@@ -383,6 +384,7 @@ public partial class MainWindow : Window
     private void SetDocument(CarpetDocument document)
     {
         _currentDocument = document;
+        _regionSuggestions = Array.Empty<CarpetRegionSuggestion>();
         _regions.Clear();
         _regions.AddRange(document.Regions);
         _yarnProfiles.Clear();
@@ -1023,6 +1025,7 @@ public partial class MainWindow : Window
     {
         if (_currentDocument is null) return;
         var suggestions = CarpetRegionDetector.Suggest(_currentDocument);
+        _regionSuggestions = suggestions;
         var frameBands = CarpetFrameBandDetector.Suggest(_currentDocument.Grid);
         if (suggestions.Count == 0 && frameBands.Count == 0)
         {
@@ -1466,6 +1469,53 @@ public partial class MainWindow : Window
             Canvas.SetTop(outline, region.Y);
             RegionOverlay.Children.Add(outline);
         }
+
+        // Lower-confidence proposals remain visible as dashed review overlays.
+        foreach (var suggestion in _regionSuggestions.Where(item => item.Confidence < 0.5))
+        {
+            var region = suggestion.Region;
+            var alreadySaved = _regions.Any(existing => existing.Kind == region.Kind &&
+                existing.X == region.X && existing.Y == region.Y &&
+                existing.Width == region.Width && existing.Height == region.Height);
+            if (alreadySaved) continue;
+
+            var color = region.Kind switch
+            {
+                CarpetRegionKind.Medallion => Brushes.Gold,
+                CarpetRegionKind.Corner => Brushes.DeepSkyBlue,
+                CarpetRegionKind.Border => Brushes.Orange,
+                CarpetRegionKind.Motif => Brushes.LimeGreen,
+                _ => Brushes.Violet
+            };
+            var candidate = new Rectangle
+            {
+                Width = region.Width,
+                Height = region.Height,
+                Stroke = color,
+                StrokeThickness = 2,
+                StrokeDashArray = new DoubleCollection { 5, 3 },
+                Fill = Brushes.Transparent,
+                ToolTip = $"Review suggestion: {region.Name} — {suggestion.Confidence:P0}. {suggestion.Evidence}"
+            };
+            Canvas.SetLeft(candidate, region.X);
+            Canvas.SetTop(candidate, region.Y);
+            RegionOverlay.Children.Add(candidate);
+
+            var label = new TextBlock
+            {
+                Text = $"? {region.Name} ({suggestion.Confidence:P0})",
+                Foreground = color,
+                Background = new SolidColorBrush(Color.FromArgb(205, 24, 28, 35)),
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Padding = new Thickness(3, 1, 3, 1),
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(label, region.X);
+            Canvas.SetTop(label, region.Y);
+            RegionOverlay.Children.Add(label);
+        }
+
         if (_regions.Count > 0)
             RegionListBox.SelectedIndex = Math.Clamp(previousSelection, 0, _regions.Count - 1);
     }
