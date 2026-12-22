@@ -15,16 +15,18 @@ public sealed record CarpetResizeQualityReport(
 
 /// <summary>
 /// Evaluates palette-index maps using exact knot agreement and edge continuity.
-/// The outermost row and column are treated as the border band for this first baseline.
+/// The requested outer band thickness is used for border agreement, allowing nested frame widths to be evaluated.
 /// </summary>
 public static class CarpetResizeQualityAnalyzer
 {
-    public static CarpetResizeQualityReport Analyze(KnotGrid reference, KnotGrid candidate)
+    public static CarpetResizeQualityReport Analyze(KnotGrid reference, KnotGrid candidate, int borderThickness = 1)
     {
         ArgumentNullException.ThrowIfNull(reference);
         ArgumentNullException.ThrowIfNull(candidate);
         if (reference.Width != candidate.Width || reference.Height != candidate.Height)
             throw new ArgumentException("Knot maps must have identical dimensions for quality analysis.", nameof(candidate));
+        if (borderThickness <= 0) throw new ArgumentOutOfRangeException(nameof(borderThickness));
+        borderThickness = Math.Min(borderThickness, Math.Max(reference.Width, reference.Height));
 
         long total = (long)reference.Width * reference.Height;
         long exact = 0;
@@ -41,7 +43,8 @@ public static class CarpetResizeQualityAnalyzer
             referenceColors.Add(a);
             candidateColors.Add(b);
             if (a == b) exact++;
-            if (x == 0 || y == 0 || x == reference.Width - 1 || y == reference.Height - 1)
+            if (x < borderThickness || y < borderThickness ||
+                x >= reference.Width - borderThickness || y >= reference.Height - borderThickness)
             {
                 borderTotal++;
                 if (a == b) borderExact++;

@@ -42,6 +42,28 @@ public sealed class CarpetResizeQualityAnalyzerTests
     }
 
     [Fact]
+    public void Analyze_UsesRequestedBorderThicknessForNestedFrameQuality()
+    {
+        var reference = new KnotGrid(7, 7);
+        var candidate = new KnotGrid(7, 7);
+        reference.SetColorIndex(1, 3, 1);
+        candidate.SetColorIndex(1, 3, 0);
+
+        var outerOnly = CarpetResizeQualityAnalyzer.Analyze(reference, candidate);
+        var twoKnotBand = CarpetResizeQualityAnalyzer.Analyze(reference, candidate, borderThickness: 2);
+
+        Assert.Equal(100d, outerOnly.BorderExactMatchPercent);
+        Assert.True(twoKnotBand.BorderExactMatchPercent < 100d);
+    }
+
+    [Fact]
+    public void Analyze_RejectsNonPositiveBorderThickness()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetResizeQualityAnalyzer.Analyze(new KnotGrid(2, 2), new KnotGrid(2, 2), 0));
+    }
+
+    [Fact]
     public void Analyze_RejectsDifferentDimensions()
     {
         Assert.Throws<ArgumentException>(() =>
