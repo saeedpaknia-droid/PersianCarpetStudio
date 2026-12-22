@@ -19,9 +19,11 @@ public sealed record YarnStockMovement(
     YarnStockMovementKind Kind,
     double DeltaGrams,
     double UnitPricePerKilogram = 0,
-    string Note = "",
-    string SupplierName = "",
-    string ReferenceNumber = "");
+    string Note = "")
+{
+    public string SupplierName { get; init; } = "";
+    public string ReferenceNumber { get; init; } = "";
+}
 
 /// <summary>Validates yarn transactions and calculates stock balances from an opening quantity.</summary>
 public static class YarnStockLedger
@@ -134,7 +136,11 @@ public static class YarnStockLedger
         string supplierName = "", string referenceNumber = "")
     {
         var movement = new YarnStockMovement(Guid.NewGuid(), occurredAt, paletteIndex,
-            kind, deltaGrams, unitPricePerKilogram, note, supplierName, referenceNumber);
+            kind, deltaGrams, unitPricePerKilogram, note)
+        {
+            SupplierName = supplierName,
+            ReferenceNumber = referenceNumber
+        };
         ValidateMovement(movement);
         return movement;
     }
