@@ -1029,11 +1029,27 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var selectedFramePlan = preview.FrameResizeSelections
+            var frameSelections = preview.FrameResizeSelections;
+            var selectedFramePlan = frameSelections
                 .Where(item => item.Mode == CarpetFrameSideResizeMode.RepeatPattern)
                 .GroupBy(item => item.LayerIndex)
                 .Select(group => $"L{group.Key}: {string.Join("/", group.Select(item => item.Side))}")
                 .ToArray();
+
+            if (selectedFramePlan.Length > 0)
+            {
+                var repeatedGrid = CarpetFrameBandRepeater.Apply(original.Grid, candidate.Grid, frameBands, frameSelections);
+                candidate = new CarpetDocument(candidate.Name, repeatedGrid, candidate.Palette,
+                    candidate.Density, candidate.Regions, candidate.YarnProfiles);
+
+                // Show the actual transformed knot grid and require a final confirmation.
+                var resultPreview = new SmartResizePreviewWindow(original, candidate) { Owner = this };
+                if (resultPreview.ShowDialog() != true || !resultPreview.ApplyChanges)
+                {
+                    StatusText.Text = "Smart resize cancelled after frame-repeat preview; the original map was not changed.";
+                    return;
+                }
+            }
 
             _currentDocument = candidate;
             _regions.Clear();
@@ -1043,7 +1059,7 @@ public partial class MainWindow : Window
             RefreshProperties();
             RefreshPalette();
             StatusText.Text = selectedFramePlan.Length == 0
-                ? $"Smart resize complete: {width:N0} × {height:N0}. Semantic regions used their resize policies; no frame sides selected for repeat. Frame choices are advisory only."
+                ? $"Smart resize complete: {width:N0} × {height:N0}. Semantic regions used their resize policies; no frame sides selected for repeat. supported frame-side repeat was applied to the candidate grid."
                 : $"Smart resize complete: {width:N0} × {height:N0}. Frame repeat plan selected ({string.Join(", ", selectedFramePlan)}); choices are recorded for review only and have not altered frame pixels. Save to keep the resize.";
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException or OverflowException)

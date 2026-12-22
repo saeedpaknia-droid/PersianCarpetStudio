@@ -36,11 +36,15 @@ public sealed class CarpetFrameBandRepeaterTests
 
         var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], choices);
 
-        Assert.Equal(baseGrid.GetColorIndex(2, 2), result.GetColorIndex(2, 2));
-        Assert.Equal(baseGrid.GetColorIndex(45, 2), result.GetColorIndex(45, 2));
-        Assert.Equal(baseGrid.GetColorIndex(2, 17), result.GetColorIndex(2, 17));
-        Assert.Equal(baseGrid.GetColorIndex(45, 17), result.GetColorIndex(45, 17));
-        Assert.NotEqual(baseGrid.ToArray(), result.ToArray());
+        Assert.Equal(baseGrid.GetColorIndex(3, 3), result.GetColorIndex(3, 3));
+        Assert.Equal(baseGrid.GetColorIndex(44, 3), result.GetColorIndex(44, 3));
+        Assert.Equal(baseGrid.GetColorIndex(3, 32), result.GetColorIndex(3, 32));
+        Assert.Equal(baseGrid.GetColorIndex(44, 32), result.GetColorIndex(44, 32));
+        Assert.Equal(baseGrid.GetColorIndex(4, 15), result.GetColorIndex(4, 15));
+        Assert.Equal(baseGrid.GetColorIndex(43, 15), result.GetColorIndex(43, 15));
+        Assert.NotEqual(baseGrid.GetColorIndex(10, 4), result.GetColorIndex(10, 4));
+        Assert.NotEqual(baseGrid.GetColorIndex(10, 31), result.GetColorIndex(10, 31));
+        Assert.False(baseGrid.ToArray().SequenceEqual(result.ToArray()));
         Assert.Equal(0, source.GetColorIndex(0, 0));
     }
 
