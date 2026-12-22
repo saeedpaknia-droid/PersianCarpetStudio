@@ -19,6 +19,8 @@ public sealed class YarnStockLedgerWindow : Window
     private readonly TextBox _price = new() { Text = "0", MinWidth = 100, Padding = new Thickness(5) };
     private readonly DatePicker _date = new() { SelectedDate = DateTime.Today, MinWidth = 130 };
     private readonly TextBox _note = new() { MinWidth = 180, Padding = new Thickness(5) };
+    private readonly TextBox _supplier = new() { MinWidth = 150, Padding = new Thickness(5) };
+    private readonly TextBox _reference = new() { MinWidth = 130, Padding = new Thickness(5) };
     private readonly TextBlock _balance = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
     private readonly ListView _history = new() { MinHeight = 180 };
 
@@ -71,13 +73,15 @@ public sealed class YarnStockLedgerWindow : Window
             Margin = new Thickness(0, 0, 0, 8)
         });
 
-        var fields = new UniformGrid { Columns = 3, Rows = 2 };
+        var fields = new UniformGrid { Columns = 4, Rows = 2 };
         AddField(fields, "Palette color", _palette);
         AddField(fields, "Movement type", _kind);
         AddField(fields, "Quantity (g; adjustment may be signed)", _quantity);
         AddField(fields, "Purchase price per kg", _price);
         AddField(fields, "Transaction date", _date);
         AddField(fields, "Note / project reference", _note);
+        AddField(fields, "Supplier (purchase)", _supplier);
+        AddField(fields, "Invoice / receipt number", _reference);
         editor.Children.Add(fields);
 
         var add = new Button
@@ -99,7 +103,9 @@ public sealed class YarnStockLedgerWindow : Window
         AddColumn(grid, "Movement", "Kind", 115);
         AddColumn(grid, "Delta (g)", "Delta", 95);
         AddColumn(grid, "Price / kg", "Price", 105);
-        AddColumn(grid, "Note", "Note", 300);
+        AddColumn(grid, "Supplier", "Supplier", 140);
+        AddColumn(grid, "Invoice / ref.", "Reference", 120);
+        AddColumn(grid, "Note", "Note", 220);
         _history.View = grid;
         root.Children.Add(_history);
 
@@ -188,7 +194,7 @@ public sealed class YarnStockLedgerWindow : Window
         {
             movement = kind switch
             {
-                YarnStockMovementKind.Purchase => YarnStockLedger.Purchase(paletteIndex, grams, price, occurredAt, note),
+                YarnStockMovementKind.Purchase => YarnStockLedger.Purchase(paletteIndex, grams, price, occurredAt, note, _supplier.Text.Trim(), _reference.Text.Trim()),
                 YarnStockMovementKind.Consumption => YarnStockLedger.Consumption(paletteIndex, grams, occurredAt, note),
                 YarnStockMovementKind.Adjustment => YarnStockLedger.Adjustment(paletteIndex, grams, occurredAt, note),
                 _ => throw new ArgumentOutOfRangeException(nameof(kind))
@@ -203,6 +209,8 @@ public sealed class YarnStockLedgerWindow : Window
             RefreshHistoryAndBalances();
             _quantity.Text = "100";
             _note.Clear();
+            _supplier.Clear();
+            _reference.Clear();
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
@@ -220,6 +228,8 @@ public sealed class YarnStockLedgerWindow : Window
                 item.Kind.ToString(),
                 item.DeltaGrams.ToString("+0.##;-0.##;0", CultureInfo.CurrentCulture),
                 item.UnitPricePerKilogram.ToString("N0", CultureInfo.CurrentCulture),
+                item.SupplierName,
+                item.ReferenceNumber,
                 item.Note))
             .ToArray();
 
@@ -243,5 +253,5 @@ public sealed class YarnStockLedgerWindow : Window
         _balance.Text = "CURRENT BALANCE BY COLOR\n" + string.Join("\n", balances);
     }
 
-    private sealed record MovementRow(string Date, string Palette, string Kind, string Delta, string Price, string Note);
+    private sealed record MovementRow(string Date, string Palette, string Kind, string Delta, string Price, string Supplier, string Reference, string Note);
 }
