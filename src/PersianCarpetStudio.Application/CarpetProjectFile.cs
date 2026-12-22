@@ -55,10 +55,28 @@ public static class CarpetProjectFile
             ?? throw new InvalidDataException("The project file is empty or invalid.");
         if (data.SchemaVersion is < 1 or > CurrentSchemaVersion)
             throw new InvalidDataException($"Unsupported project schema version: {data.SchemaVersion}.");
-        if (data.Width <= 0 || data.Height <= 0 || data.Cells is null || data.Palette is null)
-            throw new InvalidDataException("The project file is missing required grid or palette data.");
-        if (data.Cells.Length != checked(data.Width * data.Height))
+        if (string.IsNullOrWhiteSpace(data.Name) ||
+            data.Width <= 0 || data.Height <= 0 ||
+            data.Cells is null || data.Palette is null || data.Palette.Length == 0)
+            throw new InvalidDataException("The project file is missing required name, grid, or palette data.");
+
+        int expectedCellCount;
+        try
+        {
+            expectedCellCount = checked(data.Width * data.Height);
+        }
+        catch (OverflowException exception)
+        {
+            throw new InvalidDataException("The project grid dimensions are too large.", exception);
+        }
+
+        if (data.Cells.Length != expectedCellCount)
             throw new InvalidDataException("The knot data length does not match the grid dimensions.");
+        if (data.Cells.Any(index => index < 0 || index >= data.Palette.Length))
+            throw new InvalidDataException("The project contains a knot that references an invalid palette index.");
+        if (!double.IsFinite(data.HorizontalDensity) || data.HorizontalDensity <= 0 ||
+            !double.IsFinite(data.VerticalDensity) || data.VerticalDensity <= 0)
+            throw new InvalidDataException("The project contains invalid knot-density values.");
 
         var grid = new KnotGrid(data.Width, data.Height);
         for (var y = 0; y < data.Height; y++)
