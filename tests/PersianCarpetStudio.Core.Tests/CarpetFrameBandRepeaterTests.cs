@@ -217,4 +217,74 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.Equal(baseGrid.ToArray(), result.ToArray());
     }
 
+
+    [Fact]
+    public void Apply_PreservesAllFourCornerPatchesWhenAllSidesRepeat()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            source.SetColorIndex(x, y, (x * 3 + y * 5) % 11 + 1);
+
+        var baseGrid = new KnotGrid(48, 36, 20);
+        var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "corner preservation",
+            LayerIndex: 1, RepeatPeriodKnots: 4, RepeatConfidence: 0.9,
+            RepeatSideCount: 4,
+            RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom |
+                         CarpetFrameBandRepeatSides.Left | CarpetFrameBandRepeatSides.Right);
+        var selections = new[]
+        {
+            CarpetFrameBandRepeatSides.Top, CarpetFrameBandRepeatSides.Bottom,
+            CarpetFrameBandRepeatSides.Left, CarpetFrameBandRepeatSides.Right
+        }.Select(side => new CarpetFrameSideResizeRecommendation(side,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1)).ToArray();
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], selections);
+
+        // Each 3x3 corner patch belongs to the ordinary resize and is never overwritten
+        // by either adjacent side-repeat operation.
+        AssertCornerUnchanged(baseGrid, result, 3, 3, 3);
+        AssertCornerUnchanged(baseGrid, result, 42, 3, 3);
+        AssertCornerUnchanged(baseGrid, result, 3, 30, 3);
+        AssertCornerUnchanged(baseGrid, result, 42, 30, 3);
+        Assert.NotEqual(baseGrid.GetColorIndex(12, 4), result.GetColorIndex(12, 4));
+        Assert.NotEqual(baseGrid.GetColorIndex(4, 12), result.GetColorIndex(4, 12));
+    }
+
+    [Fact]
+    public void Apply_PreservesSharedCornerWhenOnlyAdjacentSidesRepeat()
+    {
+        var source = new KnotGrid(32, 24);
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            source.SetColorIndex(x, y, (x + y * 2) % 9 + 1);
+
+        var baseGrid = new KnotGrid(48, 36, 20);
+        var band = new CarpetFrameBandSuggestion(2, 2, 0.9, "adjacent corner",
+            LayerIndex: 1, RepeatPeriodKnots: 4, RepeatConfidence: 0.9,
+            RepeatSideCount: 2,
+            RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Left);
+        var selections = new[]
+        {
+            CarpetFrameBandRepeatSides.Top, CarpetFrameBandRepeatSides.Left
+        }.Select(side => new CarpetFrameSideResizeRecommendation(side,
+            CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1)).ToArray();
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], selections);
+
+        AssertCornerUnchanged(baseGrid, result, 3, 3, 3);
+        Assert.NotEqual(baseGrid.GetColorIndex(12, 4), result.GetColorIndex(12, 4));
+        Assert.NotEqual(baseGrid.GetColorIndex(4, 12), result.GetColorIndex(4, 12));
+        Assert.Equal(baseGrid.GetColorIndex(43, 4), result.GetColorIndex(43, 4));
+        Assert.Equal(baseGrid.GetColorIndex(4, 31), result.GetColorIndex(4, 31));
+    }
+
+    private static void AssertCornerUnchanged(KnotGrid expected, KnotGrid actual,
+        int x0, int y0, int size)
+    {
+        for (var y = y0; y < y0 + size; y++)
+        for (var x = x0; x < x0 + size; x++)
+            Assert.Equal(expected.GetColorIndex(x, y), actual.GetColorIndex(x, y));
+    }
+
 }
