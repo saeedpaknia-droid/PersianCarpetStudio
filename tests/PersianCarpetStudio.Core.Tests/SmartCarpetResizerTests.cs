@@ -188,6 +188,40 @@ public sealed class SmartCarpetResizerTests
             (resizedRegion.X, resizedRegion.Y, resizedRegion.Width, resizedRegion.Height));
     }
     
+    [Fact]
+    public void Resize_RepeatAlongLongAxis_HandlesWideAndShallowTarget()
+    {
+        var grid = new KnotGrid(4, 2);
+        grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1);
+        grid.SetColorIndex(2, 0, 1); grid.SetColorIndex(3, 0, 0);
+        grid.SetColorIndex(0, 1, 1); grid.SetColorIndex(1, 1, 0);
+        grid.SetColorIndex(2, 1, 0); grid.SetColorIndex(3, 1, 1);
+        var document = CreateDocument(grid,
+            new CarpetRegion("Top border", CarpetRegionKind.Border, 0, 0, 4, 2, RegionResizePolicy.RepeatAlongLongAxis));
+
+        var result = SmartCarpetResizer.Resize(document, 8, 1);
+
+        Assert.Equal(new[] { 0, 1, 1, 0, 0, 1, 1, 0 }, result.Grid.ToArray());
+        Assert.Single(result.Regions).ValidateAgainst(result.Grid);
+    }
+
+    [Fact]
+    public void Resize_RepeatAlongLongAxis_HandlesNarrowAndTallTarget()
+    {
+        var grid = new KnotGrid(2, 4);
+        grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1);
+        grid.SetColorIndex(0, 1, 1); grid.SetColorIndex(1, 1, 0);
+        grid.SetColorIndex(0, 2, 1); grid.SetColorIndex(1, 2, 1);
+        grid.SetColorIndex(0, 3, 0); grid.SetColorIndex(1, 3, 0);
+        var document = CreateDocument(grid,
+            new CarpetRegion("Left border", CarpetRegionKind.Border, 0, 0, 2, 4, RegionResizePolicy.RepeatAlongLongAxis));
+
+        var result = SmartCarpetResizer.Resize(document, 1, 8);
+
+        Assert.Equal(new[] { 0, 1, 1, 0, 1, 1, 0, 0 }, result.Grid.ToArray());
+        Assert.Single(result.Regions).ValidateAgainst(result.Grid);
+    }
+
     [Theory]
     [InlineData(0, 4)]
     [InlineData(4, 0)]
