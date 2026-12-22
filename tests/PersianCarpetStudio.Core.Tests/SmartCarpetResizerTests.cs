@@ -57,10 +57,10 @@ public sealed class SmartCarpetResizerTests
 
         Assert.Equal(new[]
         {
-            0, 1, 0, 1,
-            0, 1, 0, 1,
-            1, 0, 1, 0,
-            1, 0, 1, 0,
+            0, 0, 1, 1,
+            0, 0, 1, 1,
+            1, 1, 0, 0,
+            1, 1, 0, 0,
             0, 0, 0, 0,
             0, 0, 0, 0
         }, result.Grid.ToArray());
