@@ -127,4 +127,28 @@ public sealed class SmartCarpetResizerTests
         Assert.Contains("Medallion", error.Message);
         Assert.Contains("Motif", error.Message);
     }
+
+    [Fact]
+    public void Resize_FitToBoundsScalesRegionAcrossBothAxesWithoutCreatingPaletteColors()
+    {
+        var grid = new KnotGrid(4, 2);
+        grid.SetColorIndex(1, 0, 0); grid.SetColorIndex(2, 0, 1);
+        grid.SetColorIndex(1, 1, 1); grid.SetColorIndex(2, 1, 0);
+        var document = CreateDocument(grid,
+            new CarpetRegion("Motif", CarpetRegionKind.Motif, 1, 0, 2, 2, RegionResizePolicy.FitToBounds));
+
+        var result = SmartCarpetResizer.Resize(document, 8, 4);
+
+        Assert.Equal(new[]
+        {
+            0, 0, 0, 0, 1, 1, 0, 0,
+            0, 0, 0, 0, 1, 1, 0, 0,
+            0, 0, 1, 1, 0, 0, 0, 0,
+            0, 0, 1, 1, 0, 0, 0, 0
+        }, result.Grid.ToArray());
+        Assert.All(result.Grid.ToArray(), index => Assert.InRange(index, 0, 1));
+        var resizedRegion = Assert.Single(result.Regions);
+        Assert.Equal((2, 0, 4, 4),
+            (resizedRegion.X, resizedRegion.Y, resizedRegion.Width, resizedRegion.Height));
+    }
 }
