@@ -1121,7 +1121,7 @@ public partial class MainWindow : Window
         var kind = (CarpetRegionKind)Math.Clamp(RegionKindBox.SelectedIndex, 0, 4);
         try
         {
-            var policy = (RegionResizePolicy)Math.Clamp(RegionResizePolicyBox.SelectedIndex, 0, 3);
+            var policy = (RegionResizePolicy)Math.Clamp(RegionResizePolicyBox.SelectedIndex, 0, 4);
             var updated = new CarpetRegion(name, kind, x, y, width, height, policy);
             updated.ValidateAgainst(_currentDocument.Grid);
             var index = RegionListBox.SelectedIndex;

@@ -137,6 +137,7 @@
                         <ComboBoxItem Content="Fit to bounds"/>
                         <ComboBoxItem Content="Repeat pattern"/>
                         <ComboBoxItem Content="Independent (standard resize)"/>
+                        <ComboBoxItem Content="Repeat along long axis (border strip)"/>
                     </ComboBox>
                     <TextBlock Text="Selected region position and size (knots)" Foreground="#FFB8BEC8" Margin="0,6,0,3" TextWrapping="Wrap"/>
                     <UniformGrid Columns="2" Margin="0,2,0,5">

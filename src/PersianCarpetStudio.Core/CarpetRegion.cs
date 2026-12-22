@@ -4,7 +4,7 @@ namespace PersianCarpetStudio.Core;
 public enum CarpetRegionKind { Medallion, Corner, Border, Motif, Custom }
 
 /// <summary>How an area should behave when its destination bounds change.</summary>
-public enum RegionResizePolicy { PreserveAspect, FitToBounds, RepeatPattern, Independent }
+public enum RegionResizePolicy { PreserveAspect, FitToBounds, RepeatPattern, Independent, RepeatAlongLongAxis }
 
 /// <summary>
 /// Describes a rectangular, knot-aligned carpet region. Coordinates are zero-based;

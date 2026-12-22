@@ -23,6 +23,50 @@ public sealed class SmartCarpetResizerTests
     }
 
     [Fact]
+    public void Resize_RepeatAlongLongAxis_RepeatsHorizontalBorderWithoutTilingThickness()
+    {
+        var grid = new KnotGrid(3, 2);
+        // Distinct rows make accidental vertical tiling visible.
+        grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1); grid.SetColorIndex(2, 0, 0);
+        grid.SetColorIndex(0, 1, 1); grid.SetColorIndex(1, 1, 1); grid.SetColorIndex(2, 1, 0);
+        var document = CreateDocument(grid,
+            new CarpetRegion("Top border", CarpetRegionKind.Border, 0, 0, 3, 2, RegionResizePolicy.RepeatAlongLongAxis));
+
+        var result = SmartCarpetResizer.Resize(document, 6, 4);
+
+        Assert.Equal(new[]
+        {
+            0, 1, 0, 0, 1, 0,
+            0, 1, 0, 0, 1, 0,
+            1, 1, 0, 1, 1, 0,
+            1, 1, 0, 1, 1, 0
+        }, result.Grid.ToArray());
+    }
+
+    [Fact]
+    public void Resize_RepeatAlongLongAxis_RepeatsVerticalBorderAlongHeight()
+    {
+        var grid = new KnotGrid(2, 3);
+        grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1);
+        grid.SetColorIndex(0, 1, 1); grid.SetColorIndex(1, 1, 0);
+        grid.SetColorIndex(0, 2, 0); grid.SetColorIndex(1, 2, 0);
+        var document = CreateDocument(grid,
+            new CarpetRegion("Left border", CarpetRegionKind.Border, 0, 0, 2, 3, RegionResizePolicy.RepeatAlongLongAxis));
+
+        var result = SmartCarpetResizer.Resize(document, 4, 6);
+
+        Assert.Equal(new[]
+        {
+            0, 1, 0, 1,
+            0, 1, 0, 1,
+            1, 0, 1, 0,
+            1, 0, 1, 0,
+            0, 0, 0, 0,
+            0, 0, 0, 0
+        }, result.Grid.ToArray());
+    }
+
+    [Fact]
     public void Resize_PreserveAspectCentersRegionWithoutStretching()
     {
         var grid = new KnotGrid(2, 2);

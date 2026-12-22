@@ -69,6 +69,25 @@ public static class SmartCarpetResizer
                 continue;
             }
 
+            if (region.ResizePolicy == RegionResizePolicy.RepeatAlongLongAxis)
+            {
+                // Repeat along the longer source axis while scaling the strip thickness.
+                // Horizontal borders repeat columns; vertical borders repeat rows.
+                var repeatHorizontally = region.Width >= region.Height;
+                for (var y = 0; y < targetHeight; y++)
+                for (var x = 0; x < targetWidth; x++)
+                {
+                    var sx = repeatHorizontally
+                        ? region.X + (x % region.Width)
+                        : region.X + Math.Min(region.Width - 1, (int)((long)x * region.Width / targetWidth));
+                    var sy = repeatHorizontally
+                        ? region.Y + Math.Min(region.Height - 1, (int)((long)y * region.Height / targetHeight))
+                        : region.Y + (y % region.Height);
+                    grid.SetColorIndex(left + x, top + y, source.Grid.GetColorIndex(sx, sy));
+                }
+                continue;
+            }
+
             if (region.ResizePolicy == RegionResizePolicy.PreserveAspect)
             {
                 var scale = Math.Min((double)targetWidth / region.Width, (double)targetHeight / region.Height);
