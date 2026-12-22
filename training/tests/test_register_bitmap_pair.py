@@ -1,7 +1,26 @@
 """Regression tests for indexed bitmap registration helpers."""
 import unittest
 import numpy as np
-from training.register_bitmap_pair import map_to_palette, diagnostic_images
+from training.register_bitmap_pair import (
+    map_to_palette, diagnostic_images, dimension_scale_homography
+)
+
+class DimensionScaleHomographyTests(unittest.TestCase):
+    def test_uses_center_aligned_pixel_coordinate_scale(self):
+        transform = dimension_scale_homography((900, 600), (2800, 2000))
+        sx = 2000 / 600
+        sy = 2800 / 900
+        expected = np.array([
+            [sx, 0.0, (sx - 1.0) / 2.0],
+            [0.0, sy, (sy - 1.0) / 2.0],
+            [0.0, 0.0, 1.0],
+        ])
+        np.testing.assert_allclose(transform, expected)
+
+    def test_rejects_non_positive_dimensions(self):
+        with self.assertRaises(ValueError):
+            dimension_scale_homography((0, 600), (2800, 2000))
+
 
 class DiagnosticImageTests(unittest.TestCase):
     def test_diagnostics_distinguish_match_mismatch_and_outside_overlap(self):
