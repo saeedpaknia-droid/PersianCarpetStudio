@@ -52,6 +52,7 @@ public static class CarpetRegionDetector
         var centerContrast = RectangleContrast(grid, centerX, centerY, centerWidth, centerHeight);
         var centerShape = FindForegroundShapeBounds(grid, centerX, centerY, centerWidth, centerHeight);
         var centerShapeCoherence = centerShape?.Coherence ?? 0;
+        var centerShapeDensity = centerShape?.Density ?? 0;
 
         // Border strips deliberately stop before corner blocks. This makes the proposed
         // semantic regions non-overlapping and safe to activate together in smart resize.
@@ -94,7 +95,7 @@ public static class CarpetRegionDetector
         var medallionY = centerY;
         var medallionWidth = centerWidth;
         var medallionHeight = centerHeight;
-        if (centerShape is { Coherence: >= 0.55 } shape &&
+        if (centerShape is { Coherence: >= 0.55, Density: >= 0.08 } shape &&
             shape.Width >= 3 && shape.Height >= 3)
         {
             // Add a small safety margin so the crop retains the outer motif knots.
@@ -109,7 +110,7 @@ public static class CarpetRegionDetector
         Add("Central medallion candidate", CarpetRegionKind.Medallion,
             medallionX, medallionY, medallionWidth, medallionHeight,
             medallionConfidence,
-            $"Local symmetry: {centerSymmetry:P0}; field contrast: {centerContrast:P0}; connected motif coherence: {centerShapeCoherence:P0}; bounds refined from connected foreground knots.");
+            $"Local symmetry: {centerSymmetry:P0}; field contrast: {centerContrast:P0}; connected motif coherence: {centerShapeCoherence:P0}; motif bounding-box fill: {centerShapeDensity:P0}; bounds refined only when the connected component has sufficient area density.");
 
         return suggestions.OrderByDescending(item => item.Confidence).ToArray();
 
@@ -241,7 +242,7 @@ public static class CarpetRegionDetector
         return 1 - Cosine(center, surrounding);
     }
 
-    private static (int X, int Y, int Width, int Height, double Coherence)? FindForegroundShapeBounds(
+    private static (int X, int Y, int Width, int Height, double Coherence, double Density)? FindForegroundShapeBounds(
         KnotGrid grid, int x, int y, int width, int height)
     {
         // Use the most common color in a narrow ring as a background estimate.
@@ -317,8 +318,12 @@ public static class CarpetRegionDetector
             bestBottom = maxY;
         }
         if (largest == 0) return null;
-        return (x + bestLeft, y + bestTop, bestRight - bestLeft + 1,
-            bestBottom - bestTop + 1, largest / (double)foregroundCount);
+        var boundsWidth = bestRight - bestLeft + 1;
+        var boundsHeight = bestBottom - bestTop + 1;
+        var boundsArea = (long)boundsWidth * boundsHeight;
+        var density = boundsArea == 0 ? 0 : largest / (double)boundsArea;
+        return (x + bestLeft, y + bestTop, boundsWidth,
+            boundsHeight, largest / (double)foregroundCount, density);
 
         void Visit(int px, int py)
         {

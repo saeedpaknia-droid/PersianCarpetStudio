@@ -210,6 +210,84 @@ public sealed class CarpetRegionDetectorTests
             new CarpetDensity(30, 30));
     }
 
+
+    [Fact]
+    public void Suggest_RefinesEllipticalMedallionUsingDenseConnectedShape()
+    {
+        var grid = new KnotGrid(120, 100);
+        const int centerX = 60;
+        const int centerY = 50;
+        for (var y = 0; y < 28; y++)
+        for (var x = 0; x < 36; x++)
+        {
+            var dx = (x - 17.5) / 17.5;
+            var dy = (y - 13.5) / 13.5;
+            if (dx * dx + dy * dy <= 1)
+                grid.SetColorIndex(centerX - 18 + x, centerY - 14 + y, 1);
+        }
+
+        var document = new CarpetDocument("ellipse-medallion", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30));
+        var suggestion = CarpetRegionDetector.Suggest(document)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion);
+
+        Assert.True(suggestion.Region.Width < 48);
+        Assert.True(suggestion.Region.Height < 40);
+        Assert.Contains("motif bounding-box fill", suggestion.Evidence);
+        suggestion.Region.ValidateAgainst(grid);
+    }
+
+    [Fact]
+    public void Suggest_RefinesConnectedFourLobedMedallionWithoutTrimmingOuterLobes()
+    {
+        var grid = new KnotGrid(120, 100);
+        const int left = 42;
+        const int top = 32;
+        // Four overlapping disks create a connected, four-lobed ornamental silhouette.
+        for (var y = 0; y < 36; y++)
+        for (var x = 0; x < 36; x++)
+        {
+            var inHorizontal = Math.Pow((x - 17.5) / 17.5, 2) +
+                               Math.Pow((y - 17.5) / 10.5, 2) <= 1;
+            var inVertical = Math.Pow((x - 17.5) / 10.5, 2) +
+                             Math.Pow((y - 17.5) / 17.5, 2) <= 1;
+            if (inHorizontal || inVertical)
+                grid.SetColorIndex(left + x, top + y, 1);
+        }
+
+        var document = new CarpetDocument("four-lobed-medallion", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30));
+        var suggestion = CarpetRegionDetector.Suggest(document)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion);
+
+        Assert.True(suggestion.Region.Width >= 34,
+            $"Expected the outer horizontal lobes to remain in bounds, got {suggestion.Region.Width}.");
+        Assert.True(suggestion.Region.Height >= 34,
+            $"Expected the outer vertical lobes to remain in bounds, got {suggestion.Region.Height}.");
+        Assert.Contains("motif bounding-box fill", suggestion.Evidence);
+        suggestion.Region.ValidateAgainst(grid);
+    }
+
+    [Fact]
+    public void Suggest_DoesNotTightCropSparseDiagonalNoiseAsMedallion()
+    {
+        var grid = new KnotGrid(100, 80);
+        for (var offset = 0; offset < 20; offset++)
+            grid.SetColorIndex(40 + offset, 29 + offset, 1);
+
+        var document = new CarpetDocument("sparse-diagonal-noise", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30));
+        var suggestion = CarpetRegionDetector.Suggest(document)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion);
+
+        Assert.Equal(40, suggestion.Region.Width);
+        Assert.Equal(32, suggestion.Region.Height);
+        Assert.Contains("motif bounding-box fill", suggestion.Evidence);
+    }
+
     [Fact]
     public void Suggest_IsEmptyWhenMapHasOnlyOneColor()
     {
