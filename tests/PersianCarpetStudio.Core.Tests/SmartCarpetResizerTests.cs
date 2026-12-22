@@ -103,6 +103,20 @@ public sealed class SmartCarpetResizerTests
     }
 
     [Fact]
+    [Fact]
+    public void Resize_RejectsDisjointRegionsThatCollapseOntoSameTargetKnot()
+    {
+        var grid = new KnotGrid(10, 2);
+        var document = CreateDocument(grid,
+            new CarpetRegion("First border", CarpetRegionKind.Border, 0, 0, 1, 2, RegionResizePolicy.FitToBounds),
+            new CarpetRegion("Second border", CarpetRegionKind.Border, 1, 0, 1, 2, RegionResizePolicy.FitToBounds));
+
+        var error = Assert.Throws<InvalidOperationException>(() => SmartCarpetResizer.Resize(document, 1, 2));
+
+        Assert.Contains("First border", error.Message);
+        Assert.Contains("Second border", error.Message);
+    }
+
     public void Resize_RejectsOverlappingActiveRegionsInsteadOfSilentlyOverwriting()
     {
         var grid = new KnotGrid(8, 8);

@@ -50,9 +50,9 @@ public sealed class SmartResizePreviewWindow : Window
             Margin = new Thickness(0, 12, 0, 0)
         };
         var cancel = new Button { Content = "Cancel", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), IsCancel = true };
-        cancel.Click += (_, _) => { ApplyChanges = false; Close(); };
+        cancel.Click += (_, _) => { ApplyChanges = false; DialogResult = false; };
         var apply = new Button { Content = "Apply resize", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), IsDefault = true };
-        apply.Click += (_, _) => { ApplyChanges = true; Close(); };
+        apply.Click += (_, _) => { ApplyChanges = true; DialogResult = true; };
         toolbar.Children.Add(cancel);
         toolbar.Children.Add(apply);
         DockPanel.SetDock(toolbar, Dock.Bottom);
