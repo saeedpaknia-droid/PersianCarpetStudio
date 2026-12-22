@@ -43,12 +43,12 @@ public sealed class CarpetFrameBandRepeaterTests
         Assert.Equal(baseGrid.GetColorIndex(44, 32), result.GetColorIndex(44, 32));
         Assert.Equal(baseGrid.GetColorIndex(4, 15), result.GetColorIndex(4, 15));
         Assert.Equal(baseGrid.GetColorIndex(43, 15), result.GetColorIndex(43, 15));
-        Assert.True(Enumerable.Range(6, 36).Any(x =>
+        Assert.Contains(Enumerable.Range(6, 36), x =>
             Enumerable.Range(4, 2).Any(y =>
-                baseGrid.GetColorIndex(x, y) != result.GetColorIndex(x, y))));
-        Assert.True(Enumerable.Range(6, 36).Any(x =>
+                baseGrid.GetColorIndex(x, y) != result.GetColorIndex(x, y)));
+        Assert.Contains(Enumerable.Range(6, 36), x =>
             Enumerable.Range(30, 2).Any(y =>
-                baseGrid.GetColorIndex(x, y) != result.GetColorIndex(x, y))));
+                baseGrid.GetColorIndex(x, y) != result.GetColorIndex(x, y)));
         Assert.False(baseGrid.ToArray().SequenceEqual(result.ToArray()));
         Assert.Equal(originalSource, source.ToArray());
     }
