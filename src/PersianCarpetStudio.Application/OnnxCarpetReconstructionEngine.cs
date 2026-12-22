@@ -42,11 +42,11 @@ public sealed class OnnxCarpetReconstructionEngine
         for (var index = 0; index < paletteSize; index++)
         {
             var color = source.Palette[index];
-            var offset = index * 4;
-            paletteData[offset] = color.Red / 255f;
-            paletteData[offset + 1] = color.Green / 255f;
-            paletteData[offset + 2] = color.Blue / 255f;
-            paletteData[offset + 3] = color.Alpha / 255f;
+            var paletteOffset = index * 4;
+            paletteData[paletteOffset] = color.Red / 255f;
+            paletteData[paletteOffset + 1] = color.Green / 255f;
+            paletteData[paletteOffset + 2] = color.Blue / 255f;
+            paletteData[paletteOffset + 3] = color.Alpha / 255f;
         }
 
         var targetSize = new long[] { targetHeight, targetWidth };
@@ -62,7 +62,7 @@ public sealed class OnnxCarpetReconstructionEngine
 
         using var outputs = session.Run(inputs, ["palette_logits"]);
         var logits = outputs.Single(output => output.Name == "palette_logits").AsTensor<float>();
-        if (logits.Dimensions.Count != 4 ||
+        if (logits.Dimensions.Length != 4 ||
             logits.Dimensions[0] != 1 ||
             logits.Dimensions[1] != targetHeight ||
             logits.Dimensions[2] != targetWidth ||
