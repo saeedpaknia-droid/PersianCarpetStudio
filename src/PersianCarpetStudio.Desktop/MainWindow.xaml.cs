@@ -2368,8 +2368,15 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (!TryGetYarnPackageWeight(out var packageGrams)) return;
+        var packagePlans = BuildYarnPackagePlans(estimate, packageGrams);
+        var totalPackages = packagePlans.Sum(item => item.Plan.PackagesToBuy);
+        var totalPurchasedGrams = packagePlans.Sum(item => item.Plan.PurchasedGrams);
+        var totalSurplusGrams = packagePlans.Sum(item => item.Plan.SurplusGrams);
+        var packageBasedCost = packagePlans.Sum(item => item.Plan.EstimatedCost);
+
         var currencyUnit = YarnCurrencyUnitBox.Text.Trim();
-        if (estimate.TotalEstimatedPurchaseCost > 0 && string.IsNullOrWhiteSpace(currencyUnit))
+        if (packageBasedCost > 0 && string.IsNullOrWhiteSpace(currencyUnit))
         {
             MessageBox.Show(this, "Enter the currency unit used for purchase prices before exporting.",
                 "Currency unit required", MessageBoxButton.OK, MessageBoxImage.Warning);
