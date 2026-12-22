@@ -28,6 +28,11 @@ public sealed class CarpetProjectFileTests
             {
                 [0] = new("Wool", 2.5, 120, 450000),
                 [1] = new("Silk", 1.2, 45, 1800000)
+            },
+            new[]
+            {
+                YarnStockLedger.Purchase(0, 500, 450000, DateTimeOffset.Parse("2026-12-22T10:00:00Z"), "Bought wool"),
+                YarnStockLedger.Consumption(0, 75, DateTimeOffset.Parse("2026-12-22T11:00:00Z"), "Used wool")
             });
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
 
@@ -44,6 +49,10 @@ public sealed class CarpetProjectFileTests
             Assert.Equal(source.YarnProfiles.OrderBy(pair => pair.Key), loaded.YarnProfiles.OrderBy(pair => pair.Key));
             Assert.Equal(450000, loaded.YarnProfiles[0].PricePerKilogram);
             Assert.Equal(1800000, loaded.YarnProfiles[1].PricePerKilogram);
+            Assert.Equal(2, loaded.YarnStockMovements.Count);
+            Assert.Equal(500, loaded.YarnStockMovements[0].DeltaGrams);
+            Assert.Equal(-75, loaded.YarnStockMovements[1].DeltaGrams);
+            Assert.Equal(545, YarnStockLedger.GetBalance(120, loaded.YarnStockMovements, 0));
         }
         finally
         {
