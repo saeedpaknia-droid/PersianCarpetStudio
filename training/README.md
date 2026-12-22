@@ -39,3 +39,46 @@ Keep held-out carpet projects for validation and final evaluation.
 No training run or trained ONNX weights are included yet. The dataset must be
 collected and reviewed first; the preparation script intentionally does not
 invent pairs, synthesize labels, or claim model quality.
+
+
+## Train and export a compatible ONNX model
+
+The repository now includes a palette-aware residual CNN and a supervised training
+entry point. Training is intentionally separate from the Windows application:
+the application runs ONNX inference, while Python is used to train and package
+the model.
+
+Install the optional training dependencies:
+
+\`\`\`bash
+python -m pip install -r training/requirements.txt
+\`\`\`
+
+Prepare the exported pairs as described above, then train:
+
+\`\`\`bash
+python training/train_model.py --input-dir training/samples --index-path training/prepared/dataset-index.json --epochs 30 --device cpu
+\`\`\`
+
+Use \`--device auto\` to select CUDA when a compatible PyTorch/CUDA installation
+is available. CPU mode is the safest default on older workstation GPUs. Training
+processes one carpet pair at a time; large, high-resolution maps can require
+substantial memory and time. Start with a small, representative dataset and
+inspect the held-out project accuracy before trusting the output.
+
+The command writes a PyTorch checkpoint and two ONNX package files under
+\`training/output/\` by default:
+- \`carpet-reconstruction.onnx\`
+- \`carpet-reconstruction.manifest.json\`
+
+Select the generated manifest in the Windows AI Resize panel. The manifest
+contains the SHA-256 checksum and the exact tensor contract expected by the
+desktop ONNX runtime. The ONNX model scores only the source palette entries;
+the application converts scores to discrete palette indices, never blended
+RGB colors.
+
+The model is an initial trainable baseline, not a pre-trained production model.
+Its quality depends on the size, correctness, diversity, and human review of
+the paired carpet maps. A successful training run or export is not itself proof
+of acceptable carpet-design quality. Keep held-out carpet projects for
+validation and review reconstructed maps before using them for production.
