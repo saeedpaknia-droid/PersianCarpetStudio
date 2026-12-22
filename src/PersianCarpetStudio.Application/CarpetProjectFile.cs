@@ -78,7 +78,39 @@ public static class CarpetProjectFile
             !double.IsFinite(data.VerticalDensity) || data.VerticalDensity <= 0)
             throw new InvalidDataException("The project contains invalid knot-density values.");
 
-        var grid = new KnotGrid(data.Width, data.Height);
+        var validationGrid = new KnotGrid(data.Width, data.Height);
+        if (data.Regions is not null)
+        {
+            foreach (var region in data.Regions)
+            {
+                if (region is null)
+                    throw new InvalidDataException("The project contains a null carpet region.");
+                try
+                {
+                    region.ValidateAgainst(validationGrid);
+                }
+                catch (ArgumentException exception)
+                {
+                    throw new InvalidDataException("The project contains a carpet region outside the knot grid.", exception);
+                }
+            }
+        }
+
+        if (data.YarnProfiles is not null)
+        {
+            foreach (var pair in data.YarnProfiles)
+            {
+                var profile = pair.Value;
+                if (pair.Key < 0 || pair.Key >= data.Palette.Length || profile is null ||
+                    string.IsNullOrWhiteSpace(profile.MaterialName) ||
+                    !double.IsFinite(profile.GramsPerThousandKnots) || profile.GramsPerThousandKnots <= 0 ||
+                    !double.IsFinite(profile.InventoryGrams) || profile.InventoryGrams < 0 ||
+                    !double.IsFinite(profile.PricePerKilogram) || profile.PricePerKilogram < 0)
+                    throw new InvalidDataException($"The project contains an invalid yarn profile for palette index {pair.Key}.");
+            }
+        }
+
+        var grid = validationGrid;
         for (var y = 0; y < data.Height; y++)
         for (var x = 0; x < data.Width; x++)
             grid.SetColorIndex(x, y, data.Cells[(y * data.Width) + x]);
