@@ -26,3 +26,9 @@ jobs:
         run: dotnet build PersianCarpetStudio.sln --configuration Release --no-restore
       - name: Test
         run: dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.csproj --configuration Release --no-build
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test training dataset tools
+        run: python -m unittest discover -s training/tests -v
