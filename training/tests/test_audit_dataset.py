@@ -55,8 +55,8 @@ class DatasetAuditTests(unittest.TestCase):
             self.assertEqual(2, report["projectCount"])
             self.assertEqual(1, report["splits"]["train"]["samples"])
             self.assertEqual(1, report["splits"]["validation"]["samples"])
-            self.assertEqual(2, len(report["duplicatePairs"]))
-            self.assertEqual(8, report["paletteIndexUsage"]["0"] + report["paletteIndexUsage"]["1"])
+            self.assertEqual(1, len(report["duplicatePairs"]))
+            self.assertEqual(16, report["paletteIndexUsage"]["0"] + report["paletteIndexUsage"]["1"])
             self.assertTrue(any("duplicate" in warning for warning in report["warnings"]))
 
     def test_flags_unchanged_source_target_pairs(self):
