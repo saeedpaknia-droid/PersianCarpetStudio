@@ -2374,7 +2374,14 @@ public partial class MainWindow : Window
                 var repeat = band.RepeatPeriodKnots > 0
                     ? $"\n  Repeat: every {band.RepeatPeriodKnots} knots; {band.RepeatSideCount} side(s), {band.RepeatConfidence:P0}"
                     : "\n  Repeat: no stable motif period detected";
-                return $"{band.Role} — layer {band.LayerIndex}\n  Inset: {band.Inset} knots; detected band: {band.Thickness} knots\n  Side thickness (T/B/L/R): {sides.Top}/{sides.Bottom}/{sides.Left}/{sides.Right} knots\n  Confidence: {band.Confidence:P0}{repeat}\n  Evidence: {band.Evidence}";
+                var resizeGuidance = CarpetFrameBandResizeAdvisor.Recommend(band)
+                    .Select(item => $"    {item.Side}: {item.Mode}" +
+                        (item.Mode == CarpetFrameSideResizeMode.RepeatPattern
+                            ? $" ({item.RepeatPeriodKnots}-knot period)"
+                            : "") +
+                        $" — {item.Reason}");
+                return $"{band.Role} — layer {band.LayerIndex}\n  Inset: {band.Inset} knots; detected band: {band.Thickness} knots\n  Side thickness (T/B/L/R): {sides.Top}/{sides.Bottom}/{sides.Left}/{sides.Right} knots\n  Confidence: {band.Confidence:P0}{repeat}\n  Resize guidance (review before applying):\n" +
+                       string.Join("\n", resizeGuidance) + $"\n  Evidence: {band.Evidence}";
             });
             var message = "Detected frame bands (analysis only; the knot map was not changed):\n\n" +
                           string.Join("\n\n", lines);
