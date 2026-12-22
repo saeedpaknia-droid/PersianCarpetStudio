@@ -28,6 +28,26 @@ Run its tests from the repository root:
 python -m unittest discover -s training/tests -v
 ```
 
+## Audit an indexed original against a resized RGB bitmap
+
+For a separate image-pair audit (not a training-data exporter), install Pillow:
+
+```bash
+python -m pip install Pillow
+```
+
+Then run:
+
+```bash
+python training/audit_bitmap_pair.py --original "original.bmp" --output "resized.bmp" --report "audit.json" --mapped-output "mapped-indexed.bmp"
+```
+
+The original must be an indexed BMP (P mode). The script maps each output RGB
+pixel to the nearest used original palette color by squared Euclidean RGB
+distance, writes a JSON report, and optionally writes a derived indexed BMP.
+Its nearest-neighbor index-agreement metric is a same-canvas comparison only;
+it does not perform geometric registration. Keep the raw inputs unchanged.
+
 ## Data requirements before training
 
 Do not train from a handful of nearly identical crops. Collect varied,
