@@ -41,6 +41,7 @@ public static class CarpetRegionDetector
             grid.Width - borderX, 0, borderX, grid.Height);
         var cornerSimilarity = AverageCornerSimilarity(grid, cornerWidth, cornerHeight);
         var centerSymmetry = RectangleSymmetry(grid, centerX, centerY, centerWidth, centerHeight);
+        var centerContrast = RectangleContrast(grid, centerX, centerY, centerWidth, centerHeight);
 
         // Border strips deliberately stop before corner blocks. This makes the proposed
         // semantic regions non-overlapping and safe to activate together in smart resize.
@@ -75,9 +76,10 @@ public static class CarpetRegionDetector
             cornerWidth, cornerHeight, 0.2 + 0.75 * cornerSimilarity,
             $"Four-corner palette similarity: {cornerSimilarity:P0}.");
 
+        var medallionConfidence = 0.2 + 0.5 * centerSymmetry + 0.3 * centerContrast;
         Add("Central medallion candidate", CarpetRegionKind.Medallion, centerX, centerY, centerWidth, centerHeight,
-            0.2 + 0.75 * centerSymmetry,
-            $"Local horizontal/vertical symmetry: {centerSymmetry:P0}.");
+            medallionConfidence,
+            $"Local horizontal/vertical symmetry: {centerSymmetry:P0}; contrast against surrounding field: {centerContrast:P0}.");
 
         return suggestions.OrderByDescending(item => item.Confidence).ToArray();
 
@@ -170,6 +172,24 @@ public static class CarpetRegionDetector
         }
         if (leftNorm == 0 || rightNorm == 0) return 1;
         return Math.Clamp(dot / Math.Sqrt(leftNorm * rightNorm), 0, 1);
+    }
+
+    private static double RectangleContrast(KnotGrid grid, int x, int y, int width, int height)
+    {
+        var center = Histogram(grid, x, y, width, height);
+        var outsideCounts = new double[center.Length];
+        for (var py = 0; py < grid.Height; py++)
+        for (var px = 0; px < grid.Width; px++)
+        {
+            if (px >= x && px < x + width && py >= y && py < y + height) continue;
+            var color = grid.GetColorIndex(px, py);
+            if (color >= outsideCounts.Length) Array.Resize(ref outsideCounts, color + 1);
+            outsideCounts[color]++;
+        }
+
+        // Histogram distance is a conservative proxy for separation from the field.
+        // It does not claim to recognize a medallion's semantic shape.
+        return 1 - Cosine(center, outsideCounts);
     }
 
     private static double RectangleSymmetry(KnotGrid grid, int x, int y, int width, int height)

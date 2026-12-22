@@ -76,6 +76,64 @@ public sealed class CarpetRegionDetectorTests
     }
 
     [Fact]
+    public void Suggest_MedallionConfidenceRewardsSymmetricDistinctCenter()
+    {
+        var symmetric = CreateMedallionFixture(asymmetric: false);
+        var asymmetric = CreateMedallionFixture(asymmetric: true);
+
+        var symmetricScore = CarpetRegionDetector.Suggest(symmetric)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion).Confidence;
+        var asymmetricScore = CarpetRegionDetector.Suggest(asymmetric)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion).Confidence;
+
+        Assert.True(symmetricScore > asymmetricScore,
+            $"Expected symmetric center score {symmetricScore:P0} to exceed asymmetric score {asymmetricScore:P0}.");
+    }
+
+    private static CarpetDocument CreateMedallionFixture(bool asymmetric)
+    {
+        var grid = new KnotGrid(100, 80);
+        const int left = 30;
+        const int top = 24;
+        const int width = 40;
+        const int height = 32;
+
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var dx = Math.Abs(x - (width - 1) / 2);
+            var dy = Math.Abs(y - (height - 1) / 2);
+            var inside = dx * 2 + dy * 2 <= 18;
+            if (inside) grid.SetColorIndex(left + x, top + y, 1);
+        }
+
+        if (asymmetric)
+        {
+            // Keep the same number of accent knots but move them into one quadrant.
+            var moved = 0;
+            for (var y = 0; y < height && moved < 190; y++)
+            for (var x = 0; x < width && moved < 190; x++)
+            {
+                if (grid.GetColorIndex(left + x, top + y) != 1) continue;
+                grid.SetColorIndex(left + x, top + y, 0);
+                moved++;
+            }
+            for (var y = 0; y < height && moved > 0; y++)
+            for (var x = 0; x < width && moved > 0; x++)
+            {
+                if (grid.GetColorIndex(left + x, top + y) != 0) continue;
+                if (x < width / 2 || y < height / 2) continue;
+                grid.SetColorIndex(left + x, top + y, 1);
+                moved--;
+            }
+        }
+
+        return new CarpetDocument("medallion-test", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30));
+    }
+
+    [Fact]
     public void Suggest_IsEmptyWhenMapHasOnlyOneColor()
     {
         var grid = new KnotGrid(80, 60);
