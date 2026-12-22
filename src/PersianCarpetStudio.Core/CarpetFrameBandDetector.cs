@@ -153,10 +153,7 @@ public static class CarpetFrameBandDetector
             Enumerable.Range(y0, y1 - y0).Select(y => grid.GetColorIndex(x1 - 1 - offset, y)).ToArray()
         };
 
-        var bestPeriod = 0;
-        var bestScore = 0d;
-        var bestSupportingSides = 0;
-        var bestSides = CarpetFrameBandRepeatSides.None;
+        var candidates = new List<(int Period, double Score, int SupportingSides, CarpetFrameBandRepeatSides Sides)>();
         foreach (var period in Enumerable.Range(2, 23))
         {
             var sideScores = new List<(CarpetFrameBandRepeatSides Side, double Score)>();
@@ -182,22 +179,28 @@ public static class CarpetFrameBandDetector
                 }
                 if (comparisons > 0) sideScores.Add((sideFlags[sideIndex], matches / (double)comparisons));
             }
+
             var supporting = sideScores.Where(item => item.Score >= 0.72).ToArray();
-            var supportingSides = supporting.Length;
-            if (supportingSides < 2) continue;
-            var score = supporting.Average(value => value.Score);
-            if (supportingSides > bestSupportingSides ||
-                supportingSides == bestSupportingSides && score > bestScore)
-            {
-                bestScore = score;
-                bestPeriod = period;
-                bestSupportingSides = supportingSides;
-                bestSides = supporting.Aggregate(CarpetFrameBandRepeatSides.None,
-                    (current, item) => current | item.Side);
-            }
+            if (supporting.Length < 2) continue;
+            candidates.Add((period, supporting.Average(value => value.Score), supporting.Length,
+                supporting.Aggregate(CarpetFrameBandRepeatSides.None,
+                    (current, item) => current | item.Side)));
         }
-        return bestPeriod > 0 ? (bestPeriod, bestScore, bestSupportingSides, bestSides) :
-            (0, bestScore, bestSupportingSides, CarpetFrameBandRepeatSides.None);
+
+        if (candidates.Count == 0)
+            return (0, 0, 0, CarpetFrameBandRepeatSides.None);
+
+        // Autocorrelation also scores integer multiples of a motif's fundamental period.
+        // Prefer the shortest period with the strongest side support and a score close to
+        // the best score, rather than reporting (for example) 24 for a six-knot motif.
+        var maxSupportingSides = candidates.Max(item => item.SupportingSides);
+        var bestScore = candidates.Where(item => item.SupportingSides == maxSupportingSides)
+            .Max(item => item.Score);
+        var selected = candidates
+            .Where(item => item.SupportingSides == maxSupportingSides && item.Score >= bestScore - 0.03)
+            .OrderBy(item => item.Period)
+            .First();
+        return (selected.Period, selected.Score, selected.SupportingSides, selected.Sides);
     }
 
     private static int GetColorCount(KnotGrid grid)
