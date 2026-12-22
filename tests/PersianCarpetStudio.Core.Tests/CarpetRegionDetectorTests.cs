@@ -26,6 +26,15 @@ public sealed class CarpetRegionDetectorTests
     }
 
     [Fact]
+    public void Suggest_IsEmptyWhenMapHasOnlyOneColor()
+    {
+        var grid = new KnotGrid(80, 60);
+        var document = new CarpetDocument("blank", grid,
+            new CarpetPalette([new PaletteColor(0,0,0)]), new CarpetDensity(30, 30));
+        Assert.Empty(CarpetRegionDetector.Suggest(document));
+    }
+
+    [Fact]
     public void Suggest_IsEmptyForMapsTooSmallForReliableRegions()
     {
         var grid = new KnotGrid(8, 8);

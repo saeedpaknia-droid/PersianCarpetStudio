@@ -16,6 +16,17 @@ public static class CarpetRegionDetector
         if (grid.Width < 12 || grid.Height < 12)
             return Array.Empty<CarpetRegionSuggestion>();
 
+        // A single-color grid contains no visual evidence for separating motifs or borders.
+        var observedColors = new HashSet<int>();
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+        {
+            observedColors.Add(grid.GetColorIndex(x, y));
+            if (observedColors.Count > 1) break;
+        }
+        if (observedColors.Count < 2)
+            return Array.Empty<CarpetRegionSuggestion>();
+
         var borderX = Math.Max(1, grid.Width / 20);
         var borderY = Math.Max(1, grid.Height / 20);
         var cornerWidth = Math.Max(2, grid.Width / 5);
