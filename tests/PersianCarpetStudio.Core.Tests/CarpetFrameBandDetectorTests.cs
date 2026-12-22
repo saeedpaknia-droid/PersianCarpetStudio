@@ -166,6 +166,40 @@ public sealed class CarpetFrameBandDetectorTests
         Assert.Contains(suggestions, item => item.Inset == 8 && item.Thickness == 3);
     }
 
+    [Fact]
+    public void Suggest_DetectsHorizontalRepeatsWithDifferentSidePalettesAndPhases()
+    {
+        var grid = new KnotGrid(120, 100);
+        PaintRing(grid, 8, 3, 1);
+
+        // Top and bottom use the same six-knot rhythm but intentionally different
+        // palettes and phase. The vertical sides are irregular and must not be reported.
+        for (var x = 8; x < 112; x++)
+        for (var offset = 0; offset < 3; offset++)
+        {
+            grid.SetColorIndex(x, 8 + offset, (x / 3) % 2 == 0 ? 2 : 3);
+            grid.SetColorIndex(x, 89 + offset, ((x + 2) / 3) % 2 == 0 ? 4 : 5);
+        }
+
+        for (var y = 8; y < 92; y++)
+        for (var offset = 0; offset < 3; offset++)
+        {
+            grid.SetColorIndex(8 + offset, y, (y * 17 + y * y * 13 + y / 3) % 11 < 5 ? 6 : 7);
+            grid.SetColorIndex(109 + offset, y, (y * 19 + y * y * 7 + y / 4) % 13 < 6 ? 8 : 9);
+        }
+
+        var suggestion = CarpetFrameBandDetector.Suggest(grid)
+            .Where(item => item.Inset == 8 && item.Thickness == 3)
+            .OrderByDescending(item => item.Confidence)
+            .FirstOrDefault();
+
+        Assert.NotNull(suggestion);
+        Assert.Equal(6, suggestion!.RepeatPeriodKnots);
+        Assert.True(suggestion.RepeatConfidence >= 0.72);
+        Assert.Equal(CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Bottom,
+            suggestion.RepeatSides);
+    }
+
     private static void PaintRing(KnotGrid grid, int inset, int thickness, int color)
     {
         for (var y = inset; y < grid.Height - inset; y++)
