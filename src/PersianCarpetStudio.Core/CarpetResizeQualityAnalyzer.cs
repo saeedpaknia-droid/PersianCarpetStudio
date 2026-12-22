@@ -12,7 +12,16 @@ public sealed record CarpetRegionResizeQuality(
     long ReferenceHorizontalTransitions,
     long CandidateHorizontalTransitions,
     long ReferenceVerticalTransitions,
-    long CandidateVerticalTransitions);
+    long CandidateVerticalTransitions)
+{
+    /// <summary>Absolute difference between horizontal transition counts in this region.</summary>
+    public long HorizontalTransitionDifference =>
+        Math.Abs(ReferenceHorizontalTransitions - CandidateHorizontalTransitions);
+
+    /// <summary>Absolute difference between vertical transition counts in this region.</summary>
+    public long VerticalTransitionDifference =>
+        Math.Abs(ReferenceVerticalTransitions - CandidateVerticalTransitions);
+}
 
 /// <summary>Structural quality metrics for two equally sized indexed carpet maps.</summary>
 public sealed record CarpetResizeQualityReport(

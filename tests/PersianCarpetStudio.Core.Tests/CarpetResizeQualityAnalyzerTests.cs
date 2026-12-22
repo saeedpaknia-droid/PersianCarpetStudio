@@ -111,4 +111,37 @@ public sealed class CarpetResizeQualityAnalyzerTests
     {
         Assert.Throws<ArgumentException>(() => CarpetResizeQualityAnalyzer.Analyze(new KnotGrid(2, 2), new KnotGrid(2, 3)));
     }
+
+    [Fact]
+    public void Analyze_ReportsTransitionDifferencesForEachSemanticRegion()
+    {
+        var reference = new KnotGrid(4, 3);
+        var candidate = new KnotGrid(4, 3);
+        // Reference contains a vertical split in the medallion and a horizontal split in the field.
+        for (var y = 0; y < 3; y++)
+        {
+            reference.SetColorIndex(2, y, 1);
+            candidate.SetColorIndex(2, y, 1);
+        }
+        for (var x = 0; x < 4; x++)
+            reference.SetColorIndex(x, 2, 1);
+        // Candidate loses the horizontal transition in the field.
+        var regions = new[]
+        {
+            new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 0, 0, 4, 2,
+                RegionResizePolicy.PreserveAspect),
+            new CarpetRegion("Field", CarpetRegionKind.Field, 0, 2, 4, 1,
+                RegionResizePolicy.FitToBounds)
+        };
+
+        var report = CarpetResizeQualityAnalyzer.Analyze(reference, candidate, 1, regions);
+
+        var medallion = report.RegionMetrics.Single(x => x.Name == "Medallion");
+        var field = report.RegionMetrics.Single(x => x.Name == "Field");
+        Assert.Equal(0, medallion.HorizontalTransitionDifference);
+        Assert.Equal(0, medallion.VerticalTransitionDifference);
+        Assert.Equal(3, field.HorizontalTransitionDifference);
+        Assert.Equal(0, field.VerticalTransitionDifference);
+    }
+
 }
