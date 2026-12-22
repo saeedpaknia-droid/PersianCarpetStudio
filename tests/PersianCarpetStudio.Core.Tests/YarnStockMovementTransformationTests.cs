@@ -44,7 +44,9 @@ public sealed class YarnStockMovementTransformationTests
     public void RemovingUnusedEarlierPaletteColor_RemapsMovementAndProfileIndices()
     {
         var grid = new KnotGrid(2, 2);
-        grid.SetColorIndex(0, 0, 1);
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+            grid.SetColorIndex(x, y, 1);
         var profiles = new Dictionary<int, YarnMaterialProfile>
         {
             [1] = new("Silk", 1.2, 80, 1800000)
