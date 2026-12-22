@@ -147,7 +147,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         if (dialog.ShowDialog() != true) return;
         try
         {
-            dialog.PrintDocument(_document.DocumentPaginator, Title);
+            dialog.PrintDocument(((IDocumentPaginatorSource)_document).DocumentPaginator, Title);
         }
         catch (InvalidOperationException ex)
         {
