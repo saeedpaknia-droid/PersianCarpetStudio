@@ -1036,9 +1036,11 @@ public partial class MainWindow : Window
                 .Select(group => $"L{group.Key}: {string.Join("/", group.Select(item => item.Side))}")
                 .ToArray();
 
+            var frameRepeatWasApplied = false;
             if (selectedFramePlan.Length > 0)
             {
                 var repeatedGrid = CarpetFrameBandRepeater.Apply(original.Grid, candidate.Grid, frameBands, frameSelections);
+                frameRepeatWasApplied = !repeatedGrid.ToArray().SequenceEqual(candidate.Grid.ToArray());
                 candidate = new CarpetDocument(candidate.Name, repeatedGrid, candidate.Palette,
                     candidate.Density, candidate.Regions, candidate.YarnProfiles);
 
@@ -1058,9 +1060,11 @@ public partial class MainWindow : Window
             RefreshMap();
             RefreshProperties();
             RefreshPalette();
-            StatusText.Text = selectedFramePlan.Length == 0
-                ? $"Smart resize complete: {width:N0} × {height:N0}. Semantic regions used their resize policies; no frame sides selected for repeat. Save to keep the resize."
-                : $"Smart resize complete: {width:N0} × {height:N0}. Approved frame-side repeat was applied to the candidate grid ({string.Join(", ", selectedFramePlan)}). Save to keep the resize.";
+            StatusText.Text = !frameRepeatWasApplied
+                ? selectedFramePlan.Length == 0
+                    ? $"Smart resize complete: {width:N0} × {height:N0}. Semantic regions used their resize policies; no frame sides selected for repeat. Save to keep the resize."
+                    : $"Smart resize complete: {width:N0} × {height:N0}. No selected frame repeat passed the safety and growth checks; ordinary resize was retained. Save to keep the resize."
+                : $"Smart resize complete: {width:N0} × {height:N0}. One or more approved frame-side repeats were applied ({string.Join(", ", selectedFramePlan)}). Save to keep the resize.";
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException or OverflowException)
         {

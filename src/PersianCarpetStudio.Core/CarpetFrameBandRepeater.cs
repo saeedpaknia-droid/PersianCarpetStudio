@@ -98,7 +98,7 @@ public static class CarpetFrameBandRepeater
         var sourceLength = sourceAxisEnd - sourceAxisStart;
         var targetLength = targetAxisEnd - targetAxisStart;
         var targetThickness = targetCrossEnd - targetCrossStart;
-        if (sourceLength <= 0 || targetLength <= 0 || targetThickness <= 0) return;
+        if (sourceLength <= 0 || targetLength <= sourceLength || targetThickness <= 0) return;
         if (sourcePeriod > sourceLength) return;
         var targetPeriod = sourcePeriod;
         for (var y = targetCrossStart; y < targetCrossEnd; y++)
@@ -124,7 +124,7 @@ public static class CarpetFrameBandRepeater
         var sourceLength = sourceAxisEnd - sourceAxisStart;
         var targetLength = targetAxisEnd - targetAxisStart;
         var targetThickness = targetCrossEnd - targetCrossStart;
-        if (sourceLength <= 0 || targetLength <= 0 || targetThickness <= 0) return;
+        if (sourceLength <= 0 || targetLength <= sourceLength || targetThickness <= 0) return;
         if (sourcePeriod > sourceLength) return;
         var targetPeriod = sourcePeriod;
         for (var y = targetAxisStart; y < targetAxisEnd; y++)

@@ -190,4 +190,31 @@ public sealed class CarpetFrameBandRepeaterTests
 
         Assert.Equal(baseGrid.ToArray(), result.ToArray());
     }
+
+    [Fact]
+    public void Apply_DoesNotRepeatFrameMotifWhenTargetSidesShrink()
+    {
+        var source = new KnotGrid(80, 60);
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            source.SetColorIndex(x, y, (x * 3 + y * 5) % 11 + 1);
+
+        var baseGrid = new KnotGrid(40, 40, 9);
+        var band = new CarpetFrameBandSuggestion(4, 3, 0.9, "shrink test",
+            LayerIndex: 1, RepeatPeriodKnots: 4, RepeatConfidence: 0.9,
+            RepeatSideCount: 4,
+            RepeatSides: CarpetFrameBandRepeatSides.Top | CarpetFrameBandRepeatSides.Left);
+        var selections = new[]
+        {
+            new CarpetFrameSideResizeRecommendation(CarpetFrameBandRepeatSides.Top,
+                CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1),
+            new CarpetFrameSideResizeRecommendation(CarpetFrameBandRepeatSides.Left,
+                CarpetFrameSideResizeMode.RepeatPattern, 4, "test", 1)
+        };
+
+        var result = CarpetFrameBandRepeater.Apply(source, baseGrid, [band], selections);
+
+        Assert.Equal(baseGrid.ToArray(), result.ToArray());
+    }
+
 }
