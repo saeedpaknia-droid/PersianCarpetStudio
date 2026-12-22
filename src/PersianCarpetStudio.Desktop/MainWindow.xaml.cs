@@ -1081,10 +1081,24 @@ public partial class MainWindow : Window
                 .ToArray();
 
             var frameRepeatWasApplied = false;
+            string[] sideExecutionReport = Array.Empty<string>();
             if (selectedFramePlan.Length > 0)
             {
-                var repeatedGrid = CarpetFrameBandRepeater.Apply(original.Grid, candidate.Grid, frameBands, frameSelections);
-                frameRepeatWasApplied = !repeatedGrid.ToArray().SequenceEqual(candidate.Grid.ToArray());
+                var standardResizeGrid = candidate.Grid;
+                var repeatedGrid = CarpetFrameBandRepeater.Apply(original.Grid, standardResizeGrid, frameBands, frameSelections);
+                frameRepeatWasApplied = !repeatedGrid.ToArray().SequenceEqual(standardResizeGrid.ToArray());
+                sideExecutionReport = frameSelections
+                    .Where(item => item.Mode == CarpetFrameSideResizeMode.RepeatPattern)
+                    .Select(item =>
+                    {
+                        var band = frameBands.FirstOrDefault(candidateBand => candidateBand.LayerIndex == item.LayerIndex);
+                        var changed = band is null ? 0 : CountFrameSideDifferences(
+                            standardResizeGrid, repeatedGrid, band, item.Side, original.Grid.Width, original.Grid.Height);
+                        return $"L{item.LayerIndex} {item.Side}: " +
+                               (changed > 0
+                                   ? $"{changed:N0} knot(s) changed by frame repeat"
+                                   : "no knot difference from standard resize");
+                    }).ToArray();
                 candidate = new CarpetDocument(candidate.Name, repeatedGrid, candidate.Palette,
                     candidate.Density, candidate.Regions, candidate.YarnProfiles);
 
@@ -1104,16 +1118,58 @@ public partial class MainWindow : Window
             RefreshMap();
             RefreshProperties();
             RefreshPalette();
-            StatusText.Text = !frameRepeatWasApplied
-                ? selectedFramePlan.Length == 0
-                    ? $"Smart resize complete: {width:N0} × {height:N0}. Semantic regions used their resize policies; no frame sides selected for repeat. Save to keep the resize."
-                    : $"Smart resize complete: {width:N0} × {height:N0}. No selected frame repeat passed the safety and growth checks; ordinary resize was retained. Save to keep the resize."
-                : $"Smart resize complete: {width:N0} × {height:N0}. One or more approved frame-side repeats were applied ({string.Join(", ", selectedFramePlan)}). Save to keep the resize.";
+            var frameReport = selectedFramePlan.Length == 0
+                ? "No frame sides selected for repetition."
+                : string.Join("; ", sideExecutionReport);
+            StatusText.Text = $"Smart resize complete: {width:N0} × {height:N0}. " +
+                (frameRepeatWasApplied
+                    ? "Frame-side repetition changed the candidate knot grid. "
+                    : "Frame-side repetition produced no knot differences from the standard resize. ") +
+                frameReport + " Save to keep the resize.";
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException or OverflowException)
         {
             ShowError("Smart resize failed", ex);
         }
+    }
+
+    private static long CountFrameSideDifferences(
+        KnotGrid baseline, KnotGrid result, CarpetFrameBandSuggestion band,
+        CarpetFrameBandRepeatSides side, int sourceWidth, int sourceHeight)
+    {
+        if (baseline.Width != result.Width || baseline.Height != result.Height ||
+            sourceWidth <= 0 || sourceHeight <= 0)
+            return 0;
+
+        static int Scale(int value, int target, int source) =>
+            (int)Math.Clamp(Math.Round((double)value * target / source,
+                MidpointRounding.AwayFromZero), 0, target);
+
+        var x0 = Scale(band.Inset, baseline.Width, sourceWidth);
+        var x1 = Scale(sourceWidth - band.Inset, baseline.Width, sourceWidth);
+        var y0 = Scale(band.Inset, baseline.Height, sourceHeight);
+        var y1 = Scale(sourceHeight - band.Inset, baseline.Height, sourceHeight);
+        var thicknessX = Math.Max(1, Scale(band.Inset + band.Thickness, baseline.Width, sourceWidth) - x0);
+        var thicknessY = Math.Max(1, Scale(band.Inset + band.Thickness, baseline.Height, sourceHeight) - y0);
+        var (left, top, right, bottom) = side switch
+        {
+            CarpetFrameBandRepeatSides.Top => (x0 + thicknessX, y0, x1 - thicknessX, y0 + thicknessY),
+            CarpetFrameBandRepeatSides.Bottom => (x0 + thicknessX, y1 - thicknessY, x1 - thicknessX, y1),
+            CarpetFrameBandRepeatSides.Left => (x0, y0 + thicknessY, x0 + thicknessX, y1 - thicknessY),
+            CarpetFrameBandRepeatSides.Right => (x1 - thicknessX, y0 + thicknessY, x1, y1 - thicknessY),
+            _ => (0, 0, 0, 0)
+        };
+        left = Math.Clamp(left, 0, baseline.Width);
+        right = Math.Clamp(right, left, baseline.Width);
+        top = Math.Clamp(top, 0, baseline.Height);
+        bottom = Math.Clamp(bottom, top, baseline.Height);
+
+        long changed = 0;
+        for (var y = top; y < bottom; y++)
+        for (var x = left; x < right; x++)
+            if (baseline.GetColorIndex(x, y) != result.GetColorIndex(x, y))
+                changed++;
+        return changed;
     }
 
     private void SuggestRegions_Click(object sender, RoutedEventArgs e)
