@@ -54,6 +54,7 @@ public static class CarpetRegionDetector
         var centerShapeCoherence = centerShape?.Coherence ?? 0;
         var centerShapeDensity = centerShape?.Density ?? 0;
         var centerShapeGeometry = centerShape?.Geometry ?? "unclassified";
+        var centerShapeRadialPeaks = centerShape?.RadialPeaks ?? 0;
 
         // Border strips deliberately stop before corner blocks. This makes the proposed
         // semantic regions non-overlapping and safe to activate together in smart resize.
@@ -111,7 +112,7 @@ public static class CarpetRegionDetector
         Add("Central medallion candidate", CarpetRegionKind.Medallion,
             medallionX, medallionY, medallionWidth, medallionHeight,
             medallionConfidence,
-            $"Local symmetry: {centerSymmetry:P0}; field contrast: {centerContrast:P0}; connected motif coherence: {centerShapeCoherence:P0}; motif bounding-box fill: {centerShapeDensity:P0}; shape profile: {centerShapeGeometry}; bounds refined only when the connected component has sufficient area density.");
+            $"Local symmetry: {centerSymmetry:P0}; field contrast: {centerContrast:P0}; connected motif coherence: {centerShapeCoherence:P0}; motif bounding-box fill: {centerShapeDensity:P0}; shape profile: {centerShapeGeometry}; radial protrusion peaks: {centerShapeRadialPeaks}; bounds refined only when the connected component has sufficient area density.");
 
         return suggestions.OrderByDescending(item => item.Confidence).ToArray();
 
@@ -243,7 +244,7 @@ public static class CarpetRegionDetector
         return 1 - Cosine(center, surrounding);
     }
 
-    private static (int X, int Y, int Width, int Height, double Coherence, double Density, string Geometry)? FindForegroundShapeBounds(
+    private static (int X, int Y, int Width, int Height, double Coherence, double Density, string Geometry, int RadialPeaks)? FindForegroundShapeBounds(
         KnotGrid grid, int x, int y, int width, int height)
     {
         // Use the most common color in a narrow ring as a background estimate.
@@ -281,6 +282,7 @@ public static class CarpetRegionDetector
         var bestTop = 0;
         var bestRight = 0;
         var bestBottom = 0;
+        var bestPoints = new List<(int X, int Y)>();
         for (var start = 0; start < mask.Length; start++)
         {
             if (!mask[start] || visited[start]) continue;
@@ -291,12 +293,14 @@ public static class CarpetRegionDetector
             var minY = height;
             var maxX = -1;
             var maxY = -1;
+            var componentPoints = new List<(int X, int Y)>();
             while (queue.Count > 0)
             {
                 var current = queue.Dequeue();
                 var cx = current % width;
                 var cy = current / width;
                 component++;
+                componentPoints.Add((cx, cy));
                 minX = Math.Min(minX, cx);
                 minY = Math.Min(minY, cy);
                 maxX = Math.Max(maxX, cx);
@@ -317,6 +321,7 @@ public static class CarpetRegionDetector
             bestTop = minY;
             bestRight = maxX;
             bestBottom = maxY;
+            bestPoints = componentPoints;
         }
         if (largest == 0) return null;
         var boundsWidth = bestRight - bestLeft + 1;
@@ -327,8 +332,9 @@ public static class CarpetRegionDetector
                           (double)Math.Max(1, Math.Min(boundsWidth, boundsHeight));
         var geometry = aspectRatio >= 1.45 ? "elongated" :
             aspectRatio <= 1.15 ? "near-square" : "oval-or-diamond";
+        var radialPeaks = CountRadialProtrusionPeaks(bestPoints);
         return (x + bestLeft, y + bestTop, boundsWidth,
-            boundsHeight, largest / (double)foregroundCount, density, geometry);
+            boundsHeight, largest / (double)foregroundCount, density, geometry, radialPeaks);
 
         void Visit(int px, int py)
         {
@@ -338,6 +344,42 @@ public static class CarpetRegionDetector
             visited[index] = true;
             queue.Enqueue(index);
         }
+    }
+
+    // Counts broad radial protrusions in a connected silhouette. This is a geometric
+    // descriptor only: it does not identify a motif as a medallion or determine its meaning.
+    private static int CountRadialProtrusionPeaks(IReadOnlyList<(int X, int Y)> points)
+    {
+        const int binCount = 36;
+        if (points.Count < 8) return 0;
+        var centerX = points.Average(point => point.X);
+        var centerY = points.Average(point => point.Y);
+        var radial = new double[binCount];
+        foreach (var point in points)
+        {
+            var dx = point.X - centerX;
+            var dy = point.Y - centerY;
+            var angle = Math.Atan2(dy, dx);
+            if (angle < 0) angle += 2 * Math.PI;
+            var bin = Math.Min(binCount - 1, (int)(angle / (2 * Math.PI) * binCount));
+            radial[bin] = Math.Max(radial[bin], Math.Sqrt(dx * dx + dy * dy));
+        }
+
+        var smoothed = new double[binCount];
+        for (var i = 0; i < binCount; i++)
+            smoothed[i] = (radial[(i + binCount - 1) % binCount] + radial[i] +
+                           radial[(i + 1) % binCount]) / 3.0;
+        var mean = smoothed.Average();
+        if (mean <= 0) return 0;
+        var peaks = 0;
+        for (var i = 0; i < binCount; i++)
+        {
+            var previous = smoothed[(i + binCount - 1) % binCount];
+            var next = smoothed[(i + 1) % binCount];
+            if (smoothed[i] > previous && smoothed[i] >= next && smoothed[i] >= mean * 1.12)
+                peaks++;
+        }
+        return peaks;
     }
 
     private static double RectangleSymmetry(KnotGrid grid, int x, int y, int width, int height)

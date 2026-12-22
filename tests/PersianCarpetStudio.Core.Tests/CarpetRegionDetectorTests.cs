@@ -297,6 +297,41 @@ public sealed class CarpetRegionDetectorTests
     }
 
     [Fact]
+    public void Suggest_ReportsRadialProtrusionCueForThreeLobedConnectedMotif()
+    {
+        var grid = new KnotGrid(120, 100);
+        const double centerX = 60;
+        const double centerY = 50;
+        for (var y = 0; y < 36; y++)
+        for (var x = 0; x < 36; x++)
+        {
+            var px = x - 17.5;
+            var py = y - 17.5;
+            var inside = false;
+            for (var lobe = 0; lobe < 3; lobe++)
+            {
+                var angle = lobe * 2 * Math.PI / 3;
+                var lobeX = 17.5 + 8.0 * Math.Cos(angle);
+                var lobeY = 17.5 + 8.0 * Math.Sin(angle);
+                var dx = x - lobeX;
+                var dy = y - lobeY;
+                inside |= dx * dx + dy * dy <= 10.5 * 10.5;
+            }
+            if (inside) grid.SetColorIndex((int)centerX - 18 + x, (int)centerY - 18 + y, 1);
+        }
+
+        var document = new CarpetDocument("three-lobed-medallion", grid,
+            new CarpetPalette([new PaletteColor(0,0,0), new PaletteColor(255,255,255)]),
+            new CarpetDensity(30, 30));
+        var suggestion = CarpetRegionDetector.Suggest(document)
+            .Single(item => item.Region.Kind == CarpetRegionKind.Medallion);
+
+        Assert.Contains("radial protrusion peaks:", suggestion.Evidence);
+        Assert.DoesNotContain("radial protrusion peaks: 0", suggestion.Evidence);
+        suggestion.Region.ValidateAgainst(grid);
+    }
+
+    [Fact]
     public void Suggest_DoesNotTightCropSparseDiagonalNoiseAsMedallion()
     {
         var grid = new KnotGrid(100, 80);
