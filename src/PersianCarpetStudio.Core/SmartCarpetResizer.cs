@@ -95,11 +95,10 @@ public static class SmartCarpetResizer
                 var drawHeight = Math.Max(1, Math.Min(targetHeight, (int)Math.Round(region.Height * scale)));
                 var offsetX = (targetWidth - drawWidth) / 2;
                 var offsetY = (targetHeight - drawHeight) / 2;
-                var fill = source.Grid.GetColorIndex(region.X, region.Y);
-                for (var y = 0; y < targetHeight; y++)
-                for (var x = 0; x < targetWidth; x++)
-                    grid.SetColorIndex(left + x, top + y, fill);
 
+                // Keep the nearest-neighbor resized base map in the letterboxed area.
+                // This preserves the surrounding field/frame colors instead of filling
+                // the entire region with the source rectangle's top-left palette index.
                 for (var y = 0; y < drawHeight; y++)
                 for (var x = 0; x < drawWidth; x++)
                 {

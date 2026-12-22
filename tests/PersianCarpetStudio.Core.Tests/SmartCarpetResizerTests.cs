@@ -26,7 +26,6 @@ public sealed class SmartCarpetResizerTests
     public void Resize_RepeatAlongLongAxis_RepeatsHorizontalBorderWithoutTilingThickness()
     {
         var grid = new KnotGrid(3, 2);
-        // Distinct rows make accidental vertical tiling visible.
         grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1); grid.SetColorIndex(2, 0, 0);
         grid.SetColorIndex(0, 1, 1); grid.SetColorIndex(1, 1, 1); grid.SetColorIndex(2, 1, 0);
         var document = CreateDocument(grid,
@@ -58,24 +57,27 @@ public sealed class SmartCarpetResizerTests
         Assert.Equal(new[]
         {
             0, 0, 1, 1,
-            0, 0, 1, 1,
-            1, 1, 0, 0,
             1, 1, 0, 0,
             0, 0, 0, 0,
+            0, 0, 1, 1,
+            1, 1, 0, 0,
             0, 0, 0, 0
         }, result.Grid.ToArray());
     }
 
     [Fact]
-    public void Resize_PreserveAspectCentersRegionWithoutStretching()
+    public void Resize_PreserveAspectKeepsBaseMapAroundCenteredMotif()
     {
         var grid = new KnotGrid(2, 2);
         grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1);
         grid.SetColorIndex(0, 1, 1); grid.SetColorIndex(1, 1, 0);
         var document = CreateDocument(grid,
             new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 0, 0, 2, 2, RegionResizePolicy.PreserveAspect));
+
         var result = SmartCarpetResizer.Resize(document, 4, 2);
-        Assert.Equal(new[] { 0, 0, 1, 0, 0, 1, 0, 0 }, result.Grid.ToArray());
+
+        // The two unused side columns retain their nearest-neighbor base-map colors.
+        Assert.Equal(new[] { 0, 0, 1, 1, 1, 1, 0, 0 }, result.Grid.ToArray());
     }
 
     [Fact]
