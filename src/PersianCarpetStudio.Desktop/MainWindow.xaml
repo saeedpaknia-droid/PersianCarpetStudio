@@ -53,6 +53,16 @@
                         <ComboBoxItem Content="Vertical ↓"/>
                     </ComboBox>
                     <Button Content="Repeat selection" Padding="9" Margin="0,2,0,5" Click="RepeatSelection_Click"/>
+                    <TextBlock Text="BORDER PATTERN LAYOUT" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,14,0,5"/>
+                    <CheckBox x:Name="BorderTopCheckBox" Content="Top edge" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
+                    <CheckBox x:Name="BorderBottomCheckBox" Content="Bottom edge" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
+                    <CheckBox x:Name="BorderLeftCheckBox" Content="Left edge (rotated)" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
+                    <CheckBox x:Name="BorderRightCheckBox" Content="Right edge (rotated)" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
+                    <TextBlock Text="Gap between motifs (knots)" FontSize="11" Foreground="#FFB8BEC8"/>
+                    <TextBox x:Name="BorderGapBox" Text="0" Padding="5" Margin="0,2,0,5"/>
+                    <Button Content="Place pattern on border" Padding="9" Margin="0,2,0,5" Click="RepeatBorderPattern_Click"/>
+                    <TextBlock Text="Motifs are centered. Left/right edges rotate 90°. Conflicting corner overlaps are rejected." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
+
                     <TextBlock Text="Copies are placed after the selected pattern. Existing knots at destination are replaced." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
                     <Button Content="Mirror selection horizontally" Padding="9" Margin="0,3" Click="MirrorSelectionHorizontal_Click"/>
                     <Button Content="Mirror selection vertically" Padding="9" Margin="0,3" Click="MirrorSelectionVertical_Click"/>

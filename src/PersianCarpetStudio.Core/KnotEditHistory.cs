@@ -302,6 +302,55 @@ public sealed class KnotEditHistory
         return result.Length;
     }
 
+
+    public int RepeatPatternOnBorder(KnotSelection selection, CarpetBorderSides sides, int gap, int maximumCells = 1_000_000)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ValidateSelectionLimit(selection, maximumCells);
+        selection.ValidateGrid(_grid);
+        if (sides == CarpetBorderSides.None || (sides & ~CarpetBorderSides.All) != 0) throw new ArgumentOutOfRangeException(nameof(sides));
+        if (gap < 0 || gap > 100_000) throw new ArgumentOutOfRangeException(nameof(gap));
+        var source = selection.CopyFrom(_grid);
+        var cells = new Dictionary<int, int>();
+        var placed = 0;
+        if ((sides & CarpetBorderSides.Top) != 0) Horizontal(0);
+        if ((sides & CarpetBorderSides.Bottom) != 0) Horizontal(_grid.Height - source.Height);
+        if ((sides & CarpetBorderSides.Left) != 0) Vertical(0);
+        if ((sides & CarpetBorderSides.Right) != 0) Vertical(_grid.Width - source.Height);
+        if (placed > maximumCells) throw new InvalidOperationException("Border repeat exceeds the safety limit.");
+        var changes = new List<Change>();
+        foreach (var pair in cells)
+        {
+            var x = pair.Key % _grid.Width; var y = pair.Key / _grid.Width;
+            var before = _grid.GetColorIndex(x, y);
+            if (before != pair.Value) changes.Add(new Change(x, y, before, pair.Value));
+        }
+        var result = changes.ToArray(); Apply(result); return result.Length;
+        void Horizontal(int y)
+        {
+            if (source.Width > _grid.Width) throw new ArgumentException("Pattern is wider than the carpet.");
+            var count = (_grid.Width + gap) / (source.Width + gap);
+            var used = count * source.Width + (count - 1) * gap; var start = (_grid.Width - used) / 2;
+            for (var c=0;c<count;c++) for (var sy=0;sy<source.Height;sy++) for (var sx=0;sx<source.Width;sx++)
+                Add(start+c*(source.Width+gap)+sx,y+sy,source.GetColorIndex(sx,sy));
+        }
+        void Vertical(int x)
+        {
+            if (source.Height > _grid.Height) throw new ArgumentException("Pattern is too tall for the vertical border.");
+            var count = (_grid.Height + gap) / (source.Height + gap);
+            var used = count * source.Height + (count - 1) * gap; var start = (_grid.Height - used) / 2;
+            for (var c=0;c<count;c++) for (var sy=0;sy<source.Height;sy++) for (var sx=0;sx<source.Width;sx++)
+                Add(x+source.Height-1-sy,start+c*(source.Height+gap)+sx,source.GetColorIndex(sx,sy));
+        }
+        void Add(int x,int y,int color)
+        {
+            if ((uint)x >= (uint)_grid.Width || (uint)y >= (uint)_grid.Height) throw new ArgumentException("Border motif falls outside the carpet.");
+            var index=y*_grid.Width+x;
+            if (cells.TryGetValue(index,out var old)) { if(old!=color) throw new InvalidOperationException("Motifs conflict at a corner; no knots were changed."); return; }
+            cells.Add(index,color); placed++;
+        }
+    }
+
     public bool Undo()
     {
         if (!_undo.TryPop(out var changes)) return false;
@@ -348,3 +397,5 @@ public sealed class KnotEditHistory
 
     private readonly record struct Change(int X, int Y, int Before, int After);
 }
+[Flags]
+public enum CarpetBorderSides { None=0, Top=1, Bottom=2, Left=4, Right=8, All=Top|Bottom|Left|Right }

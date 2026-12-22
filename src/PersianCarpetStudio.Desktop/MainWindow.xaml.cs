@@ -609,6 +609,22 @@ public partial class MainWindow : Window
         }
     }
 
+
+    private void RepeatBorderPattern_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || _history is null || _selection is null)
+        { StatusText.Text = "Open a carpet map and select a rectangular motif first."; return; }
+        if (!int.TryParse(BorderGapBox.Text, out var gap) || gap < 0)
+        { MessageBox.Show(this, "Enter a non-negative whole number for the gap.", "Invalid border spacing", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        var sides=CarpetBorderSides.None;
+        if(BorderTopCheckBox.IsChecked==true) sides|=CarpetBorderSides.Top;
+        if(BorderBottomCheckBox.IsChecked==true) sides|=CarpetBorderSides.Bottom;
+        if(BorderLeftCheckBox.IsChecked==true) sides|=CarpetBorderSides.Left;
+        if(BorderRightCheckBox.IsChecked==true) sides|=CarpetBorderSides.Right;
+        try { var changed=_history.RepeatPatternOnBorder(_selection,sides,gap); RefreshMap(); StatusText.Text=$"Border pattern placed: {changed:N0} knots changed. Ctrl+Z reverses the complete operation."; }
+        catch(Exception ex) when(ex is ArgumentException or InvalidOperationException or OverflowException) { ShowError("Border pattern placement failed",ex); }
+    }
+
     private void MirrorSelectionHorizontal_Click(object sender, RoutedEventArgs e) => MirrorSelection(true);
 
     private void MirrorSelectionVertical_Click(object sender, RoutedEventArgs e) => MirrorSelection(false);

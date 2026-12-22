@@ -192,3 +192,25 @@ public sealed class KnotEditHistoryTests
         Assert.False(history.CanRedo);
     }
 }
+
+    [Fact]
+    public void BorderPattern_TopBottomCanBeUndoneAsOneOperation()
+    {
+        var grid=new KnotGrid(8,6); grid.SetColorIndex(0,0,2); grid.SetColorIndex(1,0,3);
+        var before=grid.ToArray(); var history=new KnotEditHistory(grid);
+        var selection=KnotSelection.FromDrag(grid,0,0,1,0);
+        Assert.True(history.RepeatPatternOnBorder(selection,CarpetBorderSides.Top|CarpetBorderSides.Bottom,1)>0);
+        Assert.Equal(2,grid.GetColorIndex(0,0)); Assert.Equal(3,grid.GetColorIndex(1,0));
+        Assert.True(history.Undo()); Assert.Equal(before,grid.ToArray()); Assert.True(history.Redo());
+    }
+
+    [Fact]
+    public void BorderPattern_RejectsConflictingCornerOverlapsWithoutMutation()
+    {
+        var grid=new KnotGrid(4,4); grid.SetColorIndex(0,0,1); grid.SetColorIndex(1,0,2);
+        grid.SetColorIndex(0,1,3); grid.SetColorIndex(1,1,4);
+        var before=grid.ToArray(); var history=new KnotEditHistory(grid);
+        var selection=KnotSelection.FromDrag(grid,0,0,1,1);
+        Assert.Throws<InvalidOperationException>(()=>history.RepeatPatternOnBorder(selection,CarpetBorderSides.All,0));
+        Assert.Equal(before,grid.ToArray()); Assert.False(history.CanUndo);
+    }
