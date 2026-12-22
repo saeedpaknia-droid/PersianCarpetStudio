@@ -485,7 +485,6 @@ public partial class MainWindow : Window
             _currentDocument = CarpetPaletteEditor.RemoveUnusedColor(_currentDocument, _selectedColorIndex);
             _selectedColorIndex = Math.Clamp(_selectedColorIndex, 0, _currentDocument.Palette.Count - 1);
             _regions.Clear(); _regions.AddRange(_currentDocument.Regions);
-            var yarnProfilesWereReset = hadYarnProfiles && _currentDocument.YarnProfiles.Count == 0;
             _yarnProfiles.Clear();
             foreach (var pair in _currentDocument.YarnProfiles) _yarnProfiles[pair.Key] = pair.Value;
             _history = new KnotEditHistory(_currentDocument.Grid);
@@ -944,6 +943,7 @@ public partial class MainWindow : Window
         {
             var hadYarnProfiles = _currentDocument.YarnProfiles.Count > 0;
             _currentDocument = CarpetMapConverter.Convert(_currentDocument, width, height, maximumColors);
+            var yarnProfilesWereReset = hadYarnProfiles && _currentDocument.YarnProfiles.Count == 0;
             _regions.Clear();
             _regions.AddRange(_currentDocument.Regions);
             _yarnProfiles.Clear();
