@@ -50,26 +50,29 @@ the model.
 
 Install the optional training dependencies:
 
-\`\`\`bash
+```bash
 python -m pip install -r training/requirements.txt
-\`\`\`
+```
 
 Prepare the exported pairs as described above, then train:
 
-\`\`\`bash
+```bash
 python training/train_model.py --input-dir training/samples --index-path training/prepared/dataset-index.json --epochs 30 --device cpu
-\`\`\`
+```
 
-Use \`--device auto\` to select CUDA when a compatible PyTorch/CUDA installation
-is available. CPU mode is the safest default on older workstation GPUs. Training
+Use `--device auto` to select CUDA when a compatible PyTorch/CUDA installation
+is available. CPU mode is the default and is the safest starting point on older
+workstation GPUs. Training
 processes one carpet pair at a time; large, high-resolution maps can require
 substantial memory and time. Start with a small, representative dataset and
 inspect the held-out project accuracy before trusting the output.
 
 The command writes a PyTorch checkpoint and two ONNX package files under
-\`training/output/\` by default:
-- \`carpet-reconstruction.onnx\`
-- \`carpet-reconstruction.manifest.json\`
+`training/output/` by default. Before writing the manifest, it runs ONNX graph
+checking and CPU inference tests at two different source sizes, target sizes,
+and palette sizes to verify the desktop tensor contract:
+- `carpet-reconstruction.onnx`
+- `carpet-reconstruction.manifest.json`
 
 Select the generated manifest in the Windows AI Resize panel. The manifest
 contains the SHA-256 checksum and the exact tensor contract expected by the
