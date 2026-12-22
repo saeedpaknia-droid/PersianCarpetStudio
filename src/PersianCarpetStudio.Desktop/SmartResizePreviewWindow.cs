@@ -11,7 +11,7 @@ public sealed class SmartResizePreviewWindow : Window
 {
     public bool ApplyChanges { get; private set; }
 
-    public SmartResizePreviewWindow(CarpetDocument original, CarpetDocument candidate)
+    public SmartResizePreviewWindow(CarpetDocument original, CarpetDocument candidate, IReadOnlyList<CarpetFrameBandSuggestion>? frameBands = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(candidate);
@@ -39,6 +39,29 @@ public sealed class SmartResizePreviewWindow : Window
                    $"New: {candidate.Grid.Width:N0} × {candidate.Grid.Height:N0} knots    |    Palette indices preserved",
             Margin = new Thickness(0, 5, 0, 0),
             Foreground = Brushes.LightGray
+        });
+
+        var detectedBands = frameBands ?? Array.Empty<CarpetFrameBandSuggestion>();
+        var guidance = detectedBands.Count == 0
+            ? "Frame guidance: no reliable repeated frame band detected; all frame sides remain unchanged."
+            : string.Join(Environment.NewLine, detectedBands.Select(band =>
+            {
+                var sides = CarpetFrameBandResizeAdvisor.Recommend(band);
+                var repeated = sides.Where(item => item.Mode == CarpetFrameSideResizeMode.RepeatPattern)
+                    .Select(item => item.Side.ToString()).ToArray();
+                var preserved = sides.Where(item => item.Mode == CarpetFrameSideResizeMode.Preserve)
+                    .Select(item => item.Side.ToString()).ToArray();
+                return $"Frame layer {band.LayerIndex}: repeat [{(repeated.Length == 0 ? "none" : string.Join(", ", repeated))}], " +
+                       $"preserve [{(preserved.Length == 0 ? "none" : string.Join(", ", preserved))}] " +
+                       $"(period {band.RepeatPeriodKnots}, confidence {band.RepeatConfidence:P0}).";
+            }));
+        heading.Children.Add(new TextBlock
+        {
+            Text = "SIDE-SPECIFIC FRAME GUIDANCE (advisory; does not alter pixels)\n" + guidance,
+            Margin = new Thickness(0, 8, 0, 0),
+            Foreground = new SolidColorBrush(Color.FromRgb(190, 211, 224)),
+            TextWrapping = TextWrapping.Wrap,
+            MaxHeight = 82
         });
         DockPanel.SetDock(heading, Dock.Top);
         root.Children.Add(heading);

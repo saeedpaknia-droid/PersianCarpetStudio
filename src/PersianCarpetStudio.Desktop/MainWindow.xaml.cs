@@ -1021,7 +1021,8 @@ public partial class MainWindow : Window
         {
             var original = _currentDocument;
             var candidate = SmartCarpetResizer.Resize(original, width, height, PreservePhysicalSizeCheckBox.IsChecked == true);
-            var preview = new SmartResizePreviewWindow(original, candidate) { Owner = this };
+            var frameBands = CarpetFrameBandDetector.Suggest(original.Grid);
+            var preview = new SmartResizePreviewWindow(original, candidate, frameBands) { Owner = this };
             if (preview.ShowDialog() != true || !preview.ApplyChanges)
             {
                 StatusText.Text = "Smart resize cancelled; the original map was not changed.";
