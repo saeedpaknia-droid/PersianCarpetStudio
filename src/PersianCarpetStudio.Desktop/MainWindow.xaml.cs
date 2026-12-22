@@ -2293,7 +2293,7 @@ public partial class MainWindow : Window
             $"TOTALS    Knots: {estimate.TotalKnots:N0}    Base yarn: {estimate.BaseGrams:N1} g    " +
             $"Waste: {estimate.WasteGrams:N1} g    Required: {estimate.TotalGrams:N1} g ({estimate.TotalGrams / 1000d:N3} kg)    " +
             $"Stock: {estimate.TotalInventoryGrams:N1} g    Need: {estimate.TotalPurchaseGrams:N1} g    " +
-            $"Packages: {totalPackages:N0} × {packageGrams:N1} g    Purchased: {totalPurchasedGrams:N1} g    " +
+            $"Packages: {totalPackages:N0} across per-color package sizes    Purchased: {totalPurchasedGrams:N1} g    " +
             $"Surplus: {totalSurplusGrams:N1} g    Package cost: {packageBasedCost:N0} {currencyUnit}"))
         {
             FontWeight = FontWeights.Bold,
@@ -2425,7 +2425,6 @@ public partial class MainWindow : Window
                 item.Plan.PackagesToBuy.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 item.Plan.PurchasedGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
                 item.Plan.SurplusGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
-                item.Plan.PackageGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
                 (profile?.PricePerKilogram ?? 0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
                 item.Plan.EstimatedCost.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
             };
@@ -2438,7 +2437,7 @@ public partial class MainWindow : Window
         lines.Add(Csv("Total required grams") + "," + estimate.TotalGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Available stock grams") + "," + estimate.TotalInventoryGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Net purchase need grams") + "," + estimate.TotalPurchaseGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
-        lines.Add(Csv("Package weight grams") + "," + packageGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+        lines.Add(Csv("Shared default package weight grams") + "," + packageGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Packages to buy") + "," + totalPackages.ToString(System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Purchased grams") + "," + totalPurchasedGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
         lines.Add(Csv("Surplus grams") + "," + totalSurplusGrams.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
