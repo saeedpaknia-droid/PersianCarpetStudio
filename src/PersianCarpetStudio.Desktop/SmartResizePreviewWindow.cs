@@ -10,6 +10,8 @@ namespace PersianCarpetStudio.Desktop;
 public sealed class SmartResizePreviewWindow : Window
 {
     public bool ApplyChanges { get; private set; }
+    public IReadOnlyList<CarpetFrameSideResizeRecommendation> FrameResizeSelections => _frameResizeSelections.ToArray();
+    private readonly List<CarpetFrameSideResizeRecommendation> _frameResizeSelections = new();
 
     public SmartResizePreviewWindow(CarpetDocument original, CarpetDocument candidate, IReadOnlyList<CarpetFrameBandSuggestion>? frameBands = null)
     {
@@ -63,6 +65,53 @@ public sealed class SmartResizePreviewWindow : Window
             TextWrapping = TextWrapping.Wrap,
             MaxHeight = 82
         });
+        var sideChoices = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        sideChoices.Children.Add(new TextBlock
+        {
+            Text = "SELECT SIDES FOR REPEAT PLAN (selection only; pixel-repeat engine integration is pending)",
+            Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)),
+            FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap
+        });
+        foreach (var band in detectedBands)
+        {
+            var recommendations = CarpetFrameBandResizeAdvisor.Recommend(band);
+            _frameResizeSelections.AddRange(recommendations);
+            var choices = new WrapPanel();
+            foreach (var recommendation in recommendations)
+            {
+                var choice = new CheckBox
+                {
+                    Content = $"{recommendation.Side}: repeat",
+                    IsChecked = recommendation.Mode == CarpetFrameSideResizeMode.RepeatPattern,
+                    IsEnabled = recommendation.Mode == CarpetFrameSideResizeMode.RepeatPattern,
+                    Tag = recommendation,
+                    Margin = new Thickness(6, 2, 12, 2),
+                    Foreground = Brushes.White,
+                    ToolTip = recommendation.Reason
+                };
+                choice.Checked += (_, _) => UpdateFrameChoice(choice, true);
+                choice.Unchecked += (_, _) => UpdateFrameChoice(choice, false);
+                choices.Children.Add(choice);
+            }
+            sideChoices.Children.Add(new GroupBox
+            {
+                Header = $"Frame layer {band.LayerIndex} — period {band.RepeatPeriodKnots} knots",
+                Foreground = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(78, 91, 108)),
+                Margin = new Thickness(0, 4, 0, 0),
+                Padding = new Thickness(6),
+                Content = choices
+            });
+        }
+        if (detectedBands.Count == 0)
+            sideChoices.Children.Add(new TextBlock
+            {
+                Text = "No detected frame side is safe enough to offer for repetition.",
+                Foreground = Brushes.LightGray,
+                Margin = new Thickness(2, 4, 2, 0)
+            });
+        heading.Children.Add(sideChoices);
         DockPanel.SetDock(heading, Dock.Top);
         root.Children.Add(heading);
 
@@ -90,6 +139,18 @@ public sealed class SmartResizePreviewWindow : Window
         content.Children.Add(after);
         root.Children.Add(content);
         Content = root;
+    }
+
+    private void UpdateFrameChoice(CheckBox choice, bool repeat)
+    {
+        if (choice.Tag is not CarpetFrameSideResizeRecommendation original) return;
+        var index = _frameResizeSelections.FindIndex(item => item.Side == original.Side &&
+            item.RepeatPeriodKnots == original.RepeatPeriodKnots && item.Reason == original.Reason);
+        if (index < 0) return;
+        _frameResizeSelections[index] = original with
+        {
+            Mode = repeat ? CarpetFrameSideResizeMode.RepeatPattern : CarpetFrameSideResizeMode.Preserve
+        };
     }
 
     private static FrameworkElement CreatePanel(string title, CarpetDocument document)
