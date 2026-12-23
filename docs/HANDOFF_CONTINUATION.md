@@ -17,9 +17,9 @@ This document is the handoff point for a new conversation. Read it together with
 
 ## CI status
 
-- Latest code-and-documentation CI: run `51181607286`, commit `91c4c4030975d3602d733df53806f8f5e81f3b10`, conclusion `success`. The `training-tests` job and unit-test step passed.
-- The previous optimization commit `05c0043feca2950f3367624e3c12a60d6af2bec4` also passed CI (run `51179956925`).
-- CI success validates the unit-test suite, including the dimension-scale transform helper. It does not by itself certify image-pair alignment, approve training data, build the final dataset, or train a model.
+- Latest confirmed successful code/test CI on this branch before the latest documentation-only change: run `51182929748`, commit `50c922a8368a02c7924d9ff2283e751ef524a356`, conclusion `success`. The `training-tests` job and `Run training pipeline unit tests` step passed.
+- Provenance-review report commit `b1a0cb23c7cb0c0ec48cf041d8c7f803f88fd247` triggered run `51258362066`; it was queued when this handoff was updated. Check that run before claiming the latest commit passed.
+- CI success validates code tests. It does not certify image-pair alignment, verify source history, approve training data, build the final dataset, or train a model.
 
 ## Existing project files
 
@@ -30,6 +30,7 @@ The following files were checked on the working branch:
 - `training/audit_bitmap_pair.py` — nearest-original-palette audit for an indexed original BMP and RGB derivative.
 - `training/register_bitmap_pair.py` — SIFT/ORB feature-homography mode plus opt-in `--transform-mode dimension-scale` for verified full-canvas resizes. The default remains `feature-homography`.
 - `docs/audits/maps-01-to-04-dimension-scale-registration-review.md` — comparison of the ten feature-homography results with dimension-derived candidates.
+- `docs/audits/maps-01-to-04-provenance-readiness.md` — metadata triage of aspect-ratio changes and provenance blockers for all ten pairs.
 - `docs/audits/maps-01-to-03-preliminary-audit.md` — preliminary audit of maps 1–3.
 - `docs/audits/map-04-derakhti-preliminary-audit.md` — preliminary audit of map 4.
 
@@ -99,9 +100,18 @@ The committed feature-homography CLI was executed on all ten carpet pairs using 
 - The dimension-scale mode is now an opt-in option in the repository. Implementation: `420b6bcd`; transform tests: `3f6f3279`; latest code/doc CI: run `51181607286`, success.
 - A downloadable local output bundle is named `PersianCarpet_DimensionScale_Review.zip`; it contains the exact CLI outputs and raw CLI JSON reports for all ten pairs, comparison and regional-review tables, contact sheets, and integrity checks.
 
+## Provenance review and branch integration status
+
+- A metadata-only provenance-readiness report was added at `docs/audits/maps-01-to-04-provenance-readiness.md`. It records the aspect-ratio change, X/Y scale-factor difference, and dimension-scale index-agreement score for each pair.
+- All ten pairs remain unresolved. None is accepted or rejected based on metadata alone. The most important source-history checks are Golestani 2000×2000 (40.00% aspect-ratio change) and Anahita 1628×2171 (11.76%).
+- The dimension-scale transform has 100% canvas overlap by construction; this is not independent evidence that the derivative preserved the full original canvas.
+- The prior handoff records that diagnostic outputs were generated in an earlier session, but the original `Gali.zip` and generated result bundle are not present in the current workspace. Full-resolution visual review must not be marked complete until those image files are reopened.
+- **Branch divergence:** compared with `main` on 2026-12-23, this working branch is 47 commits ahead and 13 commits behind, with merge base `d07d822e93e31cebbf2d3f8122a2b85ba88ec62d`. `main` contains newer training audit/model/evaluation files, while this branch has its own divergent versions of some training files. No merge or rebase has been performed. Review the overlap before syncing; do not blindly merge.
+- The working branch head at this update is `b1a0cb23c7cb0c0ec48cf041d8c7f803f88fd247`.
+
 ## Next steps
 
-1. Confirm how each of the ten derivatives was created. Specifically, establish whether it is a full-canvas resize with no crop, padding, rotation, or local edits.
+1. Reopen `Gali.zip` and the diagnostic output bundle in an available workspace; confirm whether each derivative is a full-canvas resize with no crop, padding, rotation, or local edits.
 2. Review the dimension-scale overlays and difference images at full resolution, checking borders, corners, central medallions, repeated motifs, and palette-index semantics. Mark each pair accepted, rejected, or unresolved.
 3. Do not treat low agreement on strongly downscaled maps as automatic proof of misalignment; downsampling discards source pixels. Assess whether the intended training task can use that resolution and its information loss.
 4. For any accepted pairs, preserve the original palette-index meaning and record the source hashes, transform parameters, overlap, agreement, and visual-review decision.
