@@ -29,6 +29,11 @@ jobs:
         run: python -m py_compile training/import_raw_gali_archive.py
       - name: Run training pipeline unit tests
         run: python -m unittest discover -s training/tests -p "test_*.py" -v
+      - name: Configure Git commit identity
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Verify, extract, commit, push, and read back all BMP files
         if: github.event_name == 'push'
         run: python training/import_raw_gali_archive.py --archive Gali.zip --push
