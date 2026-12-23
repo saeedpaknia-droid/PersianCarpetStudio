@@ -12,6 +12,10 @@ public sealed record OnnxCarpetReconstructionReport(
     int PaletteSize,
     int UsedPaletteColorCount,
     IReadOnlyList<int> UnusedPaletteIndices,
+    int PreservedRegionCount,
+    int PreservedYarnProfileCount,
+    int PreservedStockMovementCount,
+    IReadOnlyList<string> PreservationNotes,
     string ModelSha256);
 
 /// <summary>A reconstructed carpet document plus integrity information.</summary>
@@ -50,6 +54,37 @@ public sealed class OnnxCarpetReconstructionService
         return CreateResult(source, outputGrid, package.Sha256);
     }
 
+    private static CarpetRegion[] ScaleRegions(CarpetDocument source, KnotGrid outputGrid)
+    {
+        if (source.Regions.Count == 0)
+            return Array.Empty<CarpetRegion>();
+
+        var scaleX = (double)outputGrid.Width / source.Grid.Width;
+        var scaleY = (double)outputGrid.Height / source.Grid.Height;
+        var scaled = new List<CarpetRegion>(source.Regions.Count);
+
+        foreach (var region in source.Regions)
+        {
+            var left = Math.Clamp((int)Math.Floor(region.X * scaleX), 0, outputGrid.Width - 1);
+            var top = Math.Clamp((int)Math.Floor(region.Y * scaleY), 0, outputGrid.Height - 1);
+            var right = Math.Clamp(
+                (int)Math.Ceiling(region.RightExclusive * scaleX), left + 1, outputGrid.Width);
+            var bottom = Math.Clamp(
+                (int)Math.Ceiling(region.BottomExclusive * scaleY), top + 1, outputGrid.Height);
+
+            scaled.Add(new CarpetRegion(
+                region.Name,
+                region.Kind,
+                left,
+                top,
+                right - left,
+                bottom - top,
+                region.ResizePolicy));
+        }
+
+        return scaled.ToArray();
+    }
+
     /// <summary>Builds the output document and verifies every knot references the original palette.</summary>
     public static OnnxCarpetReconstructionResult CreateResult(
         CarpetDocument source,
@@ -74,11 +109,21 @@ public sealed class OnnxCarpetReconstructionService
         }
 
         var unused = Enumerable.Range(0, used.Length).Where(index => !used[index]).ToArray();
+        var scaledRegions = ScaleRegions(source, outputGrid);
+        var preservationNotes = scaledRegions.Length == 0
+            ? Array.Empty<string>()
+            : new[]
+            {
+                "Semantic region rectangles were scaled proportionally from the source grid; the AI model did not re-detect or validate their meaning. Review them before using region-specific editing or resizing."
+            };
         var document = new CarpetDocument(
             $"{source.Name} - AI resized",
             outputGrid,
             source.Palette,
-            source.Density);
+            source.Density,
+            scaledRegions,
+            source.YarnProfiles,
+            source.YarnStockMovements);
         var report = new OnnxCarpetReconstructionReport(
             source.Grid.Width,
             source.Grid.Height,
@@ -88,6 +133,10 @@ public sealed class OnnxCarpetReconstructionService
             source.Palette.Count,
             used.Count(value => value),
             Array.AsReadOnly(unused),
+            document.Regions.Count,
+            document.YarnProfiles.Count,
+            document.YarnStockMovements.Count,
+            Array.AsReadOnly(preservationNotes),
             modelSha256.ToUpperInvariant());
 
         return new OnnxCarpetReconstructionResult(document, report);

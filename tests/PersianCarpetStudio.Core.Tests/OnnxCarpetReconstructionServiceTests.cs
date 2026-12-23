@@ -39,6 +39,54 @@ public sealed class OnnxCarpetReconstructionServiceTests
     }
 
     [Fact]
+    public void CreateResult_PreservesYarnDataAndScalesSemanticRegions()
+    {
+        var palette = new CarpetPalette(
+        [
+            new PaletteColor(10, 20, 30),
+            new PaletteColor(40, 50, 60)
+        ]);
+        var profiles = new Dictionary<int, YarnMaterialProfile>
+        {
+            [0] = new("Wool", 12.5, 125, 30, 50),
+            [1] = new("Cotton", 8.0, 75, 20, 25)
+        };
+        var movement = YarnStockLedger.Purchase(
+            paletteIndex: 0,
+            grams: 15,
+            unitPricePerKilogram: 30,
+            occurredAt: DateTimeOffset.Parse("2026-01-02T03:04:05Z"),
+            note: "Initial stock",
+            supplierName: "Supplier",
+            referenceNumber: "INV-001");
+        var source = new CarpetDocument(
+            "Source rug",
+            new KnotGrid(4, 4),
+            palette,
+            new CarpetDensity(7, 8),
+            [new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 1, 1, 2, 2, RegionResizePolicy.PreserveAspect)],
+            profiles,
+            [movement]);
+        var output = new KnotGrid(8, 8);
+
+        var result = OnnxCarpetReconstructionService.CreateResult(
+            source, output, new string('c', 64));
+
+        var region = Assert.Single(result.Document.Regions);
+        Assert.Equal(2, region.X);
+        Assert.Equal(2, region.Y);
+        Assert.Equal(4, region.Width);
+        Assert.Equal(4, region.Height);
+        Assert.Equal(RegionResizePolicy.PreserveAspect, region.ResizePolicy);
+        Assert.Equal(source.YarnProfiles, result.Document.YarnProfiles);
+        Assert.Equal(source.YarnStockMovements, result.Document.YarnStockMovements);
+        Assert.Equal(1, result.Report.PreservedRegionCount);
+        Assert.Equal(2, result.Report.PreservedYarnProfileCount);
+        Assert.Equal(1, result.Report.PreservedStockMovementCount);
+        Assert.Single(result.Report.PreservationNotes);
+    }
+
+    [Fact]
     public void CreateResult_RejectsOutputIndexOutsideOriginalPalette()
     {
         var source = new CarpetDocument(

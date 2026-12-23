@@ -62,6 +62,9 @@ public partial class MainWindow
                 $"Experimental AI reconstruction completed.\n\n" +
                 $"Output: {result.Report.OutputWidth:N0} × {result.Report.OutputHeight:N0} knots\n" +
                 $"Palette colors used: {result.Report.UsedPaletteColorCount} / {result.Report.PaletteSize}\n" +
+                $"Semantic regions preserved: {result.Report.PreservedRegionCount}\n" +
+                $"Yarn profiles preserved: {result.Report.PreservedYarnProfileCount}\n" +
+                $"Stock movements preserved: {result.Report.PreservedStockMovementCount}\n" +
                 $"Model SHA-256: {result.Report.ModelSha256}\n\n" +
                 "The source project file was not overwritten. Save this result as a new project.",
                 "Experimental AI reconstruction complete", MessageBoxButton.OK, MessageBoxImage.Information);
