@@ -156,3 +156,25 @@ candidates**, not labels recovered from the RGB derivative and not approved
 training pairs. Human review and explicit pair decisions remain required.
 The GitHub Actions workflow publishes them as the
 `synthetic-index-preserving-candidates` artifact.
+
+
+## Measure indexed resize information changes
+
+After generating synthetic candidates, run the diagnostic metrics tool:
+
+```bash
+python training/evaluate_index_resize_quality.py \
+  --candidate-index synthetic-index-candidates/candidate-index.json \
+  --repository-root . \
+  --output synthetic-index-candidates/quality-metrics.json
+```
+
+The report compares each indexed original with its nearest-neighbor resized candidate.
+It records per-index area-share drift, four-connected component counts, counts of
+components no larger than four pixels, and horizontal/vertical index-transition
+rates. Input and output SHA-256 values are checked before analysis. The report
+is diagnostic only: resizing can legitimately change component topology and
+small details, and these metrics cannot prove motif identity or semantic
+preservation. They never approve a training pair. Human visual review and an
+explicit curation decision remain mandatory. GitHub Actions includes this
+report in the `synthetic-index-preserving-candidates` artifact.
