@@ -56,6 +56,12 @@ class PaletteIndexRestorationNet(nn.Module):
         self.stem = nn.Conv2d(12, channels, kernel_size=3, padding=1)
         self.blocks = nn.Sequential(*(ResidualBlock(channels) for _ in range(residual_blocks)))
         self.feature_projection = nn.Conv2d(channels, channels, kernel_size=1)
+        # Decode at target resolution with explicit sub-cell phase channels.
+        self.subpixel_decoder = nn.Sequential(
+            nn.Conv2d(channels + 2, channels, kernel_size=3, padding=1),
+            ResidualBlock(channels),
+            ResidualBlock(channels),
+        )
         self.palette_encoder = nn.Sequential(
             nn.Linear(4, channels), nn.SiLU(), nn.Linear(channels, channels)
         )
@@ -93,6 +99,26 @@ class PaletteIndexRestorationNet(nn.Module):
         features = self.stem(torch.cat((pixel_rgba, index_features), dim=1))
         features = self.feature_projection(self.blocks(features))
         features = self._resize_features(features, target_size)
+
+        # Encode each target knot's fractional position inside its source cell.
+        target_height = target_size[0, 0]
+        target_width = target_size[0, 1]
+        source_y = (
+            (torch.arange(target_height, device=features.device, dtype=features.dtype) + 0.5)
+            * (source_height / target_height.to(features.dtype)) - 0.5
+        )
+        source_x = (
+            (torch.arange(target_width, device=features.device, dtype=features.dtype) + 0.5)
+            * (source_width / target_width.to(features.dtype)) - 0.5
+        )
+        phase_y = source_y - torch.floor(source_y)
+        phase_x = source_x - torch.floor(source_x)
+        phase_y_grid = phase_y[:, None].expand(-1, target_width)
+        phase_x_grid = phase_x[None, :].expand(target_height, -1)
+        phase = torch.stack(
+            (phase_x_grid * 2.0 - 1.0, phase_y_grid * 2.0 - 1.0), dim=0
+        ).unsqueeze(0).expand(batch, -1, -1, -1)
+        features = self.subpixel_decoder(torch.cat((features, phase), dim=1))
         features = features.permute(0, 2, 3, 1).contiguous()
         palette_features = self.palette_encoder(palette_rgba)
         learned_logits = torch.einsum("bhwc,bpc->bhwp", features, palette_features)

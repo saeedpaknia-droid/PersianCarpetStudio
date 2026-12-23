@@ -41,6 +41,8 @@ class PaletteIndexModelTests(unittest.TestCase):
         with torch.no_grad():
             model.feature_projection.weight.zero_()
             model.feature_projection.bias.zero_()
+            for parameter in model.subpixel_decoder.parameters():
+                parameter.zero_()
             indices = torch.tensor([[[0, 1, 2], [2, 1, 0]]], dtype=torch.long)
             palette = torch.rand((1, 3, 4), dtype=torch.float32)
             target_size = torch.tensor([[4, 5]], dtype=torch.long)
@@ -50,6 +52,22 @@ class PaletteIndexModelTests(unittest.TestCase):
                 size=(4, 5), mode="nearest"
             ).squeeze(1).to(torch.long)
             self.assertTrue(torch.equal(logits.argmax(dim=-1), nearest))
+
+    def test_subpixel_decoder_runs_at_target_resolution(self):
+        torch.manual_seed(19)
+        model = PaletteIndexRestorationNet(channels=16, residual_blocks=1).eval()
+        observed = []
+        handle = model.subpixel_decoder.register_forward_hook(
+            lambda _module, _inputs, output: observed.append(tuple(output.shape))
+        )
+        with torch.no_grad():
+            indices = torch.randint(0, 7, (1, 21, 17), dtype=torch.long)
+            palette = torch.rand((1, 7, 4), dtype=torch.float32)
+            target_size = torch.tensor([[41, 29]], dtype=torch.long)
+            logits = model(indices, palette, target_size)
+        handle.remove()
+        self.assertEqual([(1, 16, 41, 29)], observed)
+        self.assertEqual((1, 41, 29, 7), tuple(logits.shape))
 
     def test_project_split_has_disjoint_train_calibration_and_final_test_sets(self):
         projects = [{"design": f"Design-{index}"} for index in range(6)]
