@@ -2,19 +2,32 @@ name: Windows Desktop Package
 
 on:
   push:
-    branches: [ main, work/carpet-training-dataset-pipeline ]
+    branches: [ main ]
+  workflow_run:
+    workflows: ["Train experimental palette-index ONNX model"]
+    types: [completed]
+    branches:
+      - "work/carpet-training-dataset-pipeline"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.ref }}
   cancel-in-progress: false
 
 jobs:
   publish-win-x64:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Package the latest branch source when a compatible model artifact arrives.
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref }}
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
@@ -26,6 +39,57 @@ jobs:
 
       - name: Publish self-contained Windows x64 app
         run: dotnet publish src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/publish
+
+      - name: Download trained ONNX model artifact
+        if: ${{ github.event_name == 'workflow_run' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: experimental-carpet-reconstruction-onnx
+          path: artifacts/model-staging
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Verify and bundle ONNX model with the application
+        if: ${{ github.event_name == 'workflow_run' }}
+        shell: pwsh
+        run: |
+          $staging = (Resolve-Path "artifacts/model-staging").Path
+          $manifestPath = Join-Path $staging "carpet-reconstruction.manifest.json"
+          if (!(Test-Path $manifestPath)) { throw "Model manifest missing from training artifact." }
+
+          $manifest = Get-Content -Raw $manifestPath | ConvertFrom-Json
+          if ($manifest.schemaVersion -ne 1 -or $manifest.task -ne "paired-knot-map-reconstruction") {
+            throw "Unsupported ONNX model manifest contract."
+          }
+          if ($manifest.modelFile -ne "carpet-reconstruction.onnx") {
+            throw "Unexpected model filename in manifest."
+          }
+          if ($manifest.sha256 -notmatch '^[0-9a-fA-F]{64}$') {
+            throw "Model manifest SHA-256 is invalid."
+          }
+
+          $modelPath = [System.IO.Path]::GetFullPath((Join-Path $staging $manifest.modelFile))
+          $stagingPrefix = $staging.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+          if (!$modelPath.StartsWith($stagingPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "Model file path escapes the downloaded artifact folder."
+          }
+          if (!(Test-Path $modelPath)) { throw "ONNX weights missing from training artifact." }
+
+          $actualHash = (Get-FileHash -Path $modelPath -Algorithm SHA256).Hash
+          if (!$actualHash.Equals($manifest.sha256, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "ONNX model SHA-256 does not match the manifest."
+          }
+
+          $modelDirectory = "artifacts/publish/Models"
+          New-Item -ItemType Directory -Force -Path $modelDirectory | Out-Null
+          Copy-Item $modelPath (Join-Path $modelDirectory "carpet-reconstruction.onnx") -Force
+          Copy-Item $manifestPath (Join-Path $modelDirectory "carpet-reconstruction.manifest.json") -Force
+          $reportPath = Join-Path $staging "training-report.json"
+          if (Test-Path $reportPath) {
+            Copy-Item $reportPath (Join-Path $modelDirectory "training-report.json") -Force
+          }
+          Write-Host "Bundled ONNX model SHA-256: $actualHash"
 
       - name: Install Inno Setup
         shell: pwsh

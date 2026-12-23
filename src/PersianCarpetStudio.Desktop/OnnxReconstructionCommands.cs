@@ -37,26 +37,40 @@ public partial class MainWindow
             return;
         }
 
-        var dialog = new OpenFileDialog
+        // Installed packages include a checksum-bound ONNX model under Models/.
+        // Development builds without a bundled model retain the manual manifest picker.
+        var bundledManifest = OnnxModelPackageLocator.FindBundledManifest();
+        string manifestPath;
+        if (bundledManifest is not null)
         {
-            Title = "Select the checksum-verified ONNX model manifest",
-            Filter = "ONNX model manifest (*.manifest.json;*.json)|*.manifest.json;*.json",
-            CheckFileExists = true,
-            Multiselect = false
-        };
-        if (dialog.ShowDialog(this) != true)
-            return;
+            manifestPath = bundledManifest;
+        }
+        else
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Select the checksum-verified ONNX model manifest",
+                Filter = "ONNX model manifest (*.manifest.json;*.json)|*.manifest.json;*.json",
+                CheckFileExists = true,
+                Multiselect = false
+            };
+            if (dialog.ShowDialog(this) != true)
+                return;
+            manifestPath = dialog.FileName;
+        }
 
         var source = _currentDocument;
         var preservePhysicalSize = PreservePhysicalSizeCheckBox.IsChecked == true;
         try
         {
-            StatusText.Text = "Validating model package and reconstructing the carpet on CPU…";
+            StatusText.Text = bundledManifest is null
+                ? "Validating selected ONNX model and reconstructing the carpet on CPU…"
+                : "Validating bundled ONNX model and reconstructing the carpet on CPU…";
             IsEnabled = false;
             var service = new OnnxCarpetReconstructionService();
             var result = await Task.Run(
                 async () => await service.ReconstructAsync(
-                    source, dialog.FileName, width, height,
+                    source, manifestPath, width, height,
                     preservePhysicalSize: preservePhysicalSize).ConfigureAwait(false));
 
             // Re-enable the owner before opening the modal preview. ShowDialog will
