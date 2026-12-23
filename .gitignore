@@ -21,3 +21,4 @@ models/**/*.ort
 # OS
 .DS_Store
 Thumbs.db
+.venv/
