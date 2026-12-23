@@ -36,6 +36,8 @@ public sealed class OnnxCarpetReconstructionServiceTests
         Assert.Equal(2, result.Report.SourceWidth);
         Assert.Equal(3, result.Report.OutputWidth);
         Assert.Equal(new string('A', 64), result.Report.ModelSha256);
+        Assert.Equal(0, result.Report.PreservedRegionCount);
+        Assert.Empty(result.Report.PreservationNotes);
     }
 
     [Fact]

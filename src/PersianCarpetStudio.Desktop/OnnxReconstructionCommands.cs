@@ -65,6 +65,7 @@ public partial class MainWindow
                 $"Semantic regions preserved: {result.Report.PreservedRegionCount}\n" +
                 $"Yarn profiles preserved: {result.Report.PreservedYarnProfileCount}\n" +
                 $"Stock movements preserved: {result.Report.PreservedStockMovementCount}\n" +
+                $"{string.Join(Environment.NewLine, result.Report.PreservationNotes)}\n\n" +
                 $"Model SHA-256: {result.Report.ModelSha256}\n\n" +
                 "The source project file was not overwritten. Save this result as a new project.",
                 "Experimental AI reconstruction complete", MessageBoxButton.OK, MessageBoxImage.Information);
