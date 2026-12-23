@@ -8,12 +8,17 @@ on:
     branches:
       - "work/carpet-training-dataset-pipeline"
 
+permissions:
+  contents: write
+
 jobs:
   training-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -24,3 +29,6 @@ jobs:
         run: python -m py_compile training/import_raw_gali_archive.py
       - name: Run training pipeline unit tests
         run: python -m unittest discover -s training/tests -p "test_*.py" -v
+      - name: Verify, extract, commit, push, and read back all BMP files
+        if: github.event_name == 'push'
+        run: python training/import_raw_gali_archive.py --archive Gali.zip --push
