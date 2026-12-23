@@ -60,8 +60,9 @@ def _validate_map(value: Any, label: str) -> tuple[int, int, int]:
 
 def validate_sample(path: Path) -> dict[str, Any]:
     try:
-        sample = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        raw = path.read_bytes()
+        sample = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise DatasetError(f"{path}: cannot read JSON: {exc}") from exc
 
     if not isinstance(sample, dict):
@@ -85,6 +86,7 @@ def validate_sample(path: Path) -> dict[str, Any]:
 
     return {
         "file": path.name,
+        "sha256": hashlib.sha256(raw).hexdigest(),
         "projectName": project.strip(),
         "sourceWidth": source_width,
         "sourceHeight": source_height,
