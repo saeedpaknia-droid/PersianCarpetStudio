@@ -4,14 +4,18 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "== Python dependencies =="
-python -m pip install --user numpy pillow opencv-python-headless
+echo "== Python virtual environment and dependencies =="
+if [ ! -x .venv/bin/python ]; then
+  python -m venv .venv
+fi
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install numpy pillow opencv-python-headless
 
 echo "== Python syntax check =="
-python -m py_compile training/import_raw_gali_archive.py
+.venv/bin/python -m py_compile training/import_raw_gali_archive.py
 
 echo "== Python unit tests =="
-python -m unittest discover -s training/tests -p "test_*.py" -v
+ .venv/bin/python -m unittest discover -s training/tests -p "test_*.py" -v
 
 echo "== .NET restore (Windows targeting from Linux) =="
 dotnet restore PersianCarpetStudio.sln -p:EnableWindowsTargeting=true
