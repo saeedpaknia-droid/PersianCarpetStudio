@@ -9,6 +9,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Rectangle = System.Windows.Shapes.Rectangle;
 
 namespace PersianCarpetStudio.Desktop;
@@ -38,6 +39,7 @@ public partial class MainWindow : Window
     private Point _regionDragStart;
     private CarpetRegion? _regionDragOriginal;
     private readonly Dictionary<int, YarnMaterialProfile> _yarnProfiles = new();
+    private readonly DispatcherTimer _thumbnailRefreshTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
     public MainWindow()
     {
@@ -45,6 +47,12 @@ public partial class MainWindow : Window
         CarpetPreview.LayoutTransform = _zoomTransform;
         SelectionOverlay.LayoutTransform = _zoomTransform;
         RegionOverlay.LayoutTransform = _zoomTransform;
+        _thumbnailRefreshTimer.Tick += (_, _) =>
+        {
+            _thumbnailRefreshTimer.Stop();
+            if (_currentDocument is not null)
+                Carpet3DThumbnailHost.Content = CarpetMini3DPreview.Create(_currentDocument);
+        };
     }
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -479,6 +487,8 @@ public partial class MainWindow : Window
         _selectionStart = null;
         CarpetPreview.Visibility = Visibility.Visible;
         EmptyState.Visibility = Visibility.Collapsed;
+        _thumbnailRefreshTimer.Stop();
+        _thumbnailRefreshTimer.Start();
     }
 
     private void RefreshProperties()
@@ -513,10 +523,17 @@ public partial class MainWindow : Window
     private void RefreshPalette()
     {
         PalettePanel.Children.Clear();
-        if (_currentDocument is null) return;
+        PaletteOverviewPanel.Children.Clear();
+        if (_currentDocument is null)
+        {
+            PaletteOverviewSummary.Text = "Open a map to inspect its colors.";
+            return;
+        }
+
         for (var i = 0; i < _currentDocument.Palette.Count; i++)
         {
             var color = _currentDocument.Palette[i];
+            var brush = new SolidColorBrush(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
             var button = new Button
             {
                 Width = 29,
@@ -525,13 +542,33 @@ public partial class MainWindow : Window
                 Padding = new Thickness(0),
                 BorderThickness = new Thickness(i == _selectedColorIndex ? 3 : 1),
                 BorderBrush = i == _selectedColorIndex ? Brushes.White : Brushes.Gray,
-                Background = new SolidColorBrush(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue)),
+                Background = brush,
                 ToolTip = $"Palette {i}: #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
                 Tag = i
             };
             button.Click += PaletteColor_Click;
             PalettePanel.Children.Add(button);
+
+            var overviewSwatch = new Button
+            {
+                Width = 20,
+                Height = 20,
+                Margin = new Thickness(2),
+                Padding = new Thickness(0),
+                BorderThickness = new Thickness(i == _selectedColorIndex ? 2 : 1),
+                BorderBrush = i == _selectedColorIndex ? Brushes.White : new SolidColorBrush(Color.FromRgb(75, 91, 112)),
+                Background = brush,
+                ToolTip = $"Index {i}  •  #{color.Red:X2}{color.Green:X2}{color.Blue:X2}",
+                Tag = i,
+                MinWidth = 20,
+                MinHeight = 20
+            };
+            overviewSwatch.Click += PaletteColor_Click;
+            PaletteOverviewPanel.Children.Add(overviewSwatch);
         }
+
+        var usedIndices = _currentDocument.Grid.ToArray().Distinct().Count();
+        PaletteOverviewSummary.Text = $"{_currentDocument.Palette.Count} palette entries  •  {usedIndices} used in this map";
         var selected = _currentDocument.Palette[_selectedColorIndex];
         SelectedColorText.Text = $"Selected #{selected.Red:X2}{selected.Green:X2}{selected.Blue:X2} (index {_selectedColorIndex})";
         if (PaletteHexBox is not null) PaletteHexBox.Text = $"#{selected.Red:X2}{selected.Green:X2}{selected.Blue:X2}";
