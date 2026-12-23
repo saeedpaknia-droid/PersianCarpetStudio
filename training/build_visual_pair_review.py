@@ -78,11 +78,12 @@ def build_review(manifest_path: Path, repository_root: Path, output_dir: Path) -
         mask_path = pair_dir / f"{safe_name}-overlap.png"
         diff_path = pair_dir / f"{safe_name}-difference.png"
 
+        palette_rgb = np.zeros((256, 3), dtype=np.uint8)
+        palette_rgb[used.astype(np.int64)] = colors.astype(np.uint8)
+        warped_rgb = palette_rgb[warped]
         panels = [
             ("Original", Image.fromarray(original_rgb, "RGB")),
-            ("Registered derivative (nearest index)", Image.fromarray(
-                np.asarray([colors[np.where(used == value)[0][0]] for value in warped.ravel()],
-                           dtype=np.uint8).reshape(height, width, 3), "RGB")),
+            ("Registered derivative (nearest index)", Image.fromarray(warped_rgb, "RGB")),
             ("Overlay", Image.fromarray(overlay, "RGB")),
             ("Index agreement (green=match, red=difference)", Image.fromarray(difference, "RGB")),
         ]
