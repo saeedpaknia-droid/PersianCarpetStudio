@@ -183,21 +183,57 @@ report in the `synthetic-index-preserving-candidates` artifact.
 
 ## Experimental ONNX model
 
-The workflow `.github/workflows/train-palette-index-model.yml` trains a palette-index restoration CNN from the six hash-verified indexed original maps in `data/raw/manifest.json`. It keeps one entire carpet design for validation. Each training sample is produced by nearest-neighbor downsampling of an original indexed crop; the original crop is the target. Palette indices are remapped by first-seen RGBA order to match the WPF image importer.
+The workflow `.github/workflows/train-palette-index-model.yml` trains a
+palette-index restoration CNN from the six SHA-256-verified indexed original
+maps in `data/raw/manifest.json`. It keeps three disjoint project partitions:
+four designs for training, one whole design for calibration, and a different
+whole design for independent final testing. Each training target is an
+indexed original patch; each input is created by nearest-neighbor downsampling
+with independently sampled horizontal and vertical scales. Palette indices
+are remapped by first-seen RGBA order to match the WPF image importer.
 
-It exports an ONNX file and checksum-bound manifest, then checks the graph, runs ONNX Runtime CPU inference at multiple source sizes, target sizes, and palette sizes, and compares ONNX output numerically with PyTorch. The workflow uploads the model package and a validation report as the `experimental-carpet-reconstruction-onnx` artifact (90-day retention).
+The model uses a target-space subpixel phase decoder and a class-balanced
+palette loss. Its nearest-neighbor categorical prior is calibrated only on the
+calibration design. It exports an ONNX file and checksum-bound manifest, then
+checks graph metadata, dynamic source/target/palette sizes, PyTorch/ONNX
+numerical parity, and ONNX Runtime CPU inference. The workflow uploads
+`experimental-carpet-reconstruction-onnx` with 90-day retention.
 
-This is a real but **experimental self-supervised baseline**, not a production-quality general model. It does not use any RGB derivative as a label and does not infer a human pair decision. Validation covers synthetic downsampling of one held-out design only. A larger set of visually reviewed, aligned, lossless source/target pairs is still required before claiming reliable reconstruction on real carpet designs.
-
+No RGB derivative is used as a target or pseudo-label, and no human-reviewed
+pair decision is inferred. The five user-excluded derivatives remain outside
+all downstream processing; the raw files are preserved. No human-approved
+training pair has been recorded.
 
 ## Latest experimental-model result (2026-12-23)
 
-The calibrated training run completed successfully:
-- GitHub Actions run: [51329580027](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51329580027).
-- Artifact: `experimental-carpet-reconstruction-onnx`, containing ONNX weights, the checksum-bound manifest, and `training-report.json`.
-- Training: 480 synthetic patches from five indexed original designs; one entire design held out.
-- Held-out synthetic accuracy: 88.9151%; nearest-neighbor baseline: 88.9138% (about three more correctly predicted indices among 221,184 pixels).
-- The nearest-neighbor prior strength was calibrated on that same validation set. This tiny difference is not an independent test and does not demonstrate a meaningful gain on real carpet maps.
-- The model workflow also checks the ONNX graph, multiple dynamic source/target/palette sizes, PyTorch/ONNX numerical parity, and ONNX Runtime CPU inference.
+- GitHub Actions run:
+  [51335665904](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51335665904).
+- Artifact: `experimental-carpet-reconstruction-onnx`
+  (ID `17662794602`, 90-day retention).
+- Training: 32 epochs × 96 steps = 3,072 synthetic patches; patch size 128;
+  48 feature channels; best checkpoint epoch 20.
+- Project split: training = Anahita, FourBag, Hamedan, Golestani;
+  calibration = Heris; independent final test = Derakhti.
+- Calibration: 78.0803% palette-index accuracy versus 78.0274% nearest-neighbor
+  across 1,048,576 synthetic knots.
+- Independent final test: 80.6146% versus 80.5785% nearest-neighbor across
+  2,097,152 synthetic knots: +0.0361 percentage points, about 758 additional
+  correct indices on this test set.
+- ONNX Runtime CPU parity passed two dynamic shape checks. Maximum absolute
+  PyTorch/ONNX logit errors were 0.00000620 and 0.00000733.
+- Model SHA-256:
+  `ba006d56ffdb65acfd02627447ad8520c714cc3889d65be72b1c943ffa3e9d00`.
 
-This is an experimental engine wired into the WPF desktop UI, not a production-ready generative or semantic carpet model. It has not used human-approved pairs; no pair decision was inferred. The five user-excluded derivatives remain preserved but unused.
+This remains a real but **experimental self-supervised baseline**, not a
+production-quality general model. The improvement is small and the final test
+uses synthetic downsampling of one held-out design; it does not establish
+reliability on real user-provided source/target pairs. A larger and more diverse
+set of visually reviewed, aligned, lossless pairs remains necessary before
+claiming production reconstruction quality.
+
+To use the package, extract the model artifact as one folder, set the target
+dimensions in the Windows app, choose **Experimental AI resize (ONNX)**, and
+select `carpet-reconstruction.manifest.json`. The app checks the manifest,
+SHA-256, and actual graph metadata before inference. It then displays the
+original, nearest-neighbor, and AI result side by side; the active document is
+updated only after **Apply AI result**.

@@ -14,6 +14,8 @@
 - Multi-row border pattern tiling with configurable motif gap, row gap, selected sides, overlap validation, and atomic undo/redo.
 - Nearest-neighbor resize and region-aware resize policies: PreserveAspect, FitToBounds, RepeatPattern, Independent, and RepeatAlongLongAxis for border strips; policy can be edited per region in the desktop UI.
 - Smart resize preview-first workflow with side-by-side original/result, explicit Apply or Cancel, and display-only downsampling for large maps.
+- Experimental AI resize workflow with original / nearest-neighbor / AI three-way preview, explicit Apply or Cancel, palette-index integrity checks, and model SHA-256 reporting.
+- AI result preservation for original RGBA palette order, yarn material profiles, stock movements, physical-size density settings, and proportionally scaled semantic-region rectangles with review warnings.
 - Non-overlapping heuristic proposals for central medallion, corner blocks, and border strips; source and mapped-target region collision checks prevent silent overwrite, including tiny regions collapsing onto the same target knot.
 - Optional physical-size preservation by adjusting horizontal/vertical knot density.
 - Yarn material profiles, calibration, inventory, waste, purchase amount, and cost estimation.
@@ -22,10 +24,10 @@
 - Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview with interactive orbit, tilt, zoom, and reset controls.
 - GitHub Actions for Windows CI and a self-contained win-x64 ZIP package.
 
-- Experimental palette-index restoration CNN with a nearest-neighbor categorical prior; trained from hash-verified indexed originals, exports a checksum-bound ONNX package, checks dynamic source/target/palette shapes and PyTorch/ONNX parity with ONNX Runtime CPU, and runs from a WPF command after manifest/hash/graph validation.
+- Experimental palette-index restoration CNN with a nearest-neighbor categorical prior, target-space subpixel phase decoder, and class-balanced training loss. It trains from SHA-256-verified indexed originals, exports a checksum-bound ONNX package, validates dynamic source/target/palette dimensions and PyTorch/ONNX parity with ONNX Runtime CPU, and runs from the WPF AI preview / Apply-Cancel workflow.
 
 ## Remaining before 1.0
-- A production-grade AI model for semantic motif/region recognition and general carpet reconstruction, trained and independently evaluated on a large, diverse set of visually reviewed, aligned source/target pairs. An experimental palette-index restoration CNN is now implemented and trained, but its current validation is synthetic and offers no meaningful accuracy gain over nearest-neighbor.
+- A production-grade AI model for semantic motif/region recognition and general carpet reconstruction, trained and independently evaluated on a large, diverse set of visually reviewed, aligned source/target pairs. An experimental palette-index restoration CNN is implemented and trained. Its latest independent synthetic test shows a small measurable gain over nearest-neighbor, but it does not yet demonstrate reliable reconstruction on real paired carpet maps.
 - Broader visual regression fixtures from real carpet maps, plus Windows UI automation to verify the preview and Apply/Cancel workflow end to end.
 - Texture/material realism and performance profiling on large maps; basic interactive orbit, tilt, and zoom controls are implemented.
 - Multi-page print preview with poster-style tiled carpet pages and direct print / Microsoft Print to PDF handoff.
@@ -34,8 +36,9 @@
 - Accessibility, localization, and final usability review.
 
 ## Important limitations
-- The current experimental ONNX model was trained on 480 synthetic patches from five original carpet projects, with one whole project held out. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
-- On 221,184 held-out synthetic pixels, calibrated model accuracy was 88.9151% versus 88.9138% for nearest-neighbor (about three additional correct indices). The prior strength was selected on this same held-out synthetic validation set, so this is not an independent final benchmark and does not establish a meaningful real-carpet quality improvement.
+- The current experimental ONNX model (run 51335665904) was trained on 3,072 synthetic patches from four hash-verified indexed original designs; Heris was held out for calibration and Derakhti for the independent final test. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
+- On 2,097,152 independent synthetic test knots, calibrated model accuracy was 80.6146% versus 80.5785% for nearest-neighbor (about 758 additional correct indices, a 0.0361 percentage-point gain). Calibration accuracy was 78.0803% versus 78.0274%. This is a small synthetic benchmark improvement on one held-out design, not proof of meaningful real-carpet generalization.
+- ONNX Runtime CPU export parity passed for two dynamic source/target shapes, with maximum absolute logit errors below 0.000008.
 - Five user-excluded derivatives remain outside all downstream pair-processing workflows; their raw files are preserved.
 - Nearest-neighbor resizing and median-cut palette reduction are deterministic algorithms, not AI.
 - Palette reduction may merge distinct source colors; per-color yarn profiles are reset when this happens and should be recalibrated.
