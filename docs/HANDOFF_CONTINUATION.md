@@ -30,7 +30,8 @@ The following files were checked on the working branch:
 - `training/README.md` — describes the paired-map export schema and preparation pipeline.
 - `training/audit_bitmap_pair.py` — nearest-original-palette audit for an indexed original BMP and RGB derivative.
 - `training/register_bitmap_pair.py` — SIFT/ORB feature-homography mode plus opt-in `--transform-mode dimension-scale` for verified full-canvas resizes. The default remains `feature-homography`.
-- `docs/audits/maps-01-to-04-dimension-scale-registration-review.md` — comparison of the ten feature-homography results with dimension-derived candidates.
+- `docs/audits/maps-01-to-04-dimension-scale-registration-review.md` — earlier four-design registration comparison.
+- `docs/audits/maps-01-to-06-preliminary-palette-and-registration-audit.md` — current six-design, 15-pair palette and registration audit, including SIFT comparison and Hamedan/Heris regional checks.
 - `docs/audits/maps-01-to-04-provenance-readiness.md` — metadata triage of aspect-ratio changes and provenance blockers for all ten pairs.
 - `docs/audits/maps-01-to-03-preliminary-audit.md` — preliminary audit of maps 1–3.
 - `docs/audits/map-04-derakhti-preliminary-audit.md` — preliminary audit of map 4.
@@ -93,7 +94,8 @@ The committed feature-homography CLI was executed on all ten carpet pairs using 
 
 ## Current registration batch
 
-- The uploaded `Gali.zip` was reopened. It contains four indexed originals and ten RGB derivatives.
+- The latest uploaded `Gali.zip` was reopened and verified by SHA-256 `c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd`. It contains 21 BMP files: six indexed/P originals and 15 RGB derivatives across Golestani, FourBag, Anahita, Derakhti, Hamedan, and Heris.
+- The new six-design audit is recorded in `docs/audits/maps-01-to-06-preliminary-palette-and-registration-audit.md`. It combines palette membership, dimension-scale agreement, SIFT homography agreement, and regional checks. All 15 pairs remain unresolved; none is finally accepted or rejected.
 - The committed feature-homography CLI was executed for all ten pairs with JSON, registered indexed BMP, overlay, overlap mask, and index-difference PNG. Its current measurements are included in `docs/audits/maps-01-to-04-dimension-scale-registration-review.md`. The older geometric-registration preliminary audit records a separate earlier experimental batch; do not mix its figures with the current batch.
 - The committed CLI mode `--transform-mode dimension-scale` was executed on all ten pairs; all ten commands completed successfully. The exact local script copy used for execution matched Git blob SHA `a6547fd93b60174091e0f6601d5b0456ccabfead`. It wrote per-pair JSON, registered indexed BMP, overlay, overlap mask, and difference image. All image pixel arrays and index-agreement counts were compared with the earlier candidate batch and matched exactly. The transform uses original/derivative dimensions and center-aligned pixel coordinates; it assumes the derivative is the whole original canvas resized, without crop/padding/rotation/local edits.
 - Dimension-scale index agreement ranged from 49.36% to 99.34%; it was higher than the feature-homography score for all ten pairs. The full table and caveats are in `docs/audits/maps-01-to-04-dimension-scale-registration-review.md`.
@@ -117,6 +119,21 @@ The committed feature-homography CLI was executed on all ten carpet pairs using 
 4. For any accepted pairs, preserve the original palette-index meaning and record the source hashes, transform parameters, overlap, agreement, and visual-review decision.
 5. Keep every derivative of one carpet design in the same project-level split to prevent leakage.
 6. Only after enough diverse, verified pairs exist should the final dataset be built and training considered.
+
+
+
+## Six-design / 15-pair update — 2026-12-23
+
+- Added Hamedan (3 derivatives) and Heris (2 derivatives), following the user's folder mapping: `hamadan orginal.bmp` is the Hamedan original; `heris orginal.bmp` is the Heris original.
+- All six reference images are Indexed/P; all 15 derivatives are RGB. RGB derivatives do not contain the original palette-index IDs. The audit reconstructs candidate labels by nearest used original-palette RGB color; this mapping must be treated as generated labels, not as recovered raw index IDs.
+- The six used palettes have no duplicate RGB colors among their used indices. This removes exact-color ambiguity within each palette, but does not restore index IDs from the RGB derivatives.
+- Dimension-scale registration and SIFT/RANSAC feature homography were compared for all 15 pairs. SIFT parameters: max grayscale dimension 512 px, 12,000 feature cap, BFMatcher KNN, Lowe ratio 0.75, RANSAC threshold 4 px. Warping of discrete indices uses nearest-neighbor only.
+- SIFT metrics for the five new Hamedan/Heris pairs were executed during this review. Their dimension-scale agreement was 82.14%, 91.80%, and 97.61% for Hamedan 3/6/12; and 89.71% and 96.82% for Heris 6/12. Corresponding SIFT agreement was 71.00%, 85.29%, 93.85%, 76.84%, and 84.39%.
+- Regional 3×3 agreement spreads for Hamedan 3/6/12 were 15.26, 6.76, and 2.10 percentage points; for Heris 6/12 they were 3.35 and 1.42 pp. Hamedan 3 is a priority for visual review because its regional spread is high.
+- Better numerical candidates for the next manual-review pass include Hamedan 12, Heris 12, FourBag, Derakhti, and Golestani 2400×3200. This is not approval for training.
+- Current output bundle: `PersianCarpet_6Designs_15Pairs_Complete_Review.zip` (created locally in the active session). It includes dimension-scale outputs for all 15 pairs and SIFT diagnostic outputs for the five new pairs, combined metrics, regional metrics, and side-by-side overlays.
+- No final dataset has been built and no model has been trained with these 15 pairs.
+- CI for audit report commit `ac085ec9cb7c442e604c5bb3b67747ba6455d8f1` was run as `51265805101`; it was in progress at the time of this update. Recheck before claiming success.
 
 ## Important carry-over instruction
 
