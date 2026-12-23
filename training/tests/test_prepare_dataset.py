@@ -82,6 +82,37 @@ class DatasetPreparationTests(unittest.TestCase):
             with self.assertRaises(DatasetError):
                 validate_sample(path)
 
+    def test_single_project_never_creates_a_validation_leak(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            samples = root / "samples"
+            samples.mkdir()
+            for name in ("a.json", "b.json"):
+                (samples / name).write_text(
+                    json.dumps(make_sample("same-carpet-project")),
+                    encoding="utf-8",
+                )
+
+            result = prepare(samples, root / "prepared", 0.2)
+
+            self.assertEqual(2, result["trainCount"])
+            self.assertEqual(0, result["validationCount"])
+            self.assertIn("at least two distinct projects", result["warning"])
+            self.assertEqual({"train"}, {item["split"] for item in result["samples"]})
+
+    def test_rejects_invalid_validation_ratios(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            samples = root / "samples"
+            samples.mkdir()
+            (samples / "a.json").write_text(
+                json.dumps(make_sample("project-a")), encoding="utf-8"
+            )
+            for ratio in (-0.01, 1.0, float("nan"), float("inf")):
+                with self.subTest(ratio=ratio):
+                    with self.assertRaises(DatasetError):
+                        prepare(samples, root / "prepared", ratio)
+
 
 if __name__ == "__main__":
     unittest.main()
