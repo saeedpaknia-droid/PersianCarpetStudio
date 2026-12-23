@@ -281,7 +281,20 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
             )
             optimizer.zero_grad(set_to_none=True)
             logits = model(source_t, palette_t, size_t)
-            loss = F.cross_entropy(logits.permute(0, 3, 1, 2), target_t)
+            # Reweight uncommon palette colors so narrow outlines and small motifs
+            # are not overwhelmed by dominant background/field colors.
+            class_counts = torch.bincount(
+                target_t.reshape(-1), minlength=palette_t.shape[1]
+            ).to(torch.float32)
+            class_weights = torch.ones_like(class_counts)
+            present = class_counts > 0
+            class_weights[present] = torch.rsqrt(class_counts[present])
+            class_weights[present] = (
+                class_weights[present] / class_weights[present].mean()
+            ).clamp_(0.5, 4.0)
+            loss = F.cross_entropy(
+                logits.permute(0, 3, 1, 2), target_t, weight=class_weights
+            )
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()
@@ -374,7 +387,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "outputs": [
             {"name": "palette_logits", "type": "float32", "shape": ["1", "target_height", "target_width", "palette_size"]},
         ],
-        "trainingMode": "experimental synthetic self-supervision from hash-verified indexed original maps",
+        "trainingMode": "experimental subpixel-aware self-supervision with class-balanced loss from hash-verified indexed original maps",
         "limitations": [
             "No RGB derivative was used as a target or pseudo-label.",
             "No human-reviewed source/target pair was used; no pair decision was inferred.",
@@ -397,7 +410,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "schemaVersion": 1,
         "status": "experimental-trained-onnx-model; not production-approved",
         "task": "paired-knot-map-reconstruction",
-        "trainingMethod": "synthetic nearest-neighbor downsampling of indexed original patches with integer palette-index labels",
+        "trainingMethod": "nearest-neighbor indexed downsampling with target-space subpixel phase decoding and inverse-frequency palette-class cross-entropy",
         "trainingExamples": args.epochs * args.steps_per_epoch,
         "bestEpoch": best_epoch,
         "trainingParameters": {
