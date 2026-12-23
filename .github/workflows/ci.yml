@@ -3,8 +3,29 @@ name: Windows CI
 on:
   push:
     branches: [ main, work/carpet-training-dataset-pipeline ]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "PersianCarpetStudio.sln"
+      - "**/*.csproj"
+      - "**/*.props"
+      - "**/*.targets"
+      - "global.json"
+      - "NuGet.Config"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [ main ]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "PersianCarpetStudio.sln"
+      - "**/*.csproj"
+      - "**/*.props"
+      - "**/*.targets"
+      - "global.json"
+      - "NuGet.Config"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

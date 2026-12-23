@@ -3,6 +3,14 @@ name: Windows Desktop Package
 on:
   push:
     branches: [ main, work/carpet-training-dataset-pipeline ]
+    paths:
+      - "src/**"
+      - "installer/**"
+      - "PersianCarpetStudio.sln"
+      - "**/*.csproj"
+      - "**/*.props"
+      - "**/*.targets"
+      - ".github/workflows/windows-package.yml"
   workflow_dispatch:
 
 permissions:
@@ -10,8 +18,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.run_id }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   publish-win-x64:

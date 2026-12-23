@@ -4,9 +4,19 @@ on:
   push:
     branches:
       - "work/carpet-training-dataset-pipeline"
+    paths:
+      - "Gali.zip"
+      - "data/raw/**"
+      - "training/**"
+      - ".github/workflows/python-training-tests.yml"
   pull_request:
     branches:
       - "work/carpet-training-dataset-pipeline"
+    paths:
+      - "Gali.zip"
+      - "data/raw/**"
+      - "training/**"
+      - ".github/workflows/python-training-tests.yml"
 
 permissions:
   contents: write
