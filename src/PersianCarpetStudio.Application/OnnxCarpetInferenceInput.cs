@@ -41,15 +41,27 @@ public sealed class OnnxCarpetInferenceInput
     public static OnnxCarpetInferenceInput Create(
         CarpetDocument source,
         int targetWidth,
-        int targetHeight)
+        int targetHeight,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
+        cancellationToken.ThrowIfCancellationRequested();
         if (targetWidth <= 0)
             throw new ArgumentOutOfRangeException(nameof(targetWidth));
         if (targetHeight <= 0)
             throw new ArgumentOutOfRangeException(nameof(targetHeight));
 
-        var indices = source.Grid.ToArray().Select(index => (long)index).ToArray();
+        var sourceWidth = source.Grid.Width;
+        var sourceHeight = source.Grid.Height;
+        var indices = new long[checked(sourceWidth * sourceHeight)];
+        for (var y = 0; y < sourceHeight; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var rowOffset = y * sourceWidth;
+            for (var x = 0; x < sourceWidth; x++)
+                indices[rowOffset + x] = source.Grid.GetColorIndex(x, y);
+        }
+
         var paletteSize = source.Palette.Count;
         var rgba = new float[checked(paletteSize * 4)];
         for (var index = 0; index < paletteSize; index++)
@@ -62,9 +74,10 @@ public sealed class OnnxCarpetInferenceInput
             rgba[offset + 3] = color.Alpha / 255f;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         return new OnnxCarpetInferenceInput(
             indices, rgba, [targetHeight, targetWidth],
-            source.Grid.Width, source.Grid.Height, paletteSize);
+            sourceWidth, sourceHeight, paletteSize);
     }
 
     /// <summary>Creates fresh ONNX wrappers over private, immutable input buffers without duplicating them.</summary>
