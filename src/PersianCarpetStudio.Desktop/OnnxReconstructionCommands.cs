@@ -8,7 +8,7 @@ namespace PersianCarpetStudio.Desktop;
 
 public partial class MainWindow
 {
-    private async void ReconstructWithAiModel_Click(object sender, RoutedEventArgs e)
+    private void ReconstructWithAiModel_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null)
         {
