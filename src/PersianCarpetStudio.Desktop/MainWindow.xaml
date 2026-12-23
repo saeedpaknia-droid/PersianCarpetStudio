@@ -13,9 +13,14 @@
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,12">
             <DockPanel Margin="4,2,4,10">
-                <StackPanel>
-                    <TextBlock Text="✥  PersianCarpetStudio" FontSize="25" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
-                    <TextBlock Text="استودیو طراحی و ویرایش فرش ایرانی  •  Pixel-accurate knot editor" Foreground="{StaticResource TextSecondary}" Margin="2,4,0,0" FontSize="13"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="46" Height="46" CornerRadius="10" Background="#FF10243A" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Padding="6" Margin="0,0,12,0">
+                        <Image Source="{StaticResource StudioWindowIcon}" Stretch="Uniform" AutomationProperties.Name="Persian carpet studio emblem"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="PersianCarpetStudio" FontSize="25" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock Text="استودیو طراحی و ویرایش فرش ایرانی  •  Pixel-accurate knot editor" Foreground="{StaticResource TextSecondary}" Margin="2,4,0,0" FontSize="13"/>
+                    </StackPanel>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <TextBlock Text="CARPET DESIGN WORKSPACE" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Right"/>
