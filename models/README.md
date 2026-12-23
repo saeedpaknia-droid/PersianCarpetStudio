@@ -59,6 +59,12 @@ The package is uploaded in GitHub Actions as
 Download and extract the artifact as one folder so the manifest and ONNX file
 remain side by side. In the desktop app, set New width and New height, choose
 **Experimental AI resize (ONNX)**, and select the extracted manifest file.
+The current full-frame CPU inference engine enforces a safety ceiling of
+**2,000,000 output knots and 40,000,000 palette logits per run**. Larger maps
+must use a smaller target size in this model version; tiled inference is not
+implemented yet. The limit is checked in the application engine itself, not
+only in the desktop UI.
+
 The application verifies the checksum and actual ONNX graph metadata, runs
 CPU inference, and shows a three-way preview (original, nearest-neighbor, AI).
 The active carpet is changed only after **Apply AI result**; **Cancel** leaves
