@@ -107,10 +107,7 @@ def make_patch(
     low = Image.fromarray(target, mode="L").resize(
         (low_side, low_side), resample=Image.Resampling.NEAREST
     )
-    source = np.asarray(
-        low.resize((patch_size, patch_size), resample=Image.Resampling.NEAREST),
-        dtype=np.uint8,
-    ).copy()
+    source = np.asarray(low, dtype=np.uint8).copy()
     if augment:
         turns = int(rng.integers(0, 4))
         if turns:
@@ -170,8 +167,8 @@ def export_and_validate(
     patch_size: int, seed: int,
 ) -> tuple[Path, dict[str, Any]]:
     rng = np.random.default_rng(seed)
-    source, _ = make_patch(sample, patch_size, rng, augment=False)
-    source_t, palette_t, size_t, _ = to_tensors(source, source, sample["palette_rgba"])
+    source, target = make_patch(sample, patch_size, rng, augment=False)
+    source_t, palette_t, size_t, _ = to_tensors(source, target, sample["palette_rgba"])
     model.eval()
     model_path = output_dir / "carpet-reconstruction.onnx"
     torch.onnx.export(
