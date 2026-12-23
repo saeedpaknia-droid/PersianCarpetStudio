@@ -10,7 +10,7 @@
 - The raw-asset import workflow completed successfully and reported remote SHA-256 readback checks for all 21 image files.
 - The Python training preparation tests passed in GitHub Actions run [51301199586](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51301199586).
 - The Windows build and test workflow passed in GitHub Actions run [51301199691](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51301199691).
-- The refreshed visual-review and synthetic-candidate artifacts were generated successfully by run [51322655380](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51322655380). They each contain 10 records after the five user-directed exclusions; all excluded raw BMPs remain preserved unchanged.
+- The refreshed visual-review and synthetic-candidate artifacts were generated successfully by run [51324193613](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51324193613). They each contain 10 records after the five user-directed exclusions; all excluded raw BMPs remain preserved unchanged.
 - A recursive repository-tree review at this branch head found no exported training-pair JSON files and no populated `training/samples/` directory.
 - Therefore, no final dataset index, train/validation split, or trained model is claimed by this review.
 
@@ -24,7 +24,7 @@ The Python preparation tool validates this schema and groups samples by `project
 
 The artifact's four-panel sheets show the indexed original, the RGB derivative mapped to the nearest original-palette color and dimension-registered with nearest-neighbor sampling, an overlay, and an index-agreement diagnostic (green = mapped index match; red = mapped index difference).
 
-The remaining 11 records report 100% canvas overlap because the selected transform scales the entire derivative canvas to the original dimensions. This is a property of the dimension-scale transform, **not independent proof of correct geometric registration**. The agreement percentage compares original indices with reconstructed nearest-palette indices; it is not an exact comparison against the derivative's original labels, because those labels are not present in the RGB files.
+The remaining 10 records report 100% canvas overlap because the selected transform scales the entire derivative canvas to the original dimensions. This is a property of the dimension-scale transform, **not independent proof of correct geometric registration**. The agreement percentage compares original indices with reconstructed nearest-palette indices; it is not an exact comparison against the derivative's original labels, because those labels are not present in the RGB files.
 
 | Design / derivative | Reconstructed index agreement | Visual triage |
 |---|---:|---|
@@ -62,7 +62,7 @@ At the user's direction, five derivatives are excluded from all downstream proce
 
 ## Latest post-exclusion diagnostic run
 
-The latest successful Python workflow run (GitHub Actions run 51322655380) generated
+The latest successful Python workflow run (GitHub Actions run 51324193613) generated
 10 visual-review records, 10 synthetic index-preserving candidates, and 10 quality
 metric records. The five user-excluded derivatives are absent from all three outputs.
 The generated files are available as the `carpet-pair-visual-review` and
