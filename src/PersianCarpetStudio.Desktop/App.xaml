@@ -3,12 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="CanvasBackground" Color="#FF081522"/>
-        <SolidColorBrush x:Key="PanelBackground" Color="#FF122438"/>
-        <SolidColorBrush x:Key="PanelBorder" Color="#FF29445D"/>
-        <SolidColorBrush x:Key="AccentBrush" Color="#FFE3B866"/>
-        <SolidColorBrush x:Key="ControlBackground" Color="#FF1B344D"/>
-        <SolidColorBrush x:Key="ControlBorder" Color="#FF3C5872"/>
+        <SolidColorBrush x:Key="CanvasBackground" Color="#FF071426"/>
+        <SolidColorBrush x:Key="PanelBackground" Color="#FF0D2038"/>
+        <SolidColorBrush x:Key="PanelBorder" Color="#FF3A5270"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#FFF0C777"/>
+        <SolidColorBrush x:Key="ControlBackground" Color="#FF142B46"/>
+        <SolidColorBrush x:Key="ControlBorder" Color="#FF526B88"/>
         <SolidColorBrush x:Key="TextPrimary" Color="#FFF4F0E8"/>
         <SolidColorBrush x:Key="TextSecondary" Color="#FFB5C2CF"/>
         <Style TargetType="{x:Type Window}">
@@ -22,7 +22,8 @@
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="9,7"/>
+            <Setter Property="Padding" Value="11,8"/>
+            <Setter Property="MinHeight" Value="34"/>
             <Setter Property="Margin" Value="2"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FontSize" Value="12"/>
@@ -65,7 +66,8 @@
             <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}"/>
             <Setter Property="SelectionBrush" Value="#FF80602F"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="6,5"/>
+            <Setter Property="Padding" Value="7,6"/>
+            <Setter Property="MinHeight" Value="32"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="MinHeight" Value="28"/>
         </Style>
