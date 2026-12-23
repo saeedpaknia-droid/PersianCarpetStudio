@@ -7,6 +7,24 @@ namespace PersianCarpetStudio.Core.Tests;
 public sealed class OnnxCarpetReconstructionServiceTests
 {
     [Fact]
+    public async Task ReconstructAsync_ThrowsBeforeModelValidationWhenAlreadyCancelled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        var source = new CarpetDocument(
+            "Source rug",
+            new KnotGrid(2, 2),
+            new CarpetPalette([new PaletteColor(0, 0, 0)]),
+            new CarpetDensity(7, 7));
+
+        var service = new OnnxCarpetReconstructionService();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            service.ReconstructAsync(
+                source, "missing.manifest.json", 2, 2, cancellation.Token));
+    }
+
+    [Fact]
     public void CreateResult_RetainsOriginalPaletteAndReportsUnusedColors()
     {
         var sourcePalette = new CarpetPalette(
