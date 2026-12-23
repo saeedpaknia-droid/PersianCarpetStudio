@@ -49,7 +49,7 @@ jobs:
         run: python -m unittest training.tests.model_engine_tests -v
       - name: Train, export, and validate experimental ONNX model
         run: |
-          python training/train_palette_index_model.py \
+          python -m training.train_palette_index_model \
             --manifest data/raw/manifest.json \
             --repository-root . \
             --output-dir trained-model \

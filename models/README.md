@@ -42,3 +42,16 @@ Example manifest (replace the checksum with the actual model file's SHA-256):
 ```
 
 **Important:** manifest validation is not ONNX graph validation or inference. ONNX Runtime integration must additionally inspect the actual graph metadata, compare runtime tensor shapes/types to this contract, and run a controlled inference test before the model can be offered as an AI resize engine. No trained model is currently bundled.
+
+
+## Experimental model delivery
+
+The workflow `.github/workflows/train-palette-index-model.yml` creates the experimental package from the six verified indexed original maps. The package is uploaded in GitHub Actions as `experimental-carpet-reconstruction-onnx` and contains:
+
+- `carpet-reconstruction.onnx`: trained model weights.
+- `carpet-reconstruction.manifest.json`: v1 tensor contract and SHA-256.
+- `training-report.json`: project split, training settings, held-out synthetic validation metrics, and ONNX Runtime parity checks.
+
+Download and extract the artifact as one folder so the manifest and ONNX file remain side by side. In the desktop app, set New width and New height, choose **AI model resize (ONNX)**, and select the extracted manifest file. The application validates the checksum and actual graph metadata before CPU inference.
+
+This model is an experimental self-supervised baseline trained only on synthetic nearest-neighbor degradations of the six indexed originals. It is not trained on RGB derivatives or human-approved paired examples. Its held-out validation does not establish accuracy on real-world resized carpet maps. It should not be treated as production-ready until substantially more varied, visually reviewed pairs are collected and benchmarked.

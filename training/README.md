@@ -56,9 +56,10 @@ motifs, densities, palette sizes, and resize ratios. Keep every source and
 target pair aligned in design intent and use an identical ordered palette.
 Keep held-out carpet projects for validation and final evaluation.
 
-No training run or trained ONNX weights are included yet. The dataset must be
-collected and reviewed first; the preparation script intentionally does not
-invent pairs, synthesize labels, or claim model quality.
+The supervised-pair preparation tool does not invent pairs, synthesize labels,
+or claim model quality. A separate experimental self-supervised baseline is now
+available; see the section below. It uses only hash-verified indexed originals
+and does not consume RGB derivatives or imply that any raw pair is approved.
 
 ## Estimate geometric alignment before comparing indices
 
@@ -178,3 +179,12 @@ small details, and these metrics cannot prove motif identity or semantic
 preservation. They never approve a training pair. Human visual review and an
 explicit curation decision remain mandatory. GitHub Actions includes this
 report in the `synthetic-index-preserving-candidates` artifact.
+
+
+## Experimental ONNX model
+
+The workflow `.github/workflows/train-palette-index-model.yml` trains a palette-index restoration CNN from the six hash-verified indexed original maps in `data/raw/manifest.json`. It keeps one entire carpet design for validation. Each training sample is produced by nearest-neighbor downsampling of an original indexed crop; the original crop is the target. Palette indices are remapped by first-seen RGBA order to match the WPF image importer.
+
+It exports an ONNX file and checksum-bound manifest, then checks the graph, runs ONNX Runtime CPU inference at multiple source sizes, target sizes, and palette sizes, and compares ONNX output numerically with PyTorch. The workflow uploads the model package and a validation report as the `experimental-carpet-reconstruction-onnx` artifact (90-day retention).
+
+This is a real but **experimental self-supervised baseline**, not a production-quality general model. It does not use any RGB derivative as a label and does not infer a human pair decision. Validation covers synthetic downsampling of one held-out design only. A larger set of visually reviewed, aligned, lossless source/target pairs is still required before claiming reliable reconstruction on real carpet designs.
