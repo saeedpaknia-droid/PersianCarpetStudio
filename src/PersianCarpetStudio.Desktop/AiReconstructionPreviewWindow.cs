@@ -36,7 +36,7 @@ public sealed class AiReconstructionPreviewWindow : Window
         MinWidth = 900;
         MinHeight = 620;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.FromRgb(25, 29, 36));
+        Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
         Foreground = Brushes.White;
 
         var root = new DockPanel { Margin = new Thickness(16) };
@@ -185,7 +185,7 @@ public sealed class AiReconstructionPreviewWindow : Window
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
         panel.Children.Add(new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(17, 20, 25)),
+            Background = new SolidColorBrush(Color.FromRgb(13, 32, 56)),
             Padding = new Thickness(8),
             Child = new ScrollViewer
             {
