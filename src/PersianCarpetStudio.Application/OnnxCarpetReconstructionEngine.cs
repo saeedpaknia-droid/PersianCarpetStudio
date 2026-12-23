@@ -48,7 +48,7 @@ public sealed class OnnxCarpetReconstructionEngine
             throw new ArgumentException("An ONNX model path is required.", nameof(modelPath));
 
         ValidateOutputSize(targetWidth, targetHeight, source.Palette.Count);
-        var inferenceInput = OnnxCarpetInferenceInput.Create(source, targetWidth, targetHeight);
+        var inferenceInput = OnnxCarpetInferenceInput.Create(source, targetWidth, targetHeight, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         using var session = new InferenceSession(modelPath);
         var metadata = OnnxRuntimeGraphValidator.ValidateMetadata(
@@ -105,9 +105,9 @@ public sealed class OnnxCarpetReconstructionEngine
         var result = new KnotGrid(targetWidth, targetHeight);
         for (var y = 0; y < targetHeight; y++)
         {
-        cancellationToken.ThrowIfCancellationRequested();
-        for (var x = 0; x < targetWidth; x++)
-        {
+            cancellationToken.ThrowIfCancellationRequested();
+            for (var x = 0; x < targetWidth; x++)
+            {
             var bestIndex = 0;
             var bestScore = float.NegativeInfinity;
             for (var paletteIndex = 0; paletteIndex < paletteSize; paletteIndex++)
@@ -122,8 +122,8 @@ public sealed class OnnxCarpetReconstructionEngine
                 }
             }
 
-            result.SetColorIndex(x, y, bestIndex);
-        }
+                result.SetColorIndex(x, y, bestIndex);
+            }
         }
 
         return result;
