@@ -17,10 +17,10 @@ This document is the handoff point for a new conversation. Read it together with
 
 ## CI status
 
-- Latest confirmed successful code/test CI on this branch before the latest documentation-only change: run `51182929748`, commit `50c922a8368a02c7924d9ff2283e751ef524a356`, conclusion `success`. The `training-tests` job and `Run training pipeline unit tests` step passed.
-- Provenance-review report commit `b1a0cb23c7cb0c0ec48cf041d8c7f803f88fd247` triggered run `51258362066`, which completed successfully; its `training-tests` job passed.
-- Handoff documentation commit `3162576f79fee5d084bd430241aedcfa0c742d70` triggered run `51258450878`; it was still in progress at the last status check.
-- CI success validates code tests. It does not certify image-pair alignment, verify source history, approve training data, build the final dataset, or train a model.
+- Six-design audit report commit `ac085ec9cb7c442e604c5bb3b67747ba6455d8f1` triggered run `51265805101`, completed with conclusion `success`; the `training-tests` job and Python unit-test step passed.
+- Previous handoff update commit `3162576f79fee5d084bd430241aedcfa0c742d70` also passed CI in run `51258450878`.
+- Current handoff documentation commit `bf32a7a6db7304a4be7a335ab6b5ca5d391539d9` triggered run `51265865116`; it was queued at the last status check.
+- CI success validates repository tests. It does not certify image-pair alignment, source provenance, training-data acceptance, final dataset creation, or model quality.
 
 ## Existing project files
 
@@ -133,7 +133,7 @@ The committed feature-homography CLI was executed on all ten carpet pairs using 
 - Better numerical candidates for the next manual-review pass include Hamedan 12, Heris 12, FourBag, Derakhti, and Golestani 2400×3200. This is not approval for training.
 - Current output bundle: `PersianCarpet_6Designs_15Pairs_Complete_Review.zip` (created locally in the active session). It includes dimension-scale outputs for all 15 pairs and SIFT diagnostic outputs for the five new pairs, combined metrics, regional metrics, and side-by-side overlays.
 - No final dataset has been built and no model has been trained with these 15 pairs.
-- CI for audit report commit `ac085ec9cb7c442e604c5bb3b67747ba6455d8f1` was run as `51265805101`; it was in progress at the time of this update. Recheck before claiming success.
+- CI for audit report commit `ac085ec9cb7c442e604c5bb3b67747ba6455d8f1` is confirmed successful in run `51265805101`. CI for this handoff update is run `51265865116`; recheck its status if needed.
 
 ## Important carry-over instruction
 
