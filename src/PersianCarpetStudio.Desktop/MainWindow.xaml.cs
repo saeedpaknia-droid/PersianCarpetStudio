@@ -457,6 +457,8 @@ public partial class MainWindow : Window
             var bitmap = await CarpetRenderer.RenderAsync(_currentDocument, cancellation.Token);
             if (requestId != Volatile.Read(ref _renderRequestId)) return;
             CarpetPreview.Source = bitmap;
+            _thumbnailRefreshTimer.Stop();
+            _thumbnailRefreshTimer.Start();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException)
