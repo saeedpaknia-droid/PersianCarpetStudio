@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.ref }}
+  group: palette-index-model-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
