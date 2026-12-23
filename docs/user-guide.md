@@ -43,3 +43,9 @@
 - Choose the latest successful Windows Desktop Package run.
 - Download PersianCarpetStudio-Windows-x64. Run PersianCarpetStudio-Setup-win-x64.exe to install, or extract PersianCarpetStudio-win-x64.zip and launch PersianCarpetStudio.Desktop.exe.
 - The installer is not code-signed, so Windows SmartScreen may show a warning.
+
+## 8. Print a large carpet map
+- Open the print preview from the print tools. Large maps are divided into poster-style tiles across multiple pages; each page shows its row/column position and page number.
+- Use the preview's page navigation to inspect the complete layout before printing.
+- Select Print / Save as PDF, choose a printer, or select Microsoft Print to PDF in the Windows printer list. Check the paper size and scaling options in the Windows print dialog before confirming.
+- The original knot grid is not resized or modified by print tiling; the tiles are only a page layout for output.
