@@ -23,6 +23,7 @@
 - Optional physical-size preservation by adjusting horizontal/vertical knot density.
 - Yarn material profiles, calibration, inventory, waste, purchase amount, and cost estimation.
 - Printable yarn/cost report and CSV export for Excel.
+- Multi-page poster-style carpet print preview with tiled pages, page numbering, and direct print / Microsoft Print to PDF handoff.
 - Project save/load, PNG/BMP export, selection/region export, and print/PDF workflow.
 - Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview with interactive orbit, tilt, zoom, and reset controls.
 - Responsive large-map preview pipeline: cancellable/coalesced rendering, background-thread sampling and rasterization, and display-only nearest-neighbor previews capped at 16 million preview pixels. The full-resolution knot grid, palette indices, and export data remain unchanged.
@@ -34,7 +35,6 @@
 - A production-grade AI model for semantic motif/region recognition and general carpet reconstruction, trained and independently evaluated on a large, diverse set of visually reviewed, aligned source/target pairs. An experimental palette-index restoration CNN is implemented and trained. Its latest independent synthetic test shows a small measurable gain over nearest-neighbor, but it does not yet demonstrate reliable reconstruction on real paired carpet maps.
 - Broader visual regression fixtures from real carpet maps, plus Windows UI automation to verify the preview and Apply/Cancel workflow end to end.
 - Texture/material realism and deeper performance profiling on large maps; basic interactive orbit, tilt, and zoom controls are implemented, and large-map preview rendering has been moved off the UI thread.
-- Multi-page print preview with poster-style tiled carpet pages and direct print / Microsoft Print to PDF handoff.
 - UI automation and end-to-end testing on Windows 10 and Windows 11.
 - Code signing, branded application icon, version tagging, and formal release process.
 - Accessibility, localization, and final usability review.
