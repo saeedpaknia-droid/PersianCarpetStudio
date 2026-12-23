@@ -108,19 +108,19 @@ public sealed class OnnxCarpetReconstructionEngine
             cancellationToken.ThrowIfCancellationRequested();
             for (var x = 0; x < targetWidth; x++)
             {
-            var bestIndex = 0;
-            var bestScore = float.NegativeInfinity;
-            for (var paletteIndex = 0; paletteIndex < paletteSize; paletteIndex++)
-            {
-                var score = logits[0, y, x, paletteIndex];
-                if (!float.IsFinite(score))
-                    throw new InvalidDataException("The model produced a non-finite palette score.");
-                if (score > bestScore)
+                var bestIndex = 0;
+                var bestScore = float.NegativeInfinity;
+                for (var paletteIndex = 0; paletteIndex < paletteSize; paletteIndex++)
                 {
-                    bestScore = score;
-                    bestIndex = paletteIndex;
+                    var score = logits[0, y, x, paletteIndex];
+                    if (!float.IsFinite(score))
+                        throw new InvalidDataException("The model produced a non-finite palette score.");
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestIndex = paletteIndex;
+                    }
                 }
-            }
 
                 result.SetColorIndex(x, y, bestIndex);
             }
@@ -128,7 +128,6 @@ public sealed class OnnxCarpetReconstructionEngine
 
         return result;
     }
-
     /// <summary>
     /// Converts NHWP-order logits to a discrete knot grid. Equal scores select the lowest
     /// palette index deterministically. The output can only reference the supplied palette.
