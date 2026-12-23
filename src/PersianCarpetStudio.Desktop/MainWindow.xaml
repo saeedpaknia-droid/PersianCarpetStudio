@@ -2,7 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PersianCarpetStudio — Persian Carpet Design Workspace" Height="980" Width="1560"
-        MinHeight="700" MinWidth="1120" Background="{StaticResource CanvasBackground}"
+        MinHeight="700" MinWidth="1120" WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" Background="{StaticResource CanvasBackground}"
         Foreground="#FFF1EEE8" PreviewKeyDown="MainWindow_PreviewKeyDown">
     <Grid Margin="12">
         <Grid.RowDefinitions>
@@ -125,7 +126,7 @@
                 </StackPanel>
                 </ScrollViewer>
             </Border>
-            <Border Grid.Column="1" Background="#FF0A1421" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="9">
+            <Border Grid.Column="1" Background="#FF07111E" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="11" Padding="9">
                 <ScrollViewer x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PanningMode="Both" PreviewMouseWheel="Map_PreviewMouseWheel">
                     <Grid>
                         <Image x:Name="CarpetPreview" Stretch="Fill" SnapsToDevicePixels="True"
@@ -133,9 +134,9 @@
                                MouseLeftButtonDown="CarpetPreview_MouseLeftButtonDown" MouseMove="CarpetPreview_MouseMove" MouseLeftButtonUp="CarpetPreview_MouseLeftButtonUp" Visibility="Collapsed"/>
                         <Canvas x:Name="RegionOverlay" IsHitTestVisible="True"/>
                         <Canvas x:Name="SelectionOverlay" IsHitTestVisible="False"/>
-                        <TextBlock x:Name="EmptyState" Text="Open a BMP or PNG image, or a .pcstudio project."
+                        <TextBlock x:Name="EmptyState" Text="✥&#10;PERSIAN CARPET STUDIO&#10;Open a BMP or PNG image, or a .pcstudio project."
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFB8BEC8"
-                                   FontSize="17" TextWrapping="Wrap" MaxWidth="360"/>
+                                   FontSize="17" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" LineHeight="30"/>
                     </Grid>
                 </ScrollViewer>
             </Border>
