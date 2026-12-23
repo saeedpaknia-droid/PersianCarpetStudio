@@ -19,26 +19,28 @@ internal static class CarpetRenderer
         var scale = sourcePixels <= maxPreviewPixels ? 1d : Math.Sqrt(maxPreviewPixels / sourcePixels);
         var previewWidth = Math.Max(1, (int)Math.Floor(sourceWidth * scale));
         var previewHeight = Math.Max(1, (int)Math.Floor(sourceHeight * scale));
-        var indices = new byte[checked(previewWidth * previewHeight)];
         var palette = document.Palette.ToArray();
 
-        // Preview-only nearest-neighbor sampling. The document grid and palette indices are never changed.
-        for (var y = 0; y < previewHeight; y++)
+        // Sampling and rasterization both run off the UI thread. During an active edit,
+        // newer requests cancel stale snapshots; the final idle snapshot reflects the latest grid.
+        return await Task.Run(() =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var sourceY = Math.Min(sourceHeight - 1,
-                (int)(((2L * y + 1) * sourceHeight) / (2L * previewHeight)));
-            for (var x = 0; x < previewWidth; x++)
+            var indices = new byte[checked(previewWidth * previewHeight)];
+            for (var y = 0; y < previewHeight; y++)
             {
-                var sourceX = Math.Min(sourceWidth - 1,
-                    (int)(((2L * x + 1) * sourceWidth) / (2L * previewWidth)));
-                indices[(y * previewWidth) + x] = checked((byte)document.Grid.GetColorIndex(sourceX, sourceY));
+                cancellationToken.ThrowIfCancellationRequested();
+                var sourceY = Math.Min(sourceHeight - 1,
+                    (int)(((2L * y + 1) * sourceHeight) / (2L * previewHeight)));
+                for (var x = 0; x < previewWidth; x++)
+                {
+                    var sourceX = Math.Min(sourceWidth - 1,
+                        (int)(((2L * x + 1) * sourceWidth) / (2L * previewWidth)));
+                    indices[(y * previewWidth) + x] = checked((byte)document.Grid.GetColorIndex(sourceX, sourceY));
+                }
             }
-        }
 
-        return await Task.Run(
-            () => RenderSnapshot(previewWidth, previewHeight, indices, palette, cancellationToken),
-            cancellationToken).ConfigureAwait(true);
+            return RenderSnapshot(previewWidth, previewHeight, indices, palette, cancellationToken);
+        }, cancellationToken).ConfigureAwait(true);
     }
 
     private static BitmapSource RenderSnapshot(int width, int height, byte[] indices, PaletteColor[] palette, CancellationToken cancellationToken)
