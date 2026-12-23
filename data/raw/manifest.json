@@ -1,250 +1,319 @@
 {
   "schemaVersion": 1,
-  "datasetStatus": "not_ingested",
+  "datasetStatus": "source_verified_payload_not_uploaded",
   "sourceArchive": {
     "fileName": "Gali.zip",
     "sha256": "c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd",
+    "compressedBytes": 12000000,
     "expectedBmpCount": 21,
-    "storedInRepository": false
+    "actualBmpCount": 21,
+    "totalImageBytes": 119780594,
+    "storedInRepository": false,
+    "locallyVerifiedInCurrentSession": true,
+    "verification": "ZIP CRC/read and full Pillow image decode succeeded for all 21 BMP entries."
   },
   "summary": {
     "designCount": 6,
     "originalCount": 6,
     "derivativeCount": 15,
     "originalsIndexedMode": "P",
-    "derivativesMode": "RGB"
+    "derivativesMode": "RGB",
+    "exactTotalImageBytes": 119780594
   },
   "files": [
     {
       "design": "Golestani",
       "fileName": "golestani orginal.bmp",
+      "sourceArchivePath": "Gali/golestani orginal.bmp",
       "relativePath": "data/raw/Golestani/golestani orginal.bmp",
       "role": "original",
       "expectedMode": "P",
       "width": 2000,
       "height": 2800,
+      "bytes": 5601078,
       "sha256": "4ab3a52582e257db922f323ae02ac06325915bb18c00457fba47c4fed96fab97",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Golestani",
       "fileName": "TechnoFarsh_Resize_1000269231_2000x2800_2000x2000_20261221_16-59-45.bmp",
+      "sourceArchivePath": "Gali/TechnoFarsh_Resize_1000269231_2000x2800_2000x2000_20261221_16-59-45.bmp",
       "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000269231_2000x2800_2000x2000_20261221_16-59-45.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 2000,
       "height": 2000,
-      "sha256": null,
-      "storedInRepository": false
+      "bytes": 12000054,
+      "sha256": "c0854e6cbc1b334bbec9ae6fe9e717ee1345138c4ffc26757d10f311fb8f7a9c",
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Golestani",
       "fileName": "TechnoFarsh_Resize_1000269231_2000x2800_2400x3200_20261221_16-48-01.bmp",
+      "sourceArchivePath": "Gali/TechnoFarsh_Resize_1000269231_2000x2800_2400x3200_20261221_16-48-01.bmp",
       "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000269231_2000x2800_2400x3200_20261221_16-48-01.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 2400,
       "height": 3200,
-      "sha256": null,
-      "storedInRepository": false
+      "bytes": 23040054,
+      "sha256": "77b68e551118fb36a96be882ad7fe24b66024e90f2243db746b8d102a539085a",
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Golestani",
       "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_1610x2396_20261216_09-27-54.bmp",
+      "sourceArchivePath": "Gali/TechnoFarsh_Resize_1000076320_2000x2800_1610x2396_20261216_09-27-54.bmp",
       "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1610x2396_20261216_09-27-54.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 1610,
       "height": 2396,
+      "bytes": 11577526,
       "sha256": "2fcd4734df0234482cf2d6314b8cb26bdb148cbc22619fe22ff8ceb9ff077cd0",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Golestani",
       "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp",
+      "sourceArchivePath": "Gali/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp",
       "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 1000,
       "height": 1500,
+      "bytes": 4500054,
       "sha256": "1d241793f9be6e4a2e045c8e49d028dc3222dd3cc3e8be29026442875eafed20",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Golestani",
       "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp",
+      "sourceArchivePath": "Gali/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp",
       "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 1217,
       "height": 1610,
+      "bytes": 5879774,
       "sha256": "e7efae2dcc7bef6b6f5b94b68ff766ec88112168397a19699a54ca0cd3707dd6",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Golestani",
       "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
+      "sourceArchivePath": "Gali/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
       "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 600,
       "height": 900,
+      "bytes": 1620054,
       "sha256": "069263e006cb224b6c43b35d5923ff3b0d19f3f17324d81402f24d0ca14966c9",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "FourBag",
       "fileName": "4bagorginal.bmp",
+      "sourceArchivePath": "Gali/4bagorginal.bmp",
       "relativePath": "data/raw/FourBag/4bagorginal.bmp",
       "role": "original",
       "expectedMode": "P",
       "width": 802,
       "height": 1132,
+      "bytes": 911206,
       "sha256": "745e441d281eb3813c89c741f5846c7440aced33fbae3d4900c8a462140995f5",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "FourBag",
       "fileName": "4bag945.bmp",
+      "sourceArchivePath": "Gali/4bag945.bmp",
       "relativePath": "data/raw/FourBag/4bag945.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 945,
       "height": 1417,
+      "bytes": 4018666,
       "sha256": "5ed70b0e7bce7b1c09c021321e08ba1f9a3a87bf07ec6b74ea1995fa25937724",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Anahita",
       "fileName": "6anahitaorginal.bmp",
+      "sourceArchivePath": "Gali/6anahitaorginal.bmp",
       "relativePath": "data/raw/Anahita/6anahitaorginal.bmp",
       "role": "original",
       "expectedMode": "P",
       "width": 1089,
       "height": 1623,
+      "bytes": 1772412,
       "sha256": "ebac7c4839548ce5cab1f1057f3f71d3c2bbdc292272dfe506554ee2be8a5ba6",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Anahita",
       "fileName": "12anahita.bmp",
+      "sourceArchivePath": "Gali/12anahita.bmp",
       "relativePath": "data/raw/Anahita/12anahita.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 1628,
       "height": 2171,
+      "bytes": 10603218,
       "sha256": "f891bd4f5bdf45db79cbb7556ce6c8246710fc56beb0cedd145e5c92b24aee12",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Anahita",
       "fileName": "4anahita.bmp",
+      "sourceArchivePath": "Gali/4anahita.bmp",
       "relativePath": "data/raw/Anahita/4anahita.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 922,
       "height": 1302,
+      "bytes": 3603990,
       "sha256": "54bffceeb370cb58f8e96f8b4687caac63642747f21e604bae4996e3f3fa2c22",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Derakhti",
       "fileName": "derkhti orginal.bmp",
+      "sourceArchivePath": "Gali/derkhti orginal.bmp",
       "relativePath": "data/raw/Derakhti/derkhti orginal.bmp",
       "role": "original",
       "expectedMode": "P",
       "width": 802,
       "height": 1132,
+      "bytes": 911206,
       "sha256": "f1e076c0c072d36e4fc2b2bb975b7817a29b18035d27fbe0de321bafa41b0c3c",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Derakhti",
       "fileName": "9derakhti.bmp",
+      "sourceArchivePath": "Gali/9derakhti.bmp",
       "relativePath": "data/raw/Derakhti/9derakhti.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 1181,
       "height": 1650,
+      "bytes": 5847654,
       "sha256": "9e9536d0aa48da3dee9b6b8e7ffc82906195de07ee002a9827392b27f4882c66",
-      "storedInRepository": false
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Hamedan",
       "fileName": "hamadan orginal.bmp",
+      "sourceArchivePath": "Gali/Hamedan/hamadan orginal.bmp",
       "relativePath": "data/raw/Hamedan/hamadan orginal.bmp",
       "role": "original",
       "expectedMode": "P",
       "width": 1200,
       "height": 1750,
-      "sha256": null,
-      "storedInRepository": false
+      "bytes": 2101078,
+      "sha256": "56de59836707046e52bc24c9fde0690a26ad2de8352520940eb0f602be4b8ab7",
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Hamedan",
       "fileName": "3hamedan.bmp",
+      "sourceArchivePath": "Gali/Hamedan/3hamedan.bmp",
       "relativePath": "data/raw/Hamedan/3hamedan.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 750,
       "height": 1000,
-      "sha256": null,
-      "storedInRepository": false
+      "bytes": 2252054,
+      "sha256": "20c8dd24e127d15429b85a5eec810aba8c5443aad5dc0d6330147bda6d0562ec",
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Hamedan",
       "fileName": "6hamedan.bmp",
+      "sourceArchivePath": "Gali/Hamedan/6hamedan.bmp",
       "relativePath": "data/raw/Hamedan/6hamedan.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 1000,
       "height": 1500,
-      "sha256": null,
-      "storedInRepository": false
+      "bytes": 4500054,
+      "sha256": "da27918d28bf5ccec492de46a39ea3d6233e1a8bf18cfe46c684b6c6cf7be847",
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Hamedan",
       "fileName": "12hamedan.bmp",
+      "sourceArchivePath": "Gali/Hamedan/12hamedan.bmp",
       "relativePath": "data/raw/Hamedan/12hamedan.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 1500,
       "height": 2000,
-      "sha256": null,
-      "storedInRepository": false
+      "bytes": 9000054,
+      "sha256": "f04ad82e4f788c91d65c712b57fd48fc433e82f78b5acd48215f2909cd8bff2a",
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Heris",
       "fileName": "heris orginal.bmp",
+      "sourceArchivePath": "Gali/Heris/heris orginal.bmp",
       "relativePath": "data/raw/Heris/heris orginal.bmp",
       "role": "original",
       "expectedMode": "P",
       "width": 1000,
       "height": 1400,
-      "sha256": null,
-      "storedInRepository": false
+      "bytes": 1400300,
+      "sha256": "80b367e27b2372ad8ea640b7b5a3243f84ac2de7a37506a71b25431c3b6b826a",
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Heris",
       "fileName": "6heris.bmp",
+      "sourceArchivePath": "Gali/Heris/6heris.bmp",
       "relativePath": "data/raw/Heris/6heris.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 800,
       "height": 1200,
-      "sha256": null,
-      "storedInRepository": false
+      "bytes": 2880054,
+      "sha256": "230e15642f0d93e1a1331421bd1bb32f400457b927a561226b61e1b2b426273a",
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     },
     {
       "design": "Heris",
       "fileName": "12heris.bmp",
+      "sourceArchivePath": "Gali/Heris/12heris.bmp",
       "relativePath": "data/raw/Heris/12heris.bmp",
       "role": "derivative",
       "expectedMode": "RGB",
       "width": 1200,
       "height": 1600,
-      "sha256": null,
-      "storedInRepository": false
+      "bytes": 5760054,
+      "sha256": "c3cb2575fb9e45117142e2064761ba5372cbb4b7ff1cb6b25b529fbd646e4d04",
+      "payloadStoredInRepository": false,
+      "payloadVerifiedLocally": true
     }
   ],
   "rules": [

@@ -147,3 +147,12 @@ Continue in Persian and explain steps clearly for a beginner. Do not repeatedly 
 - A storage-status report is committed at `docs/audits/raw-assets-storage-status.md`. `data/raw/README.md` documents the canonical layout and integrity rules; `.gitattributes` marks image/archive files as binary.
 - Do not create placeholder images or reconstruct source BMPs from reports. Do not mark the dataset as ingested until the actual 21 files are committed, read back from GitHub, and verified by SHA-256.
 - Continue by searching available repository/workspace artifacts for the original binary payloads before considering any new source request. Keep the user’s instruction not to ask for another upload.
+
+
+## Gali.zip source verification — 2026-12-23
+
+- The user supplied `/mnt/data/Gali.zip` in this session. Its SHA-256 is `c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd`, matching the previously audited archive.
+- All 21 archive members are BMPs; ZIP read and full image decode succeeded. Six are indexed/P originals and 15 are RGB derivatives. Total uncompressed image payload is 119,780,594 bytes.
+- Exact dimensions, modes, per-file byte sizes, archive paths, and SHA-256 hashes for all 21 inputs are recorded in `data/raw/manifest.json`.
+- **The actual image payloads have not yet been committed to GitHub.** The current GitHub connector does not expose a local binary-file/Git-LFS upload path; do not claim that a manifest commit means the images are in the repository.
+- Current dataset state: `source_verified_payload_not_uploaded`. Do not build/finalize the dataset or train a model until actual image binaries have been stored and read back with matching hashes.
