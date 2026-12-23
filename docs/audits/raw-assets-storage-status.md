@@ -41,3 +41,12 @@
 3. روی دادهٔ اندیسی فقط nearest-neighbor مجاز است؛ blur، smoothing و interpolation عادی ممنوع است.
 4. تمام نسخه‌های یک طرح باید در یک split پروژه‌ای بمانند تا data leakage رخ ندهد.
 5. تا وقتی بایت‌های ۲۱ تصویر در GitHub ثبت و از مخزن دوباره دریافت و SHA-256 آن‌ها تأیید نشده، دیتاست ingest‌شده محسوب نمی‌شود.
+
+
+## Follow-up import path (2026-12-23)
+
+The current assistant execution environment can inspect the mounted `Gali.zip`, but outbound DNS/network access to `github.com` is unavailable. The connected GitHub actions can write text/Git metadata but do not expose a local binary-file upload or Git LFS object-upload operation. Therefore the 21 BMP payloads have **not** been uploaded by this session.
+
+To make the remaining step reproducible without another archive upload, `training/import_raw_gali_archive.py` has been added to this branch. It validates the exact archive SHA-256, ZIP CRC, all 21 source-member names, each file's byte count/SHA-256/BMP mode/dimensions, and then (when invoked with `--push`) commits and pushes the unmodified BMP bytes. It fetches the branch and checks all 21 remote Git blobs before updating the manifest to `raw_assets_ingested_verified`.
+
+The current manifest intentionally remains `source_verified_payload_not_uploaded`. A script being committed is not evidence that the image payloads have reached GitHub.
