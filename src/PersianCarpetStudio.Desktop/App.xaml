@@ -11,7 +11,18 @@
         <SolidColorBrush x:Key="ControlBorder" Color="#FF526B88"/>
         <SolidColorBrush x:Key="TextPrimary" Color="#FFF4F0E8"/>
         <SolidColorBrush x:Key="TextSecondary" Color="#FFB5C2CF"/>
+        <DrawingImage x:Key="StudioWindowIcon">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#FFF0C777" Geometry="M 32,2 L 62,32 L 32,62 L 2,32 Z"/>
+                    <GeometryDrawing Brush="#FF071426" Geometry="M 32,11 L 53,32 L 32,53 L 11,32 Z"/>
+                    <GeometryDrawing Brush="#FFF0C777" Geometry="M 32,19 L 45,32 L 32,45 L 19,32 Z"/>
+                    <GeometryDrawing Brush="#FF071426" Geometry="M 32,25 L 39,32 L 32,39 L 25,32 Z"/>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
         <Style TargetType="{x:Type Window}">
+            <Setter Property="Icon" Value="{StaticResource StudioWindowIcon}"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
@@ -149,6 +160,11 @@
             <Setter Property="Margin" Value="0,5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
+        <Style TargetType="{x:Type Expander}">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Background" Value="{StaticResource PanelBackground}"/>
+            <Setter Property="Margin" Value="0,4"/>
+        </Style>
         <Style TargetType="{x:Type TabControl}">
             <Setter Property="Background" Value="{StaticResource CanvasBackground}"/>
             <Setter Property="BorderBrush" Value="{StaticResource PanelBorder}"/>
@@ -176,6 +192,33 @@
             <Setter Property="VerticalGridLinesBrush" Value="{StaticResource PanelBorder}"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="CanUserAddRows" Value="False"/>
+        </Style>
+        <Style TargetType="{x:Type DataGridRow}">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="Background" Value="#FF10243A"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FF1B3855"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#FF34516C"/>
+                    <Setter Property="Foreground" Value="#FFFFE3A7"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="{x:Type DataGridCell}">
+            <Setter Property="Padding" Value="7,5"/>
+            <Setter Property="BorderBrush" Value="{StaticResource PanelBorder}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#FF34516C"/>
+                    <Setter Property="Foreground" Value="#FFFFE3A7"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
         <Style TargetType="{x:Type DataGridColumnHeader}">
             <Setter Property="Background" Value="#FF1B3855"/>
