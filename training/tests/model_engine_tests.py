@@ -34,6 +34,22 @@ class PaletteIndexModelTests(unittest.TestCase):
                 self.assertGreaterEqual(int(prediction.min()), 0)
                 self.assertLess(int(prediction.max()), palette_size)
 
+    def test_zeroed_learned_head_preserves_nearest_neighbor_indices(self):
+        torch.manual_seed(11)
+        model = PaletteIndexRestorationNet(channels=16, residual_blocks=1).eval()
+        with torch.no_grad():
+            model.feature_projection.weight.zero_()
+            model.feature_projection.bias.zero_()
+            indices = torch.tensor([[[0, 1, 2], [2, 1, 0]]], dtype=torch.long)
+            palette = torch.rand((1, 3, 4), dtype=torch.float32)
+            target_size = torch.tensor([[4, 5]], dtype=torch.long)
+            logits = model(indices, palette, target_size)
+            nearest = torch.nn.functional.interpolate(
+                indices.to(torch.float32).unsqueeze(1),
+                size=(4, 5), mode="nearest"
+            ).squeeze(1).to(torch.long)
+            self.assertTrue(torch.equal(logits.argmax(dim=-1), nearest))
+
     def test_rejects_more_than_256_distinct_colors(self):
         rgba = np.zeros((1, 257, 4), dtype=np.uint8)
         for index in range(257):

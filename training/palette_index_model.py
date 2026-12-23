@@ -92,8 +92,20 @@ class PaletteIndexRestorationNet(nn.Module):
         features = self.stem(torch.cat((pixel_rgba, index_features), dim=1))
         features = self.feature_projection(self.blocks(features))
         features = self._resize_features(features, target_size)
-        features = F.normalize(features.permute(0, 2, 3, 1).contiguous(), p=2, dim=-1, eps=1e-6)
-        palette_features = F.normalize(
-            self.palette_encoder(palette_rgba), p=2, dim=-1, eps=1e-6
-        )
-        return torch.einsum("bhwc,bpc->bhwp", features, palette_features) * math.sqrt(self.channels)
+        features = features.permute(0, 2, 3, 1).contiguous()
+        palette_features = self.palette_encoder(palette_rgba)
+        learned_logits = torch.einsum("bhwc,bpc->bhwp", features, palette_features)
+        learned_logits = learned_logits / math.sqrt(self.channels)
+
+        # Keep categorical nearest-neighbor reconstruction as the baseline.
+        # The network learns residual corrections but never interpolates RGB labels.
+        nearest_indices = F.interpolate(
+            palette_indices.to(torch.float32).unsqueeze(1),
+            size=(target_size[0, 0], target_size[0, 1]),
+            mode="nearest",
+        ).squeeze(1).to(torch.long)
+        nearest_indices = nearest_indices.clamp(min=0, max=palette_rgba.shape[1] - 1)
+        nearest_prior = F.one_hot(
+            nearest_indices, num_classes=palette_rgba.shape[1]
+        ).to(dtype=learned_logits.dtype)
+        return learned_logits + (nearest_prior * 3.0)
