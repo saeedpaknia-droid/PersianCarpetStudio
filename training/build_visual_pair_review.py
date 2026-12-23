@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Build a visual-review gallery for every raw derivative listed in the manifest.
+
+This creates diagnostic previews only. It never approves pairs or creates training
+samples. The dimension-scale transform is valid only for full-canvas resizes.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from training.register_bitmap_pair import (
+    diagnostic_images,
+    dimension_scale_homography,
+    map_to_palette,
+    read_original,
+)
+
+
+def _thumbnail(image: Image.Image, width: int, height: int) -> Image.Image:
+    copy = image.copy()
+    copy.thumbnail((width, height), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGB", (width, height), "white")
+    canvas.paste(copy.convert("RGB"), ((width-copy.width)//2, (height-copy.height)//2))
+    return canvas
+
+
+def build_review(manifest_path: Path, repository_root: Path, output_dir: Path) -> dict[str, Any]:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    files = manifest.get("files")
+    if not isinstance(files, list):
+        raise ValueError("manifest.files must be an array")
+
+    originals = {item["design"]: item for item in files if item.get("role") == "original"}
+    derivatives = [item for item in files if item.get("role") == "derivative"]
+    output_dir.mkdir(parents=True, exist_ok=True)
+    records = []
+
+    for item in derivatives:
+        design = item.get("design")
+        if design not in originals:
+            raise ValueError(f"No original listed for derivative design {design!r}")
+        original_path = repository_root / originals[design]["relativePath"]
+        derivative_path = repository_root / item["relativePath"]
+        if not original_path.is_file() or not derivative_path.is_file():
+            raise FileNotFoundError(f"Missing raw image for {design}: {original_path} / {derivative_path}")
+
+        original_idx, original_rgb, used, colors = read_original(original_path)
+        with Image.open(derivative_path) as image:
+            derivative_rgb = np.asarray(image.convert("RGB"), dtype=np.uint8).copy()
+        mapped = map_to_palette(derivative_rgb, used, colors)
+        transform = dimension_scale_homography(derivative_rgb.shape[:2], original_idx.shape)
+        height, width = original_idx.shape
+        import cv2
+        warped = cv2.warpPerspective(mapped, transform, (width, height),
+                                     flags=cv2.INTER_NEAREST,
+                                     borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+        source_mask = np.full(mapped.shape, 255, dtype=np.uint8)
+        overlap = cv2.warpPerspective(source_mask, transform, (width, height),
+                                      flags=cv2.INTER_NEAREST,
+                                      borderMode=cv2.BORDER_CONSTANT, borderValue=0) > 0
+        count = int(overlap.sum())
+        if not count:
+            raise ValueError(f"No overlap for {design}/{item['fileName']}")
+        agreement = float((original_idx[overlap] == warped[overlap]).mean() * 100)
+        overlay, mask, difference = diagnostic_images(
+            original_rgb, original_idx, warped, overlap, used, colors)
+
+        safe_name = Path(item["fileName"]).stem.replace(" ", "_")
+        pair_dir = output_dir / design
+        pair_dir.mkdir(parents=True, exist_ok=True)
+        preview_path = pair_dir / f"{safe_name}-review.png"
+        mask_path = pair_dir / f"{safe_name}-overlap.png"
+        diff_path = pair_dir / f"{safe_name}-difference.png"
+
+        panels = [
+            ("Original", Image.fromarray(original_rgb, "RGB")),
+            ("Registered derivative (nearest index)", Image.fromarray(
+                np.asarray([colors[np.where(used == value)[0][0]] for value in warped.ravel()],
+                           dtype=np.uint8).reshape(height, width, 3), "RGB")),
+            ("Overlay", Image.fromarray(overlay, "RGB")),
+            ("Index agreement (green=match, red=difference)", Image.fromarray(difference, "RGB")),
+        ]
+        panel_width, panel_height = 640, 760
+        sheet = Image.new("RGB", (panel_width * 2, (panel_height + 36) * 2), "#eeeeee")
+        draw = ImageDraw.Draw(sheet)
+        for index, (label, image) in enumerate(panels):
+            x = (index % 2) * panel_width
+            y = (index // 2) * (panel_height + 36)
+            draw.text((x + 12, y + 10), label, fill="black")
+            sheet.paste(_thumbnail(image, panel_width - 24, panel_height - 24), (x + 12, y + 36))
+        sheet.save(preview_path)
+        Image.fromarray(mask, "L").save(mask_path)
+        Image.fromarray(difference, "RGB").save(diff_path)
+
+        record = {
+            "design": design,
+            "original": originals[design]["relativePath"],
+            "derivative": item["relativePath"],
+            "transform": "dimension-scale; assumes full-canvas resize, no crop/padding/rotation/local warp",
+            "overlapPixels": count,
+            "overlapPercentOfOriginal": count / (width * height) * 100,
+            "overlapIndexAgreementPercent": agreement,
+            "preview": str(preview_path.relative_to(output_dir)),
+            "overlapMask": str(mask_path.relative_to(output_dir)),
+            "differenceImage": str(diff_path.relative_to(output_dir)),
+            "approval": "pending-human-visual-review",
+        }
+        records.append(record)
+
+    result = {
+        "schemaVersion": 1,
+        "status": "diagnostic-only; no pair approved",
+        "pairCount": len(records),
+        "records": records,
+    }
+    (output_dir / "review-index.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, default=Path("data/raw/manifest.json"))
+    parser.add_argument("--repository-root", type=Path, default=Path("."))
+    parser.add_argument("--output-dir", type=Path, default=Path("visual-review"))
+    args = parser.parse_args()
+    result = build_review(args.manifest, args.repository_root, args.output_dir)
+    print(json.dumps({"pairCount": result["pairCount"], "status": result["status"]}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
