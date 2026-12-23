@@ -59,14 +59,14 @@ jobs:
           $currentCommitUri = "https://api.github.com/repos/$env:REPOSITORY/git/commits/$($env:SOURCE_SHA)"
           $currentCommit = Invoke-RestMethod -Headers $headers -Uri $currentCommitUri
           $currentTreeSha = $currentCommit.tree.sha
-          $currentTreeUri = "https://api.github.com/repos/$env:REPOSITORY/git/trees/$currentTreeSha?recursive=1"
-          $currentTree = Invoke-RestMethod -Headers $headers -Uri $currentTreeUri
           $currentFiles = @{}
-          foreach ($item in $currentTree.tree) { $currentFiles[$item.path] = $item.sha }
           foreach ($requiredPath in $requiredPaths) {
-            if (!$currentFiles.ContainsKey($requiredPath)) {
-              throw "Required model source file missing from current revision: $requiredPath"
+            $currentContentUri = "https://api.github.com/repos/$env:REPOSITORY/contents/$requiredPath?ref=$($env:SOURCE_SHA)"
+            $currentFile = Invoke-RestMethod -Headers $headers -Uri $currentContentUri
+            if ([string]::IsNullOrWhiteSpace($currentFile.sha)) {
+              throw "Could not read the Git blob SHA for current source file: $requiredPath"
             }
+            $currentFiles[$requiredPath] = $currentFile.sha
           }
 
           $selectedRun = $null
@@ -83,14 +83,20 @@ jobs:
               $candidateCommitUri = "https://api.github.com/repos/$env:REPOSITORY/git/commits/$($candidate.head_sha)"
               $candidateCommit = Invoke-RestMethod -Headers $headers -Uri $candidateCommitUri
               $candidateTreeSha = $candidateCommit.tree.sha
-              $candidateTreeUri = "https://api.github.com/repos/$env:REPOSITORY/git/trees/$candidateTreeSha?recursive=1"
-              $candidateTree = Invoke-RestMethod -Headers $headers -Uri $candidateTreeUri
               $candidateFiles = @{}
-              foreach ($item in $candidateTree.tree) { $candidateFiles[$item.path] = $item.sha }
-
               $compatible = $true
               foreach ($requiredPath in $requiredPaths) {
-                if (!$candidateFiles.ContainsKey($requiredPath) -or
+                try {
+                  $candidateContentUri = "https://api.github.com/repos/$env:REPOSITORY/contents/$requiredPath?ref=$($candidate.head_sha)"
+                  $candidateFile = Invoke-RestMethod -Headers $headers -Uri $candidateContentUri
+                  $candidateFiles[$requiredPath] = $candidateFile.sha
+                }
+                catch {
+                  $compatible = $false
+                  break
+                }
+
+                if ([string]::IsNullOrWhiteSpace($candidateFiles[$requiredPath]) -or
                     $candidateFiles[$requiredPath] -ne $currentFiles[$requiredPath]) {
                   $compatible = $false
                   break
