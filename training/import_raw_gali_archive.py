@@ -151,6 +151,23 @@ def verify_remote_assets(root: Path, records: list[dict[str, Any]], ref: str) ->
             )
 
 
+
+def push_if_ahead(root: Path, remote_ref: str) -> bool:
+    """Push only when this checkout contains a commit absent from the fetched remote."""
+    git(root, "fetch", "origin", BRANCH)
+    local_head = git(root, "rev-parse", "HEAD").stdout.decode().strip()
+    remote_head = git(root, "rev-parse", remote_ref).stdout.decode().strip()
+    if local_head == remote_head:
+        return False
+    ancestor = git(root, "merge-base", "--is-ancestor", remote_ref, "HEAD", check=False)
+    if ancestor.returncode != 0:
+        raise ImportErrorSafe(
+            "Remote branch advanced during import; refusing a non-fast-forward push. "
+            "Re-run the workflow against the latest branch."
+        )
+    git(root, "push", "origin", f"HEAD:refs/heads/{BRANCH}")
+    return True
+
 def run_import(root: Path, archive: Path, push: bool) -> dict[str, Any]:
     manifest, verified = load_and_validate(root, archive)
     records = manifest["files"]
@@ -225,7 +242,7 @@ def run_import(root: Path, archive: Path, push: bool) -> dict[str, Any]:
     if staged.returncode != 0:
         git(root, "commit", "-m", "data(raw): add verified original Gali BMP assets")
 
-    git(root, "push", "origin", f"HEAD:refs/heads/{BRANCH}")
+    push_if_ahead(root, remote_ref)
     git(root, "fetch", "origin", BRANCH)
     local_head = git(root, "rev-parse", "HEAD").stdout.decode().strip()
     remote_head = git(root, "rev-parse", remote_ref).stdout.decode().strip()
@@ -233,10 +250,16 @@ def run_import(root: Path, archive: Path, push: bool) -> dict[str, Any]:
         raise ImportErrorSafe("Push completed but origin branch head does not match local HEAD.")
     verify_remote_assets(root, records, remote_ref)
 
+    already_verified = (
+        manifest.get("datasetStatus") == "raw_assets_ingested_verified"
+        and manifest.get("sourceArchive", {}).get("imagePayloadStoredInRepository") is True
+        and all(item.get("payloadStoredInRepository") is True for item in records)
+    )
     manifest["datasetStatus"] = "raw_assets_ingested_verified"
     manifest["sourceArchive"]["imagePayloadStoredInRepository"] = True
     manifest["sourceArchive"]["storedInRepository"] = False
-    manifest["sourceArchive"]["ingestedCommit"] = remote_head
+    if not already_verified:
+        manifest["sourceArchive"]["ingestedCommit"] = remote_head
     for item in manifest["files"]:
         item["payloadStoredInRepository"] = True
 
@@ -249,8 +272,7 @@ def run_import(root: Path, archive: Path, push: bool) -> dict[str, Any]:
     staged_manifest = git(root, "diff", "--cached", "--quiet", check=False)
     if staged_manifest.returncode != 0:
         git(root, "commit", "-m", "docs(data): mark raw Gali assets verified in repository")
-    git(root, "push", "origin", f"HEAD:refs/heads/{BRANCH}")
-    git(root, "fetch", "origin", BRANCH)
+    push_if_ahead(root, remote_ref)
 
     final_ref = f"refs/remotes/origin/{BRANCH}"
     final_head = git(root, "rev-parse", final_ref).stdout.decode().strip()
