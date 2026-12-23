@@ -3,50 +3,41 @@
 **تاریخ بررسی:** ۲۰۲۶-۱۲-۲۳  
 **مخزن:** `saeedpaknia-droid/PersianCarpetStudio`  
 **شاخه:** `work/carpet-training-dataset-pipeline`  
-**وضعیت:** منبع اصلی دریافت و کنترل شد؛ انتقال بایت‌های تصاویر به مخزن هنوز تکمیل نشده است.
+**وضعیت:** <strong>انتقال هر ۲۱ تصویر تکمیل و از GitHub دوباره‌خوانی و تأیید شده است.</strong>
 
-## کنترل آرشیو دریافت‌شده
+## کنترل آرشیو منبع
 
 - فایل منبع: `Gali.zip`
 - اندازهٔ آرشیو: ۱۱٬۹۶۹٬۵۰۷ بایت
 - SHA-256 آرشیو: `c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd`
-- تعداد اعضای فایل: ۲۱
 - تعداد BMP: ۲۱
-- مجموع اندازهٔ باینری ۲۱ تصویر: ۱۱۹٬۷۸۰٬۵۹۴ بایت
-- هر ۲۱ فایل با موفقیت خوانده و decode شد؛ خطای خواندن/CRC مشاهده نشد.
-- ۶ تصویر اصلی Indexed/P و ۱۵ تصویر مشتق RGB هستند.
+- مجموع اندازهٔ باینری تصاویر: ۱۱۹٬۷۸۰٬۵۹۴ بایت
+- ۶ تصویر مرجع Indexed/P و ۱۵ تصویر مشتق RGB
 
-## کنترل صحت و فهرست
+## نتیجهٔ انتقال و کنترل صحت
 
-هش SHA-256، اندازهٔ دقیق برحسب بایت، نام اصلی فایل، ابعاد، حالت رنگ و مسیر اصلی داخل ZIP برای هر ۲۱ تصویر در `data/raw/manifest.json` ثبت شده‌اند. هش ZIP با هش ثبت‌شده در ممیزی قبلی کاملاً یکسان است.
+اسکریپت `training/import_raw_gali_archive.py` آرشیو و هر عضو BMP را بررسی کرد: SHA-256، اندازه، نام عضو، CRC فایل ZIP، قابلیت decode، حالت رنگ و ابعاد.
 
-## وضعیت انتقال GitHub
+سپس بایت‌های اصلی را بدون تبدیل در مسیرهای canonical ثبت کرد، به شاخهٔ کاری push کرد، شاخه را دوباره fetch کرد و تمام فایل‌ها را از نسخهٔ راه‌دور خواند.
 
-در این محیط امکان خواندن و ممیزی فایل محلی وجود دارد؛ اما ابزار متصل GitHub فعلی فقط عملیات متنی Git/Blob را در اختیار می‌گذارد و مسیر انتقال مستقیم فایل باینری محلی یا Git LFS را ارائه نمی‌کند. به همین دلیل، بایت‌های BMP به مخزن فرستاده نشده‌اند. ثبت manifest یا checksum به‌معنی ذخیره‌شدن فایل تصاویر نیست.
+- فایل‌های BMP ثبت‌شده: **۲۱ از ۲۱**
+- بررسی SHA-256 پس از read-back: **۲۱ از ۲۱ موفق**
+- مجموع بایت تصاویر: **۱۱۹٬۷۸۰٬۵۹۴**
+- وضعیت manifest: `raw_assets_ingested_verified`
+- commit ثبت تصاویر: `a5be1e3b227a67a51a2c97c9fdc4ab37db2ad3e7`
 
-- تصاویر در مخزن: **۰ از ۲۱**
-- فهرست تصاویر و هش‌های واقعی ثبت‌شده در مخزن: **۲۱ از ۲۱**
-- وضعیت دیتاست: `source_verified_payload_not_uploaded`
+[مشاهدهٔ شاخهٔ کاری در GitHub](https://github.com/saeedpaknia-droid/PersianCarpetStudio/tree/work/carpet-training-dataset-pipeline/data/raw)
 
-هیچ تصویر جایگزین یا placeholder ساخته نشده است. اصل فایل‌ها بدون تغییر در آرشیو دریافت‌شده باقی مانده‌اند.
+## تفسیر وضعیت
 
-## مسیر استاندارد مخزن
+تأیید ذخیره‌سازی به معنی تأیید نهایی کیفیت جفت‌های اصلی و مشتق نیست. گزارش ممیزی شش طرح همچنان مقدماتی است و هر ۱۵ جفت باید از نظر منشأ، ثبت هندسی، حاشیه‌ها، نقوش و معنای اندیس پالت بازبینی شوند.
 
-مسیر مقصد هر فایل در فیلد `relativePath` از manifest آمده است. نام پایهٔ تصاویر حفظ می‌شود و فایل‌ها زیر پوشهٔ طرح مربوط قرار می‌گیرند.
+همچنین دیتاست نهایی آموزشی هنوز ساخته نشده و هیچ مدل واقعی با این مجموعه آموزش ندیده است. ابزار `training/prepare_dataset.py` فقط نمونه‌های جفت‌شدهٔ صادرشده از برنامه را اعتبارسنجی و با واحد `projectName` تقسیم می‌کند؛ فایل‌های خام به‌تنهایی نمونهٔ آموزشی جفت‌شده محسوب نمی‌شوند.
 
-## قواعد داده
+## قواعد حفظ داده
 
-1. تصویر مرجع Indexed/P باید بدون تغییر حفظ شود.
-2. مشتق‌های RGB، شناسهٔ اصلی اندیس پالت را در خود نگه نمی‌دارند؛ نگاشت نزدیک‌ترین رنگ، برچسب بازسازی‌شده است.
-3. روی دادهٔ اندیسی فقط nearest-neighbor مجاز است؛ blur، smoothing و interpolation عادی ممنوع است.
-4. تمام نسخه‌های یک طرح باید در یک split پروژه‌ای بمانند تا data leakage رخ ندهد.
-5. تا وقتی بایت‌های ۲۱ تصویر در GitHub ثبت و از مخزن دوباره دریافت و SHA-256 آن‌ها تأیید نشده، دیتاست ingest‌شده محسوب نمی‌شود.
-
-
-## Follow-up import path (2026-12-23)
-
-The current assistant execution environment can inspect the mounted `Gali.zip`, but outbound DNS/network access to `github.com` is unavailable. The connected GitHub actions can write text/Git metadata but do not expose a local binary-file upload or Git LFS object-upload operation. Therefore the 21 BMP payloads have **not** been uploaded by this session.
-
-To make the remaining step reproducible without another archive upload, `training/import_raw_gali_archive.py` has been added to this branch. It validates the exact archive SHA-256, ZIP CRC, all 21 source-member names, each file's byte count/SHA-256/BMP mode/dimensions, and then (when invoked with `--push`) commits and pushes the unmodified BMP bytes. It fetches the branch and checks all 21 remote Git blobs before updating the manifest to `raw_assets_ingested_verified`.
-
-The current manifest intentionally remains `source_verified_payload_not_uploaded`. A script being committed is not evidence that the image payloads have reached GitHub.
+1. شش تصویر مرجع Indexed/P بدون تغییر حفظ شوند.
+2. RGB derivativeها شناسهٔ اندیس اصلی را حفظ نمی‌کنند؛ nearest-palette mapping برچسب بازسازی‌شده است.
+3. تبدیل روی دادهٔ اندیسی فقط با nearest-neighbor انجام شود.
+4. تمام نسخه‌های یک طرح در یک split پروژه‌ای بمانند.
+5. هیچ جفتی صرفاً با اتکا به یک امتیاز عددی تأیید نهایی نشود.
