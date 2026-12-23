@@ -54,10 +54,11 @@ jobs:
             --manifest data/raw/manifest.json \
             --repository-root . \
             --output-dir trained-model \
-            --epochs 10 \
-            --steps-per-epoch 48 \
-            --validation-steps 24 \
-            --patch-size 96 \
+            --epochs 32 \
+            --steps-per-epoch 96 \
+            --calibration-steps 64 \\
+            --final-test-steps 128 \
+            --patch-size 128 \
             --channels 48 \
             --learning-rate 0.001 \
             --seed 20261223 \

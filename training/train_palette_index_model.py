@@ -8,6 +8,7 @@ source/target pairs are never used as labels.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import random
@@ -77,17 +78,30 @@ def load_original_maps(manifest_path: Path, repository_root: Path) -> list[dict[
     return sorted(originals, key=lambda item: item["design"])
 
 
-def split_by_project(originals: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def split_by_project(
+    originals: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Create disjoint project-level train, calibration, and final-test partitions."""
+    if len(originals) < 3:
+        raise ValueError(
+            "at least three distinct original carpet projects are required for "
+            "train/calibration/final-test isolation"
+        )
     ranked = sorted(
         originals,
-        key=lambda item: hashlib.sha256(("validation:" + item["design"]).encode("utf-8")).hexdigest(),
+        key=lambda item: hashlib.sha256(("holdout:" + item["design"]).encode("utf-8")).hexdigest(),
     )
-    validation = ranked[:1]
-    held_out = {item["design"] for item in validation}
-    training = [item for item in originals if item["design"] not in held_out]
-    if not training:
-        raise ValueError("could not create non-empty project-level train and validation splits")
-    return training, validation
+    training = ranked[:-2]
+    calibration = ranked[-2:-1]
+    final_test = ranked[-1:]
+    partitions = [
+        {item["design"] for item in training},
+        {item["design"] for item in calibration},
+        {item["design"] for item in final_test},
+    ]
+    if any(partitions[i] & partitions[j] for i in range(3) for j in range(i + 1, 3)):
+        raise RuntimeError("project leakage detected between train, calibration, and final test")
+    return training, calibration, final_test
 
 
 def make_patch(
@@ -102,10 +116,13 @@ def make_patch(
     target = np.ascontiguousarray(indices[y:y + patch_size, x:x + patch_size], dtype=np.uint8)
 
     # Discrete palette IDs are degraded only with nearest-neighbor sampling.
-    scale = float(rng.choice(np.asarray([0.40, 0.50, 0.60, 0.75], dtype=np.float32)))
-    low_side = max(8, int(round(patch_size * scale)))
+    # Independent X/Y scales teach the model to handle non-uniform resizing too.
+    scale_x = float(rng.choice(np.asarray([0.30, 0.40, 0.50, 0.60, 0.75, 0.85], dtype=np.float32)))
+    scale_y = float(rng.choice(np.asarray([0.30, 0.40, 0.50, 0.60, 0.75, 0.85], dtype=np.float32)))
+    low_width = max(8, int(round(patch_size * scale_x)))
+    low_height = max(8, int(round(patch_size * scale_y)))
     low = Image.fromarray(target, mode="L").resize(
-        (low_side, low_side), resample=Image.Resampling.NEAREST
+        (low_width, low_height), resample=Image.Resampling.NEAREST
     )
     source = np.asarray(low, dtype=np.uint8).copy()
     if augment:
@@ -240,13 +257,19 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     torch.manual_seed(args.seed)
     torch.set_num_threads(max(1, args.cpu_threads))
     originals = load_original_maps(args.manifest, args.repository_root)
-    training_maps, validation_maps = split_by_project(originals)
+    training_maps, calibration_maps, final_test_maps = split_by_project(originals)
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     model = PaletteIndexRestorationNet(channels=args.channels, residual_blocks=4)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=1e-4)
     rng = np.random.default_rng(args.seed)
-    epoch_losses = []
+    epoch_losses: list[dict[str, float]] = []
+
+    # Select the checkpoint on a calibration project; never inspect the final
+    # test project during training or model selection.
+    best_state: dict[str, torch.Tensor] | None = None
+    best_calibration: dict[str, float] | None = None
+    best_epoch = 0
     for epoch in range(args.epochs):
         model.train()
         running = 0.0
@@ -263,39 +286,81 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()
             running += float(loss.item())
-        row = {"epoch": epoch + 1, "meanTrainingCrossEntropy": running / args.steps_per_epoch}
+
+        row: dict[str, float] = {
+            "epoch": epoch + 1,
+            "meanTrainingCrossEntropy": running / args.steps_per_epoch,
+        }
+
+        # Check a deterministic calibration sample set every two epochs.
+        if (epoch + 1) % 2 == 0 or epoch + 1 == args.epochs:
+            model.nearest_neighbor_prior_strength = 3.0
+            calibration_metrics = evaluate(
+                model, calibration_maps, args.patch_size,
+                args.calibration_steps, args.seed + 100_003,
+            )
+            row["calibrationPaletteIndexAccuracy"] = calibration_metrics["paletteIndexAccuracy"]
+            if (
+                best_calibration is None
+                or calibration_metrics["paletteIndexAccuracy"] > best_calibration["paletteIndexAccuracy"]
+                or (
+                    calibration_metrics["paletteIndexAccuracy"] == best_calibration["paletteIndexAccuracy"]
+                    and calibration_metrics["crossEntropy"] < best_calibration["crossEntropy"]
+                )
+            ):
+                best_calibration = calibration_metrics
+                best_state = copy.deepcopy(model.state_dict())
+                best_epoch = epoch + 1
+
         epoch_losses.append(row)
         print(json.dumps(row, sort_keys=True), flush=True)
 
-    # Calibrate the residual-vs-nearest-neighbor balance on the held-out
-    # design. The same deterministic validation patches are reused for every
-    # candidate strength; ties prefer the stronger categorical prior.
+    if best_state is None or best_calibration is None:
+        raise RuntimeError("training did not produce a valid calibration checkpoint")
+    model.load_state_dict(best_state)
+
+    # Calibrate the residual-vs-nearest-neighbor balance only on the calibration
+    # project. A completely separate project remains untouched for final reporting.
     prior_sweep = []
     selected_strength = 3.0
-    selected_validation = None
+    selected_calibration = None
     for candidate_strength in (0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 24.0, 32.0, 48.0):
         model.nearest_neighbor_prior_strength = candidate_strength
         candidate_metrics = evaluate(
-            model, validation_maps, args.patch_size, args.validation_steps, args.seed + 100_003
+            model, calibration_maps, args.patch_size,
+            args.calibration_steps, args.seed + 100_003,
         )
         prior_sweep.append({
             "priorStrength": candidate_strength,
             "paletteIndexAccuracy": candidate_metrics["paletteIndexAccuracy"],
             "nearestNeighborBaselineAccuracy": candidate_metrics["nearestNeighborBaselineAccuracy"],
         })
-        if (selected_validation is None or
-            candidate_metrics["paletteIndexAccuracy"] > selected_validation["paletteIndexAccuracy"] or
-            (candidate_metrics["paletteIndexAccuracy"] == selected_validation["paletteIndexAccuracy"] and
-             candidate_strength > selected_strength)):
+        if (
+            selected_calibration is None
+            or candidate_metrics["paletteIndexAccuracy"] > selected_calibration["paletteIndexAccuracy"]
+            or (
+                candidate_metrics["paletteIndexAccuracy"] == selected_calibration["paletteIndexAccuracy"]
+                and candidate_strength > selected_strength
+            )
+        ):
             selected_strength = candidate_strength
-            selected_validation = candidate_metrics
+            selected_calibration = candidate_metrics
 
+    if selected_calibration is None:
+        raise RuntimeError("nearest-neighbor prior calibration did not produce a result")
     model.nearest_neighbor_prior_strength = selected_strength
-    validation = selected_validation
+
+    # Final metrics are computed exactly once on a design that took no part in
+    # training, checkpoint selection, or prior-strength calibration.
+    final_test = evaluate(
+        model, final_test_maps, args.patch_size,
+        args.final_test_steps, args.seed + 900_001,
+    )
     model_path, runtime_validation = export_and_validate(
-        model, args.output_dir, validation_maps[0], args.patch_size, args.seed + 200_003
+        model, args.output_dir, final_test_maps[0], args.patch_size, args.seed + 200_003
     )
     model_hash = sha256(model_path)
+
     manifest = {
         "schemaVersion": 1,
         "task": "paired-knot-map-reconstruction",
@@ -313,48 +378,63 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "limitations": [
             "No RGB derivative was used as a target or pseudo-label.",
             "No human-reviewed source/target pair was used; no pair decision was inferred.",
+            "One project was held out for calibration and a different project for final testing.",
             "Only six source designs are currently available; this is a research baseline, not a production-quality general model.",
         ],
     }
     manifest_path = args.output_dir / "carpet-reconstruction.manifest.json"
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+    def project_rows(items: list[dict[str, Any]]) -> list[dict[str, str]]:
+        return [
+            {"design": item["design"], "relativePath": item["relativePath"], "sha256": item["sha256"]}
+            for item in items
+        ]
+
     report = {
         "schemaVersion": 1,
         "status": "experimental-trained-onnx-model; not production-approved",
         "task": "paired-knot-map-reconstruction",
-        "trainingMethod": "synthetic downsampling of indexed original patches with nearest-neighbor label sampling",
+        "trainingMethod": "synthetic nearest-neighbor downsampling of indexed original patches with integer palette-index labels",
         "trainingExamples": args.epochs * args.steps_per_epoch,
+        "bestEpoch": best_epoch,
         "trainingParameters": {
-            "epochs": args.epochs, "stepsPerEpoch": args.steps_per_epoch,
-            "validationSteps": args.validation_steps, "patchSize": args.patch_size,
-            "channels": args.channels, "learningRate": args.learning_rate, "seed": args.seed,
+            "epochs": args.epochs,
+            "stepsPerEpoch": args.steps_per_epoch,
+            "calibrationSteps": args.calibration_steps,
+            "finalTestSteps": args.final_test_steps,
+            "patchSize": args.patch_size,
+            "channels": args.channels,
+            "learningRate": args.learning_rate,
+            "seed": args.seed,
         },
-        "trainingProjects": [
-            {"design": item["design"], "relativePath": item["relativePath"], "sha256": item["sha256"]}
-            for item in training_maps
-        ],
-        "validationProjects": [
-            {"design": item["design"], "relativePath": item["relativePath"], "sha256": item["sha256"]}
-            for item in validation_maps
-        ],
+        "trainingProjects": project_rows(training_maps),
+        "calibrationProjects": project_rows(calibration_maps),
+        "finalTestProjects": project_rows(final_test_maps),
         "excludedDerivativePathsUsed": [],
         "approvedHumanPairDecisionsUsed": 0,
         "epochLosses": epoch_losses,
-        "validation": validation,
+        "calibration": selected_calibration,
         "nearestNeighborPriorCalibration": {
             "selectedStrength": selected_strength,
             "candidateResults": prior_sweep,
-            "selectionMetric": "best palette-index accuracy on deterministic held-out synthetic patches; ties prefer stronger nearest-neighbor prior",
+            "selectionMetric": "best palette-index accuracy on deterministic calibration patches; ties prefer stronger nearest-neighbor prior",
         },
+        "independentFinalTest": final_test,
         "onnxRuntimeValidation": runtime_validation,
-        "model": {"file": model_path.name, "sha256": model_hash, "manifest": manifest_path.name},
-        "warning": "Held-out validation uses synthetic degradation only; it does not establish accuracy on real user-provided reconstruction pairs.",
+        "model": {
+            "file": model_path.name,
+            "sha256": model_hash,
+            "manifest": manifest_path.name,
+        },
+        "warning": "Final test uses a separate held-out project but still uses synthetic downsampling; this does not establish accuracy on real user-provided reconstruction pairs.",
     }
     (args.output_dir / "training-report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     return report
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -363,15 +443,16 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=Path("trained-model"))
     parser.add_argument("--epochs", type=int, default=12)
     parser.add_argument("--steps-per-epoch", type=int, default=48)
-    parser.add_argument("--validation-steps", type=int, default=24)
+    parser.add_argument("--calibration-steps", type=int, default=64)
+    parser.add_argument("--final-test-steps", type=int, default=128)
     parser.add_argument("--patch-size", type=int, default=96)
     parser.add_argument("--channels", type=int, default=48)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=20261223)
     parser.add_argument("--cpu-threads", type=int, default=2)
     args = parser.parse_args()
-    if args.epochs <= 0 or args.steps_per_epoch <= 0 or args.validation_steps <= 0:
-        parser.error("epochs, steps-per-epoch, and validation-steps must be positive")
+    if args.epochs <= 0 or args.steps_per_epoch <= 0 or args.calibration_steps <= 0 or args.final_test_steps <= 0:
+        parser.error("epochs, steps-per-epoch, calibration-steps, and final-test-steps must be positive")
     if args.patch_size < 32 or args.patch_size % 2:
         parser.error("patch-size must be an even integer of at least 32")
     if args.channels < 8 or not (0 < args.learning_rate < 1):
@@ -381,8 +462,10 @@ def main() -> int:
         "status": report["status"],
         "trainingExamples": report["trainingExamples"],
         "trainingProjectCount": len(report["trainingProjects"]),
-        "validationProjectCount": len(report["validationProjects"]),
-        "validation": report["validation"],
+        "calibrationProjectCount": len(report["calibrationProjects"]),
+        "finalTestProjectCount": len(report["finalTestProjects"]),
+        "calibration": report["calibration"],
+        "independentFinalTest": report["independentFinalTest"],
         "model": report["model"],
     }, ensure_ascii=False, indent=2), flush=True)
     return 0

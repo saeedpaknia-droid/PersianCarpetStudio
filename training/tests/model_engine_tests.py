@@ -5,6 +5,7 @@ import numpy as np
 import torch
 
 from training.palette_index_model import PaletteIndexRestorationNet, rgba_to_first_seen_indices
+from training.train_palette_index_model import make_patch, split_by_project
 
 
 class PaletteIndexModelTests(unittest.TestCase):
@@ -49,6 +50,35 @@ class PaletteIndexModelTests(unittest.TestCase):
                 size=(4, 5), mode="nearest"
             ).squeeze(1).to(torch.long)
             self.assertTrue(torch.equal(logits.argmax(dim=-1), nearest))
+
+    def test_project_split_has_disjoint_train_calibration_and_final_test_sets(self):
+        projects = [{"design": f"Design-{index}"} for index in range(6)]
+        training, calibration, final_test = split_by_project(projects)
+        training_names = {item["design"] for item in training}
+        calibration_names = {item["design"] for item in calibration}
+        test_names = {item["design"] for item in final_test}
+        self.assertEqual(4, len(training))
+        self.assertEqual(1, len(calibration))
+        self.assertEqual(1, len(final_test))
+        self.assertFalse(training_names & calibration_names)
+        self.assertFalse(training_names & test_names)
+        self.assertFalse(calibration_names & test_names)
+
+    def test_project_split_requires_three_distinct_projects(self):
+        with self.assertRaises(ValueError):
+            split_by_project([{"design": "A"}, {"design": "B"}])
+
+    def test_patch_degradation_uses_nearest_neighbor_and_preserves_index_values(self):
+        indices = np.tile(np.asarray([0, 1, 2, 1], dtype=np.uint8), (128, 32))
+        sample = {"design": "Synthetic", "indices": indices}
+        source, target = make_patch(sample, 96, np.random.default_rng(42), augment=False)
+        self.assertEqual((96, 96), target.shape)
+        self.assertGreaterEqual(source.shape[0], 8)
+        self.assertGreaterEqual(source.shape[1], 8)
+        self.assertLessEqual(source.shape[0], 96)
+        self.assertLessEqual(source.shape[1], 96)
+        self.assertEqual({0, 1, 2}, set(np.unique(source).tolist()))
+        self.assertEqual({0, 1, 2}, set(np.unique(target).tolist()))
 
     def test_rejects_more_than_256_distinct_colors(self):
         rgba = np.zeros((1, 257, 4), dtype=np.uint8)

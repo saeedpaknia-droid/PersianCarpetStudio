@@ -59,7 +59,7 @@ public partial class MainWindow
                 $"{result.Report.UsedPaletteColorCount} palette colors used; " +
                 $"model SHA-256 {result.Report.ModelSha256[..12]}… Save the result as a new project.";
             MessageBox.Show(this,
-                $"Experimental Experimental AI reconstruction completed.\n\n" +
+                $"Experimental AI reconstruction completed.\n\n" +
                 $"Output: {result.Report.OutputWidth:N0} × {result.Report.OutputHeight:N0} knots\n" +
                 $"Palette colors used: {result.Report.UsedPaletteColorCount} / {result.Report.PaletteSize}\n" +
                 $"Model SHA-256: {result.Report.ModelSha256}\n\n" +
