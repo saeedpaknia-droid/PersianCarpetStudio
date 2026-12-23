@@ -147,3 +147,16 @@ Continue in Persian and explain steps clearly for a beginner. Do not repeatedly 
 - A storage-status report is committed at `docs/audits/raw-assets-storage-status.md`. `data/raw/README.md` documents the canonical layout and integrity rules; `.gitattributes` marks image/archive files as binary.
 - Do not create placeholder images or reconstruct source BMPs from reports. Do not mark the dataset as ingested until the actual 21 files are committed, read back from GitHub, and verified by SHA-256.
 - Continue by searching available repository/workspace artifacts for the original binary payloads before considering any new source request. Keep the user’s instruction not to ask for another upload.
+
+
+## Gali archive import helper — 2026-12-23
+
+- The exact uploaded `/mnt/data/Gali.zip` was reopened. SHA-256: `c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd`; archive size: 11,969,507 bytes; ZIP CRC passed; all 21 BMPs decoded successfully. Total BMP payload: 119,780,594 bytes.
+- All 21 archive-member checksums, byte sizes, dimensions and modes match `data/raw/manifest.json`.
+- Direct binary upload from this session is blocked: the container cannot resolve `github.com`; the connected GitHub actions expose text/Git object operations but no local-file upload or Git LFS upload operation.
+- Added `training/import_raw_gali_archive.py`. From a clean checkout of this branch with Git, Python 3.10+ and Pillow installed, run:
+  `python training/import_raw_gali_archive.py --archive Gali.zip`
+  then
+  `python training/import_raw_gali_archive.py --archive Gali.zip --push`
+- The script preserves original BMP bytes and indexed palettes, checks the archive and per-file hashes/mode/dimensions, commits/pushes on the required branch/repository, fetches the branch, checks all 21 remote blob hashes, and only then marks the manifest `raw_assets_ingested_verified`.
+- Until that command has run successfully in a GitHub-connected local checkout, the binary payload status remains `source_verified_payload_not_uploaded`; the dataset is not yet ingested and no model has been trained.
