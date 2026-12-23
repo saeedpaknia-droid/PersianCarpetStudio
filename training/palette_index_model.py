@@ -58,9 +58,11 @@ class PaletteIndexRestorationNet(nn.Module):
         self.feature_projection = nn.Conv2d(channels, channels, kernel_size=1)
         # Decode at target resolution with explicit sub-cell phase channels.
         self.subpixel_decoder = nn.Sequential(
-            nn.Conv2d(channels + 2, channels, kernel_size=3, padding=1),
-            ResidualBlock(channels),
-            ResidualBlock(channels),
+            nn.Conv2d(channels + 2, channels, kernel_size=1),
+            nn.SiLU(),
+            nn.Conv2d(channels, channels, kernel_size=3, padding=1, groups=channels),
+            nn.SiLU(),
+            nn.Conv2d(channels, channels, kernel_size=1),
         )
         self.palette_encoder = nn.Sequential(
             nn.Linear(4, channels), nn.SiLU(), nn.Linear(channels, channels)
@@ -103,16 +105,16 @@ class PaletteIndexRestorationNet(nn.Module):
         # Encode each target knot's fractional position inside its source cell.
         target_height = target_size[0, 0]
         target_width = target_size[0, 1]
-        source_y = (
-            (torch.arange(target_height, device=features.device, dtype=features.dtype) + 0.5)
-            * (source_height / target_height.to(features.dtype)) - 0.5
-        )
-        source_x = (
-            (torch.arange(target_width, device=features.device, dtype=features.dtype) + 0.5)
-            * (source_width / target_width.to(features.dtype)) - 0.5
-        )
-        phase_y = source_y - torch.floor(source_y)
-        phase_x = source_x - torch.floor(source_x)
+        # Compute fractional source-cell phase with exact integer remainder.
+        # This avoids floating-point floor discrepancies between PyTorch and ONNX Runtime.
+        target_y_indices = torch.arange(target_height, device=features.device, dtype=torch.long)
+        target_x_indices = torch.arange(target_width, device=features.device, dtype=torch.long)
+        denominator_y = 2 * target_height
+        denominator_x = 2 * target_width
+        numerator_y = (2 * target_y_indices + 1) * source_height - target_height
+        numerator_x = (2 * target_x_indices + 1) * source_width - target_width
+        phase_y = torch.remainder(numerator_y, denominator_y).to(features.dtype) / denominator_y.to(features.dtype)
+        phase_x = torch.remainder(numerator_x, denominator_x).to(features.dtype) / denominator_x.to(features.dtype)
         phase_y_grid = phase_y[:, None].expand(-1, target_width)
         phase_x_grid = phase_x[None, :].expand(target_height, -1)
         phase = torch.stack(

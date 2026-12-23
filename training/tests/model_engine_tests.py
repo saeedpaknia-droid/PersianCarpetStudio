@@ -1,11 +1,13 @@
 """Focused tests for the palette-index model; run in the ONNX model workflow."""
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 import torch
 
 from training.palette_index_model import PaletteIndexRestorationNet, rgba_to_first_seen_indices
-from training.train_palette_index_model import make_patch, split_by_project
+from training.train_palette_index_model import export_and_validate, make_patch, split_by_project
 
 
 class PaletteIndexModelTests(unittest.TestCase):
@@ -68,6 +70,24 @@ class PaletteIndexModelTests(unittest.TestCase):
         handle.remove()
         self.assertEqual([(1, 16, 41, 29)], observed)
         self.assertEqual((1, 41, 29, 7), tuple(logits.shape))
+
+    def test_onnx_export_matches_pytorch_for_dynamic_target_shapes(self):
+        rng = np.random.default_rng(23)
+        sample = {
+            "design": "ONNX parity fixture",
+            "indices": rng.integers(0, 4, size=(64, 64), dtype=np.uint8),
+            "palette_rgba": rng.random((4, 4), dtype=np.float32),
+            "paletteSize": 4,
+        }
+        model = PaletteIndexRestorationNet(channels=16, residual_blocks=1)
+        with tempfile.TemporaryDirectory() as output:
+            model_path, validation = export_and_validate(
+                model, Path(output), sample, patch_size=32, seed=29
+            )
+            self.assertTrue(model_path.is_file())
+            self.assertEqual("ONNX Runtime CPU", validation["runtime"])
+            self.assertEqual(2, len(validation["dynamicShapeParityChecks"]))
+            self.assertTrue(all(item["allIndicesWithinPalette"] for item in validation["dynamicShapeParityChecks"]))
 
     def test_project_split_has_disjoint_train_calibration_and_final_test_sets(self):
         projects = [{"design": f"Design-{index}"} for index in range(6)]
