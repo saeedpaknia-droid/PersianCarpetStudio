@@ -17,7 +17,7 @@
 - Multi-row border pattern tiling with configurable motif gap, row gap, selected sides, overlap validation, and atomic undo/redo.
 - Nearest-neighbor resize and region-aware resize policies: PreserveAspect, FitToBounds, RepeatPattern, Independent, and RepeatAlongLongAxis for border strips; policy can be edited per region in the desktop UI.
 - Smart resize preview-first workflow with side-by-side original/result, explicit Apply or Cancel, and display-only downsampling for large maps.
-- Experimental AI resize workflow with original / nearest-neighbor / AI three-way preview, explicit Apply or Cancel, palette-index integrity checks, and model SHA-256 reporting.
+- Experimental AI resize workflow with original / nearest-neighbor / AI three-way preview, explicit Apply or Cancel, palette-index integrity checks, and model SHA-256 reporting. A cancellable progress window can terminate active ONNX CPU inference and stop input/output conversion without applying partial results.
 - AI result preservation for original RGBA palette order, yarn material profiles, stock movements, physical-size density settings, and proportionally scaled semantic-region rectangles with review warnings.
 - Non-overlapping heuristic proposals for central medallion, corner blocks, and border strips; source and mapped-target region collision checks prevent silent overwrite, including tiny regions collapsing onto the same target knot.
 - Optional physical-size preservation by adjusting horizontal/vertical knot density.
