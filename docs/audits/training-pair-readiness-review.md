@@ -10,8 +10,8 @@
 - The raw-asset import workflow completed successfully and reported remote SHA-256 readback checks for all 21 image files.
 - The Python training preparation tests passed in GitHub Actions run [51301199586](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51301199586).
 - The Windows build and test workflow passed in GitHub Actions run [51301199691](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51301199691).
-- The latest Windows build and test workflow also passed in run [51324603653](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51324603653), on the same source revision as the latest Python run.
-- The refreshed visual-review and synthetic-candidate artifacts were generated successfully by run [51324603672](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51324603672). They each contain 10 records after the five user-directed exclusions; all excluded raw BMPs remain preserved unchanged.
+- The Windows build and test workflow passed on the current reviewed revision in run [51324603653](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51324603653), and passed again on the latest documentation revision in run [51325535876](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51325535876).
+- The Python workflow generated the 10-record visual-review and synthetic-candidate artifacts in run [51324603672](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51324603672), then completed successfully again on the latest documentation revision in run [51325535891](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51325535891). The five user-excluded raw BMPs remain preserved unchanged and absent from downstream outputs.
 - A recursive repository-tree review at this branch head found no exported training-pair JSON files and no populated `training/samples/` directory.
 - Therefore, no final dataset index, train/validation split, or trained model is claimed by this review.
 
@@ -65,7 +65,7 @@ At the user's direction, five derivatives are excluded from all downstream proce
 
 ## Latest post-exclusion diagnostic run
 
-The latest successful Python workflow run (GitHub Actions run 51324603672) generated
+The latest successful Python workflow run (GitHub Actions run 51325535891) regenerated
 10 visual-review records, 10 synthetic index-preserving candidates, and 10 quality
 metric records. The five user-excluded derivatives are absent from all three outputs.
 The generated files are available as the `carpet-pair-visual-review` and
