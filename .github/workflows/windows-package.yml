@@ -33,6 +33,7 @@ jobs:
         run: dotnet publish src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/publish
 
       - name: Find a successful model artifact compatible with this source revision
+        if: github.ref_name == 'work/carpet-training-dataset-pipeline'
         id: find-model
         shell: pwsh
         env:
@@ -54,7 +55,10 @@ jobs:
             "data/raw/manifest.json"
           )
 
-          $currentTreeUri = "https://api.github.com/repos/$env:REPOSITORY/git/trees/$($env:SOURCE_SHA)?recursive=1"
+          $currentCommitUri = "https://api.github.com/repos/$env:REPOSITORY/git/commits/$($env:SOURCE_SHA)"
+          $currentCommit = Invoke-RestMethod -Headers $headers -Uri $currentCommitUri
+          $currentTreeSha = $currentCommit.tree.sha
+          $currentTreeUri = "https://api.github.com/repos/$env:REPOSITORY/git/trees/$currentTreeSha?recursive=1"
           $currentTree = Invoke-RestMethod -Headers $headers -Uri $currentTreeUri
           $currentFiles = @{}
           foreach ($item in $currentTree.tree) { $currentFiles[$item.path] = $item.sha }
@@ -75,7 +79,10 @@ jobs:
                 continue
               }
 
-              $candidateTreeUri = "https://api.github.com/repos/$env:REPOSITORY/git/trees/$($candidate.head_sha)?recursive=1"
+              $candidateCommitUri = "https://api.github.com/repos/$env:REPOSITORY/git/commits/$($candidate.head_sha)"
+              $candidateCommit = Invoke-RestMethod -Headers $headers -Uri $candidateCommitUri
+              $candidateTreeSha = $candidateCommit.tree.sha
+              $candidateTreeUri = "https://api.github.com/repos/$env:REPOSITORY/git/trees/$candidateTreeSha?recursive=1"
               $candidateTree = Invoke-RestMethod -Headers $headers -Uri $candidateTreeUri
               $candidateFiles = @{}
               foreach ($item in $candidateTree.tree) { $candidateFiles[$item.path] = $item.sha }
@@ -110,6 +117,7 @@ jobs:
           Write-Host "Selected compatible model run $($selectedRun.id) at $($selectedRun.head_sha)."
 
       - name: Download compatible trained ONNX model artifact
+        if: github.ref_name == 'work/carpet-training-dataset-pipeline'
         uses: actions/download-artifact@v4
         with:
           name: experimental-carpet-reconstruction-onnx
@@ -119,6 +127,7 @@ jobs:
           run-id: ${{ steps.find-model.outputs.run-id }}
 
       - name: Verify and bundle ONNX model with the application
+        if: github.ref_name == 'work/carpet-training-dataset-pipeline'
         shell: pwsh
         run: |
           $staging = (Resolve-Path "artifacts/model-staging").Path
