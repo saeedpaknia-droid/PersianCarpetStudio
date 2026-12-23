@@ -8,13 +8,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-from training.register_bitmap_pair import (
+# Support both direct script execution and unittest discovery without requiring
+# training/ to be installed as a Python package.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from register_bitmap_pair import (
     diagnostic_images,
     dimension_scale_homography,
     map_to_palette,
