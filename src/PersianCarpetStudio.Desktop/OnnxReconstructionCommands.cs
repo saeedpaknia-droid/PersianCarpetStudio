@@ -53,8 +53,13 @@ public partial class MainWindow
             IsEnabled = false;
             var service = new OnnxCarpetReconstructionService();
             var result = await Task.Run(
-                async () => await service.ReconstructAsync(source, dialog.FileName, width, height)
-                    .ConfigureAwait(false));
+                async () => await service.ReconstructAsync(
+                    source, dialog.FileName, width, height,
+                    preservePhysicalSize: preservePhysicalSize).ConfigureAwait(false));
+
+            // Re-enable the owner before opening the modal preview. ShowDialog will
+            // manage the owner's disabled state for the lifetime of the child window.
+            IsEnabled = true;
 
             // Keep the ordinary categorical resize beside the AI candidate for visual comparison.
             // Neither candidate is committed until the user explicitly applies the preview.

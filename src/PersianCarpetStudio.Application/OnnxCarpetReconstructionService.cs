@@ -41,7 +41,8 @@ public sealed class OnnxCarpetReconstructionService
         string manifestPath,
         int targetWidth,
         int targetHeight,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool preservePhysicalSize = false)
     {
         ArgumentNullException.ThrowIfNull(source);
         var package = await OnnxModelPackageValidator.ValidateAsync(
@@ -51,7 +52,7 @@ public sealed class OnnxCarpetReconstructionService
 
         cancellationToken.ThrowIfCancellationRequested();
         var outputGrid = _engine.Reconstruct(source, package.ModelPath, targetWidth, targetHeight);
-        return CreateResult(source, outputGrid, package.Sha256);
+        return CreateResult(source, outputGrid, package.Sha256, preservePhysicalSize);
     }
 
     private static CarpetRegion[] ScaleRegions(CarpetDocument source, KnotGrid outputGrid)
@@ -89,7 +90,8 @@ public sealed class OnnxCarpetReconstructionService
     public static OnnxCarpetReconstructionResult CreateResult(
         CarpetDocument source,
         KnotGrid outputGrid,
-        string modelSha256)
+        string modelSha256,
+        bool preservePhysicalSize = false)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(outputGrid);
@@ -110,6 +112,11 @@ public sealed class OnnxCarpetReconstructionService
 
         var unused = Enumerable.Range(0, used.Length).Where(index => !used[index]).ToArray();
         var scaledRegions = ScaleRegions(source, outputGrid);
+        var outputDensity = preservePhysicalSize
+            ? new CarpetDensity(
+                source.Density.Horizontal * outputGrid.Width / source.Grid.Width,
+                source.Density.Vertical * outputGrid.Height / source.Grid.Height)
+            : source.Density;
         var preservationNotes = scaledRegions.Length == 0
             ? Array.Empty<string>()
             : new[]
@@ -120,7 +127,7 @@ public sealed class OnnxCarpetReconstructionService
             $"{source.Name} - AI resized",
             outputGrid,
             source.Palette,
-            source.Density,
+            outputDensity,
             scaledRegions,
             source.YarnProfiles,
             source.YarnStockMovements);

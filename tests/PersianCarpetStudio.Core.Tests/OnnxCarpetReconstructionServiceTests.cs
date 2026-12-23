@@ -91,6 +91,23 @@ public sealed class OnnxCarpetReconstructionServiceTests
     }
 
     [Fact]
+    public void CreateResult_PreservesPhysicalDimensionsByAdjustingIndependentDensities()
+    {
+        var source = new CarpetDocument(
+            "Source rug",
+            new KnotGrid(100, 200),
+            new CarpetPalette([new PaletteColor(0, 0, 0)]),
+            new CarpetDensity(30, 40));
+        var output = new KnotGrid(200, 100);
+
+        var result = OnnxCarpetReconstructionService.CreateResult(
+            source, output, new string('d', 64), preservePhysicalSize: true);
+
+        Assert.Equal(60, result.Document.Density.Horizontal);
+        Assert.Equal(20, result.Document.Density.Vertical);
+    }
+
+    [Fact]
     public void CreateResult_RejectsOutputIndexOutsideOriginalPalette()
     {
         var source = new CarpetDocument(
