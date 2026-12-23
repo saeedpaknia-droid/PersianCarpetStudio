@@ -116,15 +116,18 @@ jobs:
           }
 
           if ($null -eq $selectedRun) {
-            throw "No successful ONNX artifact matches the current model code, training workflow, and raw manifest."
+            "model-available=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Warning "No successful ONNX artifact matches this source revision. The desktop app will be packaged without the optional experimental model."
+            exit 0
           }
 
+          "model-available=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "run-id=$($selectedRun.id)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "model-sha=$($selectedRun.head_sha)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           Write-Host "Selected compatible model run $($selectedRun.id) at $($selectedRun.head_sha)."
 
       - name: Download compatible trained ONNX model artifact
-        if: github.ref_name == 'work/carpet-training-dataset-pipeline'
+        if: github.ref_name == 'work/carpet-training-dataset-pipeline' && steps.find-model.outputs.model-available == 'true'
         uses: actions/download-artifact@v4
         with:
           name: experimental-carpet-reconstruction-onnx
@@ -134,7 +137,7 @@ jobs:
           run-id: ${{ steps.find-model.outputs.run-id }}
 
       - name: Verify and bundle ONNX model with the application
-        if: github.ref_name == 'work/carpet-training-dataset-pipeline'
+        if: github.ref_name == 'work/carpet-training-dataset-pipeline' && steps.find-model.outputs.model-available == 'true'
         shell: pwsh
         run: |
           $staging = (Resolve-Path "artifacts/model-staging").Path
