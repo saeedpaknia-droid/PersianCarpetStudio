@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
@@ -62,6 +63,24 @@ class VisualPairReviewTests(unittest.TestCase):
                 self.assertEqual("P", registered.mode)
                 self.assertEqual(np.asarray(original, dtype=np.uint8).reshape(-1).tolist(), np.asarray(registered, dtype=np.uint8).reshape(-1).tolist())
             self.assertTrue((output / "review-index.json").is_file())
+            record_path = output / Path(record["preview"]).with_name(
+                Path(record["preview"]).stem.replace("-review", "-record") + ".json"
+            )
+            self.assertTrue(record_path.is_file())
+
+            # A second invocation must reuse the completed pair rather than
+            # repeating palette mapping and regenerating all large bitmaps.
+            with patch(
+                "training.build_visual_pair_review.map_to_palette",
+                side_effect=AssertionError("completed pair should be reused"),
+            ):
+                resumed = build_review(manifest_path, root, output)
+            self.assertEqual(1, resumed["pairCount"])
+            self.assertEqual(0, resumed["remainingPairs"])
+            self.assertEqual(
+                result["records"][0]["overlapIndexAgreementPercent"],
+                resumed["records"][0]["overlapIndexAgreementPercent"],
+            )
 
 
     def test_excludes_all_user_removed_derivatives(self):

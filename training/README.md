@@ -105,6 +105,10 @@ After the raw BMP files are present, create a diagnostic-only review gallery:
 python training/build_visual_pair_review.py --manifest data/raw/manifest.json --repository-root . --output-dir visual-review
 ```
 
+For a limited run, add `--max-pairs 3`. Completed outputs are saved per pair
+and reused on the next invocation, so interrupted runs can resume without
+recomputing finished pairs. The JSON index is updated after each new pair.
+
 The package contains, for every non-excluded manifest derivative, a byte-for-byte copy
 of the indexed original BMP, a nearest-palette-mapped indexed BMP, a
 nearest-neighbor registered indexed BMP, a four-panel visual preview, a

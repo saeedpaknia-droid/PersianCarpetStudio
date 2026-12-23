@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 
-PALETTE_CHUNK_SIZE = 200_000
+PALETTE_CHUNK_SIZE = 8_192
 
 
 def sha256(path: Path) -> str:
@@ -31,32 +31,45 @@ def sha256(path: Path) -> str:
 def _map_to_palette(
     rgb: np.ndarray, used_indices: np.ndarray, palette_rgb: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Map RGB pixels to nearest used indices in bounded-memory chunks.
+    """Map unique RGB values to nearest used indices in bounded-memory chunks.
 
-    ``used_indices`` is sorted, so NumPy's first-minimum argmin preserves the
-    documented tie-break: the lowest original palette index wins.
+    Packing 24-bit RGB values lets us search a small unique-color table instead
+    of repeating the same palette comparison for millions of pixels. The
+    sorted used-index list plus first-minimum argmin keeps the documented
+    lowest-index tie-break deterministic.
     """
-    pixels = np.ascontiguousarray(rgb, dtype=np.uint8).reshape(-1, 3)
+    pixels = np.asarray(rgb, dtype=np.uint8).reshape(-1, 3)
     palette_indices = np.asarray(used_indices, dtype=np.uint8)
     palette = np.asarray(palette_rgb, dtype=np.int32)
     if pixels.size == 0 or palette_indices.size == 0 or palette.shape != (len(palette_indices), 3):
         raise ValueError("RGB pixels and a non-empty three-channel palette are required")
 
-    mapped = np.empty(len(pixels), dtype=np.uint8)
-    nearest_distances = np.empty(len(pixels), dtype=np.int32)
-    for start in range(0, len(pixels), PALETTE_CHUNK_SIZE):
-        end = min(start + PALETTE_CHUNK_SIZE, len(pixels))
-        chunk = pixels[start:end].astype(np.int32, copy=False)
+    packed = (
+        (pixels[:, 0].astype(np.uint32) << 16)
+        | (pixels[:, 1].astype(np.uint32) << 8)
+        | pixels[:, 2].astype(np.uint32)
+    )
+    unique_packed, inverse = np.unique(packed, return_inverse=True)
+    unique_rgb = np.stack((
+        (unique_packed >> 16) & 255,
+        (unique_packed >> 8) & 255,
+        unique_packed & 255,
+    ), axis=1).astype(np.int32, copy=False)
+
+    unique_mapped = np.empty(len(unique_rgb), dtype=np.uint8)
+    unique_distances = np.empty(len(unique_rgb), dtype=np.int32)
+    for start in range(0, len(unique_rgb), PALETTE_CHUNK_SIZE):
+        end = min(start + PALETTE_CHUNK_SIZE, len(unique_rgb))
+        chunk = unique_rgb[start:end]
         delta = chunk[:, None, :] - palette[None, :, :]
         distance_squared = np.sum(delta * delta, axis=2, dtype=np.int32)
         best_positions = np.argmin(distance_squared, axis=1)
-        mapped[start:end] = palette_indices[best_positions]
-        nearest_distances[start:end] = distance_squared[
+        unique_mapped[start:end] = palette_indices[best_positions]
+        unique_distances[start:end] = distance_squared[
             np.arange(end - start), best_positions
         ]
 
-    return mapped, nearest_distances
-
+    return unique_mapped[inverse], unique_distances[inverse]
 
 def audit(original_path: Path, output_path: Path, mapped_path: Path | None = None) -> dict[str, Any]:
     with Image.open(original_path) as source_image:

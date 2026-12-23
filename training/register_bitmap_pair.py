@@ -45,18 +45,30 @@ def read_original(path: Path):
 
 
 def map_to_palette(rgb: np.ndarray, used: np.ndarray, colors: np.ndarray):
-    # RGB channel differences can reach 255; squaring signed int16 values
-    # can overflow. Promote both operands to int32 before subtraction/squaring.
-    pixels = rgb.astype(np.int32).reshape(-1, 3)
+    # A resized bitmap often contains only a few dozen distinct RGB values even
+    # when it has millions of pixels. Map each unique color once, then expand
+    # through its inverse index. This avoids repeating the palette search for
+    # every pixel while keeping large photographic inputs bounded in memory.
+    pixels = np.asarray(rgb, dtype=np.uint8).reshape(-1, 3)
+    packed = (
+        (pixels[:, 0].astype(np.uint32) << 16)
+        | (pixels[:, 1].astype(np.uint32) << 8)
+        | pixels[:, 2].astype(np.uint32)
+    )
+    unique_packed, inverse = np.unique(packed, return_inverse=True)
+    unique_rgb = np.stack((
+        (unique_packed >> 16) & 255,
+        (unique_packed >> 8) & 255,
+        unique_packed & 255,
+    ), axis=1).astype(np.int32, copy=False)
     palette = colors.astype(np.int32, copy=False)
-    # Chunk to limit temporary memory for large bitmap files.
-    mapped = np.empty(len(pixels), dtype=np.uint8)
-    for start in range(0, len(pixels), 200_000):
-        p = pixels[start:start+200_000]
-        delta = p[:, None, :] - palette[None, :, :]
-        d2 = np.sum(delta * delta, axis=2, dtype=np.int32)
-        mapped[start:start+len(p)] = used[np.argmin(d2, axis=1)]
-    return mapped.reshape(rgb.shape[:2])
+    unique_mapped = np.empty(len(unique_rgb), dtype=np.uint8)
+    for start in range(0, len(unique_rgb), 8_192):
+        chunk = unique_rgb[start:start + 8_192]
+        delta = chunk[:, None, :] - palette[None, :, :]
+        distance_squared = np.sum(delta * delta, axis=2, dtype=np.int32)
+        unique_mapped[start:start + len(chunk)] = used[np.argmin(distance_squared, axis=1)]
+    return unique_mapped[inverse].reshape(rgb.shape[:2])
 
 
 def detect_features(gray: np.ndarray, max_dimension: int = 1200):

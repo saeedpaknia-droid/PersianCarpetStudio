@@ -54,5 +54,28 @@ class PaletteDistanceRegressionTest(unittest.TestCase):
         mapped = map_to_palette(rgb, used, colors)
         self.assertEqual(int(mapped[0,0]), 5)
 
+    def test_unique_color_mapping_matches_per_pixel_reference(self):
+        rng = np.random.default_rng(20261224)
+        used = np.array([2, 5, 9, 17], dtype=np.uint8)
+        colors = np.asarray(
+            [[0, 0, 0], [255, 255, 255], [240, 32, 16], [20, 200, 80]],
+            dtype=np.int16,
+        )
+        choices = np.asarray(
+            [[0, 0, 0], [255, 255, 255], [125, 120, 115], [240, 32, 16],
+             [20, 200, 80], [64, 64, 64]], dtype=np.uint8,
+        )
+        rgb = choices[rng.integers(0, len(choices), size=(23, 31))]
+        expected = np.empty(rgb.shape[:2], dtype=np.uint8)
+        colors32 = colors.astype(np.int32)
+        for y in range(rgb.shape[0]):
+            for x in range(rgb.shape[1]):
+                distances = np.sum(
+                    (colors32 - rgb[y, x].astype(np.int32)) ** 2,
+                    axis=1,
+                )
+                expected[y, x] = used[int(np.argmin(distances))]
+        np.testing.assert_array_equal(map_to_palette(rgb, used, colors), expected)
+
 if __name__ == "__main__":
     unittest.main()
