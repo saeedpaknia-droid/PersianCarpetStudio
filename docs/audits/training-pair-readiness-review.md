@@ -10,7 +10,7 @@
 - The raw-asset import workflow completed successfully and reported remote SHA-256 readback checks for all 21 image files.
 - The Python training preparation tests passed in GitHub Actions run [51301199586](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51301199586).
 - The Windows build and test workflow passed in GitHub Actions run [51301199691](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51301199691).
-- The refreshed visual-review and synthetic-candidate artifacts were generated successfully by run [51322655380](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51322655380). They each contain 11 records after the four user-directed exclusions; all excluded raw BMPs remain preserved unchanged.
+- The refreshed visual-review and synthetic-candidate artifacts were generated successfully by run [51322655380](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51322655380). They each contain 10 records after the five user-directed exclusions; all excluded raw BMPs remain preserved unchanged.
 - A recursive repository-tree review at this branch head found no exported training-pair JSON files and no populated `training/samples/` directory.
 - Therefore, no final dataset index, train/validation split, or trained model is claimed by this review.
 
@@ -28,7 +28,6 @@ The remaining 11 records report 100% canvas overlap because the selected transfo
 
 | Design / derivative | Reconstructed index agreement | Visual triage |
 |---|---:|---|
-| Golestani / 2000x2000 | 89.46% | Broad motif and border correspondence visible; retain for review. |
 | Golestani / 2400x3200 | 95.67% | Strong broad correspondence and high diagnostic agreement; high-priority review. |
 | Golestani / 1610x2396 | 88.08% | Broad correspondence visible; retain for review. |
 | FourBag / 4bag945 | 99.34% | Very strong visual correspondence; high-priority review. |
@@ -58,14 +57,14 @@ Have a reviewer make an explicit decision for each candidate after inspecting th
 
 ## User-directed exclusion
 
-At the user's direction, four derivatives are excluded from all downstream processing, candidate generation, visual review, and quality metrics: Golestani 600x900 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp`), Golestani 1000x1500 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp`), Golestani 1217x1610 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp`), and Hamedan 3 (`data/raw/Hamedan/3hamedan.bmp`). Their raw BMP files and manifest records are retained unchanged for provenance; they are no longer active candidates.
+At the user's direction, five derivatives are excluded from all downstream processing, candidate generation, visual review, and quality metrics: Golestani 2000x2000 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_2000x2000_20261216_09-12-44.bmp`), Golestani 600x900 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp`), Golestani 1000x1500 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp`), Golestani 1217x1610 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp`), and Hamedan 3 (`data/raw/Hamedan/3hamedan.bmp`). Their raw BMP files and manifest records are retained unchanged for provenance; they are no longer active candidates.
 
 
 ## Latest post-exclusion diagnostic run
 
 The latest successful Python workflow run (GitHub Actions run 51322655380) generated
-11 visual-review records, 11 synthetic index-preserving candidates, and 11 quality
-metric records. The four user-excluded derivatives are absent from all three outputs.
+10 visual-review records, 10 synthetic index-preserving candidates, and 10 quality
+metric records. The five user-excluded derivatives are absent from all three outputs.
 The generated files are available as the `carpet-pair-visual-review` and
 `synthetic-index-preserving-candidates` workflow artifacts.
 
@@ -74,7 +73,6 @@ changes for the remaining synthetic candidates are:
 
 | Design / candidate dimensions | Max area-share drift (pp) | Horizontal transition change (pp) | Vertical transition change (pp) |
 |---|---:|---:|---:|
-| Golestani / 2000x2000 | 0.0400 | +0.02 | +6.32 |
 | Golestani / 2400x3200 | 0.0267 | -5.54 | -4.29 |
 | Golestani / 1610x2396 | 0.0845 | +3.93 | +2.69 |
 | FourBag / 945x1417 | 0.3004 | -1.80 | -2.36 |

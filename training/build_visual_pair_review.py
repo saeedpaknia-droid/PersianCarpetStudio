@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw
 
 EXCLUDED_DERIVATIVE_PATHS = {
     "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
+    "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_2000x2000_20261216_09-12-44.bmp",
     "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp",
     "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp",
     "data/raw/Hamedan/3hamedan.bmp",
