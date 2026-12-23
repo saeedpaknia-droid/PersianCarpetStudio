@@ -1,20 +1,22 @@
-# Raw carpet image assets
+# تصاویر خام فرش
 
-This directory is reserved for the six-design source set used by the preliminary audit.
+این پوشه شامل فایل‌های باینری اصلی مجموعهٔ شش طرح است.
 
-## Current state
+## وضعیت فعلی
 
-**The 21 BMP payloads are not yet present in this repository.** This directory contains the inventory only; no placeholder or synthetic image files have been created.
+**هر ۲۱ فایل BMP در این مخزن ثبت شده‌اند و از شاخهٔ GitHub دوباره خوانده و با SHA-256 ثبت‌شده در manifest تطبیق داده شده‌اند.**
 
-The source archive previously examined was `Gali.zip`, SHA-256:
+- ۶ تصویر مرجع با حالت Indexed/P
+- ۱۵ تصویر مشتق با حالت RGB
+- مجموع اندازهٔ باینری تصاویر: ۱۱۹٬۷۸۰٬۵۹۴ بایت
+- آرشیو منبع `Gali.zip` نیز در ریشهٔ مخزن موجود است.
+- وضعیت داده: `raw_assets_ingested_verified`
 
-`c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd`
+فهرست کامل نام‌ها، ابعاد، حالت رنگ، اندازه و SHA-256 در [manifest.json](manifest.json) قرار دارد.
 
-The complete expected file list, dimensions, image modes, and known per-file hashes are recorded in [manifest.json](manifest.json). Six originals are indexed BMP (mode P); fifteen derivatives are RGB BMP.
+## مسیرها
 
-## Canonical layout
-
-When the original binary payloads are available from an existing workspace or repository artifact, preserve each basename and place it under its design folder:
+فایل‌ها در پوشهٔ طرح مربوط نگهداری می‌شوند:
 
 - `data/raw/Golestani/`
 - `data/raw/FourBag/`
@@ -23,33 +25,18 @@ When the original binary payloads are available from an existing workspace or re
 - `data/raw/Hamedan/`
 - `data/raw/Heris/`
 
-Do not create substitute images from thumbnails, reports, contact sheets, or reconstructed palette labels.
+## قواعد حفظ داده
 
-## Data-integrity rules
+1. شش تصویر مرجع Indexed/P باید بدون تغییر حفظ شوند.
+2. مشتق‌های RGB شناسهٔ اصلی اندیس پالت را در خود نگه نمی‌دارند؛ نگاشت نزدیک‌ترین رنگ فقط برچسب بازسازی‌شده است.
+3. هر تبدیل روی تصویر اندیسی باید از nearest-neighbor استفاده کند؛ blur، smoothing و interpolation عادی ممنوع است.
+4. تمام نسخه‌های یک طرح باید در یک split پروژه‌ای بمانند تا نشت داده رخ ندهد.
+5. این ثبت و تأیید باینری‌ها به معنی تأیید نهایی جفت‌ها، آماده‌شدن دیتاست آموزشی یا آموزش مدل نیست.
 
-1. Verify each incoming file against the SHA-256 value in `manifest.json` when a hash is available; calculate and record hashes for the remaining files before ingestion.
-2. Keep the six indexed originals unchanged.
-3. RGB derivatives do not contain the original palette-index IDs. A nearest-colour mapping is a reconstructed label, not recovery of the original IDs.
-4. Any transform on palette-index rasters must use nearest-neighbor. Blur, smoothing, and continuous interpolation are prohibited.
-5. Keep all variants of one design in the same train/validation/test split.
+## بازبینی و آماده‌سازی بعدی
 
-The current workspace/repository scan did not find the image bytes. Do not mark the dataset as ingested until the actual BMP files have been committed and read back from GitHub.
+وضعیت هر ۱۵ جفت مشتق در گزارش [ممیزی شش طرح](../../docs/audits/maps-01-to-06-preliminary-palette-and-registration-audit.md) مقدماتی است. هیچ جفتی هنوز تأیید نهایی نشده است.
 
+برای ساخت فهرست دادهٔ آموزشی، ابتدا باید نمونه‌های جفت‌شدهٔ معتبر از برنامه صادر شوند. سپس ابزار `training/prepare_dataset.py` آن‌ها را اعتبارسنجی می‌کند و بر اساس `projectName` تقسیم می‌کند؛ بنابراین نسخه‌های یک طرح بین train و validation پخش نمی‌شوند.
 
-## Import the verified source archive
-
-The checked-in helper `training/import_raw_gali_archive.py` validates the archive and each BMP against this manifest before writing any file.
-
-From a clean checkout of this branch, with Git and Python 3.10+ installed:
-
-```bash
-git switch work/carpet-training-dataset-pipeline
-git pull --ff-only origin work/carpet-training-dataset-pipeline
-python -m pip install Pillow
-python training/import_raw_gali_archive.py --archive Gali.zip
-python training/import_raw_gali_archive.py --archive Gali.zip --push
-```
-
-The first invocation only verifies the ZIP and the 21 BMP payloads. The second invocation extracts the original BMP bytes into the canonical folders, creates a Git commit, pushes to this branch, fetches the branch again, and checks all 21 remote file hashes. It marks the manifest as `raw_assets_ingested_verified` only after those remote read-back checks pass.
-
-The importer refuses to overwrite a file whose hash differs, refuses a dirty working tree (except for the untracked archive itself), and refuses to push from the wrong branch or repository. Keep the six indexed originals unchanged; no image conversion or resampling is performed.
+هیچ تصویر جایگزین یا placeholder ساخته نشده است.
