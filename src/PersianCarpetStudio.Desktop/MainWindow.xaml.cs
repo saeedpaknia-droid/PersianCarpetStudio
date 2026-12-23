@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     private int _clipboardY;
     private string? _currentProjectPath;
     private readonly ScaleTransform _zoomTransform = new(1, 1);
+    private int _renderRequestId;
     private readonly List<CarpetRegion> _regions = new();
     private IReadOnlyList<CarpetRegionSuggestion> _regionSuggestions = Array.Empty<CarpetRegionSuggestion>();
     private int _activeRegionDragIndex = -1;
@@ -120,7 +121,7 @@ public partial class MainWindow : Window
                 destinationX + _selection.Width - 1, destinationY + _selection.Height - 1);
             _selectionStart = new Point(_selection.Left, _selection.Top);
             UpdateSelectionPreview(_selection.Right, _selection.Bottom);
-            CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+            RenderPreview();
             StatusText.Text = $"Moved selection by ({dx}, {dy}) knot(s); {changed:N0} knots changed. Ctrl+Z reverses the move.";
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
@@ -429,10 +430,27 @@ public partial class MainWindow : Window
         RefreshPalette();
     }
 
+    private async void RenderPreview()
+    {
+        if (_currentDocument is null) return;
+        var requestId = Interlocked.Increment(ref _renderRequestId);
+        try
+        {
+            var bitmap = await CarpetRenderer.RenderAsync(_currentDocument);
+            if (requestId != Volatile.Read(ref _renderRequestId)) return;
+            CarpetPreview.Source = bitmap;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException)
+        {
+            if (requestId == Volatile.Read(ref _renderRequestId))
+                StatusText.Text = $"Preview rendering failed: {ex.Message}";
+        }
+    }
+
     private void RefreshMap()
     {
         if (_currentDocument is null) return;
-        CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+        RenderPreview();
         RegionOverlay.Width = _currentDocument.Grid.Width;
         RegionOverlay.Height = _currentDocument.Grid.Height;
         SelectionOverlay.Width = _currentDocument.Grid.Width;
@@ -809,7 +827,7 @@ public partial class MainWindow : Window
             _selection = KnotSelection.FromDrag(_currentDocument.Grid, oldSelection.Left, oldSelection.Top,
                 oldSelection.Left + newWidth - 1, oldSelection.Top + newHeight - 1);
             _selectionStart = new Point(_selection.Left, _selection.Top);
-            CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+            RenderPreview();
             SelectionOverlay.Children.Clear();
             UpdateSelectionPreview(_selection.Right, _selection.Bottom);
             StatusText.Text = changed == 0
@@ -932,7 +950,7 @@ public partial class MainWindow : Window
         var vertical = MirrorVerticalCheckBox.IsChecked == true;
         var changed = _history.PaintSymmetric(x, y, _selectedColorIndex, horizontal, vertical);
         if (changed == 0) return;
-        CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+        RenderPreview();
         var symmetry = horizontal && vertical ? "both axes" : horizontal ? "left/right" : vertical ? "top/bottom" : "off";
         StatusText.Text = $"Painted knot ({x}, {y}) with palette index {_selectedColorIndex}; symmetry: {symmetry}; {changed} knots changed. Ctrl+Z reverses the stroke point.";
     }

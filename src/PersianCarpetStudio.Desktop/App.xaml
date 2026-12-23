@@ -3,35 +3,116 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="CanvasBackground" Color="#FF07182B" />
-        <SolidColorBrush x:Key="PanelBackground" Color="#FF10243A" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#FFE0B65C" />
-    
-        <SolidColorBrush x:Key="ControlBackground" Color="#FF1B3048"/>
-        <SolidColorBrush x:Key="ControlBorder" Color="#FF566579"/>
+        <SolidColorBrush x:Key="CanvasBackground" Color="#FF081522"/>
+        <SolidColorBrush x:Key="PanelBackground" Color="#FF122438"/>
+        <SolidColorBrush x:Key="PanelBorder" Color="#FF29445D"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#FFE3B866"/>
+        <SolidColorBrush x:Key="ControlBackground" Color="#FF1B344D"/>
+        <SolidColorBrush x:Key="ControlBorder" Color="#FF3C5872"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#FFF4F0E8"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#FFB5C2CF"/>
+        <Style TargetType="{x:Type Window}">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+        </Style>
         <Style TargetType="{x:Type Button}">
-            <Setter Property="Background" Value="{StaticResource ControlBackground}"/><Setter Property="Foreground" Value="#FFF6F0E5"/>
-            <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/><Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="8,6"/><Setter Property="Margin" Value="2"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="12"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type Button}">
-                <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}">
-                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-                </Border>
-                <ControlTemplate.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#FF344C65"/><Setter TargetName="Chrome" Property="BorderBrush" Value="#FFE0B65C"/></Trigger>
-                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#FF805D26"/></Trigger>
-                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.45"/></Trigger>
-                </ControlTemplate.Triggers>
-            </ControlTemplate></Setter.Value></Setter>
+            <Setter Property="Background" Value="{StaticResource ControlBackground}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="9,7"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#FF294967"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#FF72552D"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="Chrome" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.42"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="{x:Type TextBox}">
-            <Setter Property="Background" Value="#FF091A2D"/><Setter Property="Foreground" Value="#FFF6F0E5"/><Setter Property="BorderBrush" Value="#FF53677D"/><Setter Property="CaretBrush" Value="#FFE0B65C"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="5"/>
+            <Setter Property="Background" Value="#FF0B1C2D"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="SelectionBrush" Value="#FF80602F"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="6,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="MinHeight" Value="28"/>
         </Style>
         <Style TargetType="{x:Type ComboBox}">
-            <Setter Property="Background" Value="#FF132A42"/><Setter Property="Foreground" Value="#FFF6F0E5"/><Setter Property="BorderBrush" Value="#FF53677D"/><Setter Property="Padding" Value="4"/>
+            <Setter Property="Background" Value="#FF152D44"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
+            <Setter Property="Padding" Value="5"/>
+            <Setter Property="MinHeight" Value="29"/>
         </Style>
-        <Style TargetType="{x:Type CheckBox}"><Setter Property="Foreground" Value="#FFF1EEE8"/><Setter Property="Margin" Value="2,3"/></Style>
-        <Style TargetType="{x:Type ListBox}"><Setter Property="Background" Value="#FF091A2D"/><Setter Property="Foreground" Value="#FFF6F0E5"/><Setter Property="BorderBrush" Value="#FF53677D"/></Style>
-        <Style TargetType="{x:Type ListBoxItem}"><Setter Property="Padding" Value="4"/><Setter Property="Foreground" Value="#FFF1EEE8"/></Style>
+        <Style TargetType="{x:Type ComboBoxItem}">
+            <Setter Property="Background" Value="#FF152D44"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="Padding" Value="7,5"/>
+            <Style.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter Property="Background" Value="#FF294967"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="{x:Type CheckBox}">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="Margin" Value="3,4"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="{x:Type ListBox}">
+            <Setter Property="Background" Value="#FF0B1C2D"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style TargetType="{x:Type ListBoxItem}">
+            <Setter Property="Padding" Value="5"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#FF34516C"/>
+                    <Setter Property="Foreground" Value="#FFFFE3A7"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="{x:Type Separator}">
+            <Setter Property="Background" Value="{StaticResource PanelBorder}"/>
+            <Setter Property="Margin" Value="0,8"/>
+        </Style>
     </Application.Resources>
 </Application>
