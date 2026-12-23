@@ -12,7 +12,7 @@
     "locallyVerifiedInCurrentSession": true,
     "verification": "ZIP CRC/read and full Pillow image decode succeeded for all 21 BMP entries.",
     "imagePayloadStoredInRepository": true,
-    "ingestedCommit": "7dc4105f0a092bd4eed884ed3e56d498940819ee"
+    "ingestedCommit": "4a47aa8380982b0fd4f6604ca0dc33c0a9b13f00"
   },
   "summary": {
     "designCount": 6,
