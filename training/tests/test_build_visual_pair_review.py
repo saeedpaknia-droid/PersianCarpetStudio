@@ -1,0 +1,53 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from training.build_visual_pair_review import build_review
+
+
+class VisualPairReviewTests(unittest.TestCase):
+    def test_builds_diagnostic_preview_without_approving_pair(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original_dir = root / "data" / "raw" / "Sample"
+            original_dir.mkdir(parents=True)
+            original_path = original_dir / "original.bmp"
+            derivative_path = original_dir / "derivative.bmp"
+
+            original = Image.new("P", (8, 8))
+            palette = [0, 0, 0, 255, 255, 255] + [0] * (768 - 6)
+            original.putpalette(palette)
+            original.putdata([0, 1] * 32)
+            original.save(original_path, format="BMP")
+            derivative = Image.new("RGB", (8, 8))
+            derivative.putdata([(0, 0, 0), (255, 255, 255)] * 32)
+            derivative.save(derivative_path, format="BMP")
+
+            manifest = {
+                "files": [
+                    {"design": "Sample", "role": "original",
+                     "relativePath": "data/raw/Sample/original.bmp"},
+                    {"design": "Sample", "role": "derivative",
+                     "fileName": "derivative.bmp",
+                     "relativePath": "data/raw/Sample/derivative.bmp"},
+                ]
+            }
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            output = root / "review"
+
+            result = build_review(manifest_path, root, output)
+
+            self.assertEqual(1, result["pairCount"])
+            self.assertEqual("diagnostic-only; no pair approved", result["status"])
+            self.assertEqual("pending-human-visual-review", result["records"][0]["approval"])
+            self.assertTrue((output / result["records"][0]["preview"]).is_file())
+            self.assertTrue((output / "review-index.json").is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()
