@@ -546,9 +546,9 @@ public partial class MainWindow : Window
                 BorderBrush = i == _selectedColorIndex ? new SolidColorBrush(Color.FromRgb(240, 199, 119)) : Brushes.Gray,
                 Background = brush,
                 ToolTip = $"Palette index {i}: #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
-                Tag = i,
-                AutomationProperties.Name = $"Select palette color index {i}, RGB {color.Red}, {color.Green}, {color.Blue}"
+                Tag = i
             };
+            System.Windows.Automation.AutomationProperties.SetName(button, $"Select palette color index {i}, RGB {color.Red}, {color.Green}, {color.Blue}");
             button.Click += PaletteColor_Click;
             PalettePanel.Children.Add(button);
 
@@ -564,9 +564,9 @@ public partial class MainWindow : Window
                 ToolTip = $"Index {i}  •  #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
                 Tag = i,
                 MinWidth = 24,
-                MinHeight = 24,
-                AutomationProperties.Name = $"Select palette color index {i}, RGB {color.Red}, {color.Green}, {color.Blue}"
+                MinHeight = 24
             };
+            System.Windows.Automation.AutomationProperties.SetName(overviewSwatch, $"Select palette color index {i}, RGB {color.Red}, {color.Green}, {color.Blue}");
             overviewSwatch.Click += PaletteColor_Click;
             PaletteOverviewPanel.Children.Add(overviewSwatch);
         }
