@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -64,7 +65,6 @@ class DatasetPreparationTests(unittest.TestCase):
             self.assertTrue((output / "dataset-index.json").exists())
             for item in result["samples"]:
                 source_bytes = (samples / item["file"]).read_bytes()
-                import hashlib
                 self.assertEqual(hashlib.sha256(source_bytes).hexdigest(), item["sha256"])
 
     def test_rejects_boolean_schema_version(self):
