@@ -20,7 +20,7 @@ public sealed class AiReconstructionProgressWindow : Window
 
         Title = "AI reconstruction";
         Width = 430;
-        SizeToContent = SizeToContent.Height;
+        SizeToContent = System.Windows.SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
