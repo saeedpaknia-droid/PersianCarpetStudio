@@ -10,7 +10,6 @@ permissions:
   actions: read
 
 concurrency:
-  # Each package run must not be blocked by an older run waiting for a model artifact.
   group: ${{ github.workflow }}-${{ github.run_id }}
   cancel-in-progress: false
 
@@ -38,8 +37,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $repository = "${{ github.repository }}"
-          $branch = "${{ github.ref_name }}"
+          $repository = $env:GITHUB_REPOSITORY
+          $branch = $env:GITHUB_REF_NAME
           $headers = @{
             Authorization = "Bearer $env:GH_TOKEN"
             Accept = "application/vnd.github+json"
@@ -51,19 +50,22 @@ jobs:
           $runs = Invoke-RestMethod -Uri $runsUrl -Headers $headers -Method Get
           $modelArtifact = $null
           $modelRunId = $null
+
           foreach ($candidateRun in ($runs.workflow_runs | Sort-Object created_at -Descending)) {
             $artifactsUrl = "https://api.github.com/repos/$repository/actions/runs/$($candidateRun.id)/artifacts?per_page=100"
-            $artifacts = Invoke-RestMethod -Uri $artifactsUrl -Headers $headers -Method Get
-            $candidateArtifact = $artifacts.artifacts |
+            $artifactResponse = Invoke-RestMethod -Uri $artifactsUrl -Headers $headers -Method Get
+            $candidateArtifact = $artifactResponse.artifacts |
               Where-Object { $_.name -eq "experimental-carpet-reconstruction-onnx" -and -not $_.expired } |
               Sort-Object created_at -Descending |
               Select-Object -First 1
+
             if ($null -ne $candidateArtifact) {
               $modelArtifact = $candidateArtifact
               $modelRunId = $candidateRun.id
               break
             }
           }
+
           if ($null -eq $modelArtifact) {
             Write-Host "No unexpired successful model artifact is available; packaging the editor without an optional model."
             exit 0
@@ -75,7 +77,10 @@ jobs:
           Expand-Archive -Path $archivePath -DestinationPath $extractPath -Force
 
           $manifestPath = Join-Path $extractPath "carpet-reconstruction.manifest.json"
-          if (!(Test-Path $manifestPath)) { throw "The ONNX artifact does not contain its model manifest." }
+          if (!(Test-Path $manifestPath)) {
+            throw "The ONNX artifact does not contain its model manifest."
+          }
+
           $manifest = Get-Content -Raw -Path $manifestPath | ConvertFrom-Json
           $modelFile = [string]$manifest.modelFile
           if ([string]::IsNullOrWhiteSpace($modelFile) -or
@@ -85,53 +90,18 @@ jobs:
           }
 
           $modelPath = Join-Path $extractPath $modelFile
-          if (!(Test-Path $modelPath)) { throw "The ONNX artifact is missing model file: $modelFile" }
-          $expectedHash = ([string]$manifest.sha256).ToLowerInvariant()
-          if ($expectedHash -notmatch '^[0-9a-f]{64}
-
-      - name: Install Inno Setup
-        shell: pwsh
-        run: choco install innosetup -y --no-progress
-
-      - name: Build Windows installer
-        shell: pwsh
-        run: |
-          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
-          & $compiler "installer\PersianCarpetStudio.iss"
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
-
-      - name: Create portable ZIP package
-        shell: pwsh
-        run: Compress-Archive -Path "artifacts/publish/*" -DestinationPath "artifacts/PersianCarpetStudio-win-x64.zip" -Force
-
-      - name: Generate package checksums
-        shell: pwsh
-        run: |
-          $files = @(
-            "artifacts/PersianCarpetStudio-Setup-win-x64.exe",
-            "artifacts/PersianCarpetStudio-win-x64.zip"
-          )
-          $lines = foreach ($file in $files) {
-            if (!(Test-Path $file)) { throw "Package file missing: $file" }
-            $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $([System.IO.Path]::GetFileName($file))"
+          if (!(Test-Path $modelPath)) {
+            throw "The ONNX artifact is missing model file: $modelFile"
           }
-          Set-Content -Path "artifacts/SHA256SUMS.txt" -Value $lines -Encoding ascii
 
-      - name: Upload Windows installer, portable package, checksums, and any bundled model
-        uses: actions/upload-artifact@v4
-        with:
-          name: PersianCarpetStudio-Windows-x64
-          path: |
-            artifacts/PersianCarpetStudio-Setup-win-x64.exe
-            artifacts/PersianCarpetStudio-win-x64.zip
-            artifacts/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 30
-) { throw "The model manifest contains an invalid SHA-256 value." }
+          $expectedHash = ([string]$manifest.sha256).ToLowerInvariant()
+          if ($expectedHash -notmatch '^[0-9a-f]{64}$') {
+            throw "The model manifest contains an invalid SHA-256 value."
+          }
           $actualHash = (Get-FileHash -Path $modelPath -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actualHash -ne $expectedHash) { throw "The ONNX model SHA-256 does not match its manifest." }
+          if ($actualHash -ne $expectedHash) {
+            throw "The ONNX model SHA-256 does not match its manifest."
+          }
 
           $modelsDirectory = Join-Path $env:GITHUB_WORKSPACE "artifacts/publish/Models"
           New-Item -ItemType Directory -Path $modelsDirectory -Force | Out-Null
@@ -146,9 +116,9 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\\ISCC.exe"
           if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
-          & $compiler "installer\PersianCarpetStudio.iss"
+          & $compiler "installer\\PersianCarpetStudio.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
       - name: Create portable ZIP package
@@ -169,7 +139,7 @@ jobs:
           }
           Set-Content -Path "artifacts/SHA256SUMS.txt" -Value $lines -Encoding ascii
 
-      - name: Upload Windows installer, portable package, and model metadata
+      - name: Upload Windows installer, portable package, and checksums
         uses: actions/upload-artifact@v4
         with:
           name: PersianCarpetStudio-Windows-x64
