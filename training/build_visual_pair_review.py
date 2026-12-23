@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,17 @@ def _thumbnail(image: Image.Image, width: int, height: int) -> Image.Image:
     canvas = Image.new("RGB", (width, height), "white")
     canvas.paste(copy.convert("RGB"), ((width-copy.width)//2, (height-copy.height)//2))
     return canvas
+
+
+def _save_indexed_bmp(indices: np.ndarray, used: np.ndarray, colors: np.ndarray, path: Path) -> None:
+    """Save discrete palette indices as a P-mode BMP without interpolation."""
+    palette = [0] * 768
+    for index, rgb in zip(used, colors):
+        offset = int(index) * 3
+        palette[offset:offset + 3] = [int(channel) for channel in rgb]
+    image = Image.fromarray(indices.astype(np.uint8, copy=False), mode="P")
+    image.putpalette(palette)
+    image.save(path, format="BMP")
 
 
 def build_review(manifest_path: Path, repository_root: Path, output_dir: Path) -> dict[str, Any]:
@@ -80,8 +92,21 @@ def build_review(manifest_path: Path, repository_root: Path, output_dir: Path) -
         pair_dir = output_dir / design
         pair_dir.mkdir(parents=True, exist_ok=True)
         preview_path = pair_dir / f"{safe_name}-review.png"
+        original_copy_path = pair_dir / f"{safe_name}-original-indexed.bmp"
+        mapped_path = pair_dir / f"{safe_name}-nearest-palette-mapped-indexed.bmp"
+        registered_path = pair_dir / f"{safe_name}-registered-indexed.bmp"
+        overlay_path = pair_dir / f"{safe_name}-overlay.png"
         mask_path = pair_dir / f"{safe_name}-overlap.png"
         diff_path = pair_dir / f"{safe_name}-difference.png"
+
+        # Keep a byte-for-byte copy of the indexed original in the review
+        # package, and preserve discrete palette IDs in both derived rasters.
+        shutil.copy2(original_path, original_copy_path)
+        _save_indexed_bmp(mapped, used, colors, mapped_path)
+        _save_indexed_bmp(warped, used, colors, registered_path)
+        Image.fromarray(overlay, mode="RGB").save(overlay_path)
+        Image.fromarray(mask, mode="L").save(mask_path)
+        Image.fromarray(difference, mode="RGB").save(diff_path)
 
         palette_rgb = np.zeros((256, 3), dtype=np.uint8)
         palette_rgb[used.astype(np.int64)] = colors.astype(np.uint8)
@@ -113,6 +138,10 @@ def build_review(manifest_path: Path, repository_root: Path, output_dir: Path) -
             "overlapPercentOfOriginal": count / (width * height) * 100,
             "overlapIndexAgreementPercent": agreement,
             "preview": str(preview_path.relative_to(output_dir)),
+            "originalIndexedCopy": str(original_copy_path.relative_to(output_dir)),
+            "nearestPaletteMappedIndexed": str(mapped_path.relative_to(output_dir)),
+            "registeredIndexed": str(registered_path.relative_to(output_dir)),
+            "overlayImage": str(overlay_path.relative_to(output_dir)),
             "overlapMask": str(mask_path.relative_to(output_dir)),
             "differenceImage": str(diff_path.relative_to(output_dir)),
             "approval": "pending-human-visual-review",
