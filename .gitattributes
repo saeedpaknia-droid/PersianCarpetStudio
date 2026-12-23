@@ -1,8 +1,0 @@
-# Keep carpet source assets binary in Git.
-*.bmp binary
-*.zip binary
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.tif binary
-*.tiff binary

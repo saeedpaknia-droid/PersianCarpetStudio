@@ -48,19 +48,27 @@ class IndexPreservingResizeCandidateTests(unittest.TestCase):
             self.assertTrue((output / "candidate-index.json").is_file())
             self.assertEqual(original_path.read_bytes(), (root / "original.bmp").read_bytes())
 
-    def test_excludes_user_removed_golestani_600x900_derivative(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            manifest = {"files": [{
-                "design": "Golestani", "role": "derivative",
-                "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
-                "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp", "width": 600, "height": 900, "sha256": "unused",
-            }]}
-            manifest_path = root / "manifest.json"
-            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-            result = build_candidates(manifest_path, root, root / "out")
-            self.assertEqual(0, result["pairCount"])
-            self.assertEqual([], result["records"])
+    def test_excludes_all_user_removed_derivatives(self):
+        excluded_paths = [
+                  "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
+                  "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp",
+                  "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp",
+                  "data/raw/Hamedan/3hamedan.bmp"
+        ]
+        for relative_path in excluded_paths:
+            with self.subTest(relative_path=relative_path):
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = Path(temporary)
+                    manifest_path = root / "manifest.json"
+                    manifest_path.write_text(json.dumps({"files": [{
+                        "design": "Excluded", "role": "derivative",
+                        "fileName": Path(relative_path).name,
+                        "relativePath": relative_path,
+                        "width": 10, "height": 10, "sha256": "unused",
+                    }]}), encoding="utf-8")
+                    result = build_candidates(manifest_path, root, root / "out")
+                    self.assertEqual(0, result["pairCount"])
+                    self.assertEqual([], result["records"])
 
     def test_refuses_raw_payload_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temporary:

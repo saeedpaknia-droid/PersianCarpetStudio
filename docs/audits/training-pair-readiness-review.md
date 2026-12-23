@@ -24,20 +24,17 @@ The Python preparation tool validates this schema and groups samples by `project
 
 The artifact's four-panel sheets show the indexed original, the RGB derivative mapped to the nearest original-palette color and dimension-registered with nearest-neighbor sampling, an overlay, and an index-agreement diagnostic (green = mapped index match; red = mapped index difference).
 
-The remaining 14 records report 100% canvas overlap because the selected transform scales the entire derivative canvas to the original dimensions. This is a property of the dimension-scale transform, **not independent proof of correct geometric registration**. The agreement percentage compares original indices with reconstructed nearest-palette indices; it is not an exact comparison against the derivative's original labels, because those labels are not present in the RGB files.
+The remaining 11 records report 100% canvas overlap because the selected transform scales the entire derivative canvas to the original dimensions. This is a property of the dimension-scale transform, **not independent proof of correct geometric registration**. The agreement percentage compares original indices with reconstructed nearest-palette indices; it is not an exact comparison against the derivative's original labels, because those labels are not present in the RGB files.
 
 | Design / derivative | Reconstructed index agreement | Visual triage |
 |---|---:|---|
 | Golestani / 2000x2000 | 89.46% | Broad motif and border correspondence visible; retain for review. |
 | Golestani / 2400x3200 | 95.67% | Strong broad correspondence and high diagnostic agreement; high-priority review. |
 | Golestani / 1610x2396 | 88.08% | Broad correspondence visible; retain for review. |
-| Golestani / 1000x1500 | 70.77% | Noticeable disagreement; lower priority, inspect source/resampling details. |
-| Golestani / 1217x1610 | 75.49% | Noticeable disagreement; lower priority, inspect source/resampling details. |
 | FourBag / 4bag945 | 99.34% | Very strong visual correspondence; high-priority review. |
 | Anahita / 12anahita | 94.42% | Strong broad correspondence; high-priority review. |
 | Anahita / 4anahita | 88.45% | Broad correspondence visible; retain for review. |
 | Derakhti / 9derakhti | 96.94% | Strong broad correspondence; high-priority review. |
-| Hamedan / 3hamedan | 81.54% | Visible disagreement around central motif; lower priority pending closer review. |
 | Hamedan / 6hamedan | 91.85% | Broad correspondence with localized disagreement; retain for review. |
 | Hamedan / 12hamedan | 98.34% | Very strong broad correspondence; high-priority review. |
 | Heris / 6heris | 89.59% | Broad correspondence with visible localized differences; retain for review. |
@@ -61,4 +58,4 @@ Have a reviewer make an explicit decision for each candidate after inspecting th
 
 ## User-directed exclusion
 
-The Golestani 600x900 derivative (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp`) is excluded from further processing, candidate generation, visual review, and quality metrics. Its raw file and manifest record are retained unchanged for provenance; retaining the raw evidence does not mean it remains an active candidate.
+At the user's direction, four derivatives are excluded from all downstream processing, candidate generation, visual review, and quality metrics: Golestani 600x900 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp`), Golestani 1000x1500 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp`), Golestani 1217x1610 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp`), and Hamedan 3 (`data/raw/Hamedan/3hamedan.bmp`). Their raw BMP files and manifest records are retained unchanged for provenance; they are no longer active candidates.
