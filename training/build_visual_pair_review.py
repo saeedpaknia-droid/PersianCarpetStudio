@@ -53,8 +53,24 @@ def build_review(manifest_path: Path, repository_root: Path, output_dir: Path) -
     if not isinstance(files, list):
         raise ValueError("manifest.files must be an array")
 
-    originals = {item["design"]: item for item in files if item.get("role") == "original"}
-    derivatives = [item for item in files if item.get("role") == "derivative"]
+    if any(not isinstance(item, dict) for item in files):
+        raise ValueError("Every manifest.files entry must be an object")
+
+    originals: dict[str, dict[str, Any]] = {}
+    derivatives: list[dict[str, Any]] = []
+    for item in files:
+        role = item.get("role")
+        design = item.get("design")
+        if role not in {"original", "derivative"}:
+            raise ValueError(f"Unsupported raw asset role: {role!r}")
+        if not isinstance(design, str) or not design.strip():
+            raise ValueError("Every raw asset must have a non-empty design")
+        if role == "original":
+            if design in originals:
+                raise ValueError(f"Duplicate original for design {design!r}")
+            originals[design] = item
+        else:
+            derivatives.append(item)
     output_dir.mkdir(parents=True, exist_ok=True)
     records = []
 
