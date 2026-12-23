@@ -33,8 +33,108 @@ jobs:
       - name: Publish self-contained Windows x64 app
         run: dotnet publish src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/publish
 
-      - name: Package without optional experimental ONNX model
-        run: echo "The experimental ONNX model is optional; the desktop editor package is built independently."
+      - name: Bundle latest verified experimental ONNX model when available
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repository = "${{ github.repository }}"
+          $branch = "${{ github.ref_name }}"
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+
+          $encodedBranch = [uri]::EscapeDataString($branch)
+          $runsUrl = "https://api.github.com/repos/$repository/actions/workflows/train-palette-index-model.yml/runs?branch=$encodedBranch&status=success&per_page=20"
+          $runs = Invoke-RestMethod -Uri $runsUrl -Headers $headers -Method Get
+          $latestRun = $runs.workflow_runs | Sort-Object created_at -Descending | Select-Object -First 1
+          if ($null -eq $latestRun) {
+            Write-Host "No successful model-training run is available; packaging the editor without an optional model."
+            exit 0
+          }
+
+          $artifactsUrl = "https://api.github.com/repos/$repository/actions/runs/$($latestRun.id)/artifacts?per_page=100"
+          $artifacts = Invoke-RestMethod -Uri $artifactsUrl -Headers $headers -Method Get
+          $modelArtifact = $artifacts.artifacts |
+            Where-Object { $_.name -eq "experimental-carpet-reconstruction-onnx" -and -not $_.expired } |
+            Sort-Object created_at -Descending |
+            Select-Object -First 1
+          if ($null -eq $modelArtifact) {
+            Write-Host "The latest successful training run has no available model artifact; packaging without the optional model."
+            exit 0
+          }
+
+          $archivePath = Join-Path $env:RUNNER_TEMP "experimental-carpet-reconstruction-onnx.zip"
+          $extractPath = Join-Path $env:RUNNER_TEMP "experimental-carpet-reconstruction-onnx"
+          Invoke-WebRequest -Uri $modelArtifact.archive_download_url -Headers $headers -OutFile $archivePath
+          Expand-Archive -Path $archivePath -DestinationPath $extractPath -Force
+
+          $manifestPath = Join-Path $extractPath "carpet-reconstruction.manifest.json"
+          if (!(Test-Path $manifestPath)) { throw "The ONNX artifact does not contain its model manifest." }
+          $manifest = Get-Content -Raw -Path $manifestPath | ConvertFrom-Json
+          $modelFile = [string]$manifest.modelFile
+          if ([string]::IsNullOrWhiteSpace($modelFile) -or
+              [System.IO.Path]::IsPathRooted($modelFile) -or
+              [System.IO.Path]::GetFileName($modelFile) -ne $modelFile) {
+            throw "The model manifest contains an unsafe model filename."
+          }
+
+          $modelPath = Join-Path $extractPath $modelFile
+          if (!(Test-Path $modelPath)) { throw "The ONNX artifact is missing model file: $modelFile" }
+          $expectedHash = ([string]$manifest.sha256).ToLowerInvariant()
+          if ($expectedHash -notmatch '^[0-9a-f]{64}
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
+          & $compiler "installer\PersianCarpetStudio.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+      - name: Create portable ZIP package
+        shell: pwsh
+        run: Compress-Archive -Path "artifacts/publish/*" -DestinationPath "artifacts/PersianCarpetStudio-win-x64.zip" -Force
+
+      - name: Generate package checksums
+        shell: pwsh
+        run: |
+          $files = @(
+            "artifacts/PersianCarpetStudio-Setup-win-x64.exe",
+            "artifacts/PersianCarpetStudio-win-x64.zip"
+          )
+          $lines = foreach ($file in $files) {
+            if (!(Test-Path $file)) { throw "Package file missing: $file" }
+            $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $([System.IO.Path]::GetFileName($file))"
+          }
+          Set-Content -Path "artifacts/SHA256SUMS.txt" -Value $lines -Encoding ascii
+
+      - name: Upload Windows installer, portable package, checksums, and any bundled model
+        uses: actions/upload-artifact@v4
+        with:
+          name: PersianCarpetStudio-Windows-x64
+          path: |
+            artifacts/PersianCarpetStudio-Setup-win-x64.exe
+            artifacts/PersianCarpetStudio-win-x64.zip
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+) { throw "The model manifest contains an invalid SHA-256 value." }
+          $actualHash = (Get-FileHash -Path $modelPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "The ONNX model SHA-256 does not match its manifest." }
+
+          $modelsDirectory = Join-Path $env:GITHUB_WORKSPACE "artifacts/publish/Models"
+          New-Item -ItemType Directory -Path $modelsDirectory -Force | Out-Null
+          Copy-Item -Path $manifestPath -Destination $modelsDirectory
+          Copy-Item -Path $modelPath -Destination $modelsDirectory
+          Write-Host "Bundled checksum-verified ONNX model from training run $($latestRun.id)."
 
       - name: Install Inno Setup
         shell: pwsh
