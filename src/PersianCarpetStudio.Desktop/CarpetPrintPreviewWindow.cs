@@ -149,9 +149,13 @@ public sealed class CarpetPrintPreviewWindow : Window
         {
             dialog.PrintDocument(((IDocumentPaginatorSource)_document).DocumentPaginator, Title);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or
+                                   IOException or UnauthorizedAccessException or
+                                   System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show(this, ex.Message, "Print failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this,
+                $"The carpet pages could not be sent to the selected printer or PDF device.\\n\\n{ex.Message}",
+                "Print failed", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }
