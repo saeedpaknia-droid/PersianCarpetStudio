@@ -64,5 +64,29 @@ class VisualPairReviewTests(unittest.TestCase):
             self.assertTrue((output / "review-index.json").is_file())
 
 
+    def test_rejects_duplicate_original_for_design(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps({
+                "files": [
+                    {"design": "Sample", "role": "original", "relativePath": "a.bmp"},
+                    {"design": "Sample", "role": "original", "relativePath": "b.bmp"},
+                ]
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate original"):
+                build_review(manifest_path, root, root / "review")
+
+    def test_rejects_unknown_manifest_role(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps({
+                "files": [{"design": "Sample", "role": "preview"}]
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Unsupported raw asset role"):
+                build_review(manifest_path, root, root / "review")
+
+
 if __name__ == "__main__":
     unittest.main()
