@@ -22,8 +22,10 @@
 - Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview with interactive orbit, tilt, zoom, and reset controls.
 - GitHub Actions for Windows CI and a self-contained win-x64 ZIP package.
 
+- Experimental palette-index restoration CNN with a nearest-neighbor categorical prior; trained from hash-verified indexed originals, exports a checksum-bound ONNX package, checks dynamic source/target/palette shapes and PyTorch/ONNX parity with ONNX Runtime CPU, and runs from a WPF command after manifest/hash/graph validation.
+
 ## Remaining before 1.0
-- A genuinely trained AI model for motif/region recognition and image reconstruction; current suggestions are heuristic only.
+- A production-grade AI model for semantic motif/region recognition and general carpet reconstruction, trained and independently evaluated on a large, diverse set of visually reviewed, aligned source/target pairs. An experimental palette-index restoration CNN is now implemented and trained, but its current validation is synthetic and offers no meaningful accuracy gain over nearest-neighbor.
 - Broader visual regression fixtures from real carpet maps, plus Windows UI automation to verify the preview and Apply/Cancel workflow end to end.
 - Texture/material realism and performance profiling on large maps; basic interactive orbit, tilt, and zoom controls are implemented.
 - Multi-page print preview with poster-style tiled carpet pages and direct print / Microsoft Print to PDF handoff.
@@ -32,6 +34,9 @@
 - Accessibility, localization, and final usability review.
 
 ## Important limitations
+- The current experimental ONNX model was trained on 480 synthetic patches from five original carpet projects, with one whole project held out. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
+- On 221,184 held-out synthetic pixels, calibrated model accuracy was 88.9151% versus 88.9138% for nearest-neighbor (about three additional correct indices). The prior strength was selected on this same held-out synthetic validation set, so this is not an independent final benchmark and does not establish a meaningful real-carpet quality improvement.
+- Five user-excluded derivatives remain outside all downstream pair-processing workflows; their raw files are preserved.
 - Nearest-neighbor resizing and median-cut palette reduction are deterministic algorithms, not AI.
 - Palette reduction may merge distinct source colors; per-color yarn profiles are reset when this happens and should be recalibrated.
 - Heuristic region suggestions require visual review and can be wrong on asymmetric or unusually designed carpets.

@@ -188,3 +188,16 @@ The workflow `.github/workflows/train-palette-index-model.yml` trains a palette-
 It exports an ONNX file and checksum-bound manifest, then checks the graph, runs ONNX Runtime CPU inference at multiple source sizes, target sizes, and palette sizes, and compares ONNX output numerically with PyTorch. The workflow uploads the model package and a validation report as the `experimental-carpet-reconstruction-onnx` artifact (90-day retention).
 
 This is a real but **experimental self-supervised baseline**, not a production-quality general model. It does not use any RGB derivative as a label and does not infer a human pair decision. Validation covers synthetic downsampling of one held-out design only. A larger set of visually reviewed, aligned, lossless source/target pairs is still required before claiming reliable reconstruction on real carpet designs.
+
+
+## Latest experimental-model result (2026-12-23)
+
+The calibrated training run completed successfully:
+- GitHub Actions run: [51329580027](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51329580027).
+- Artifact: `experimental-carpet-reconstruction-onnx`, containing ONNX weights, the checksum-bound manifest, and `training-report.json`.
+- Training: 480 synthetic patches from five indexed original designs; one entire design held out.
+- Held-out synthetic accuracy: 88.9151%; nearest-neighbor baseline: 88.9138% (about three more correctly predicted indices among 221,184 pixels).
+- The nearest-neighbor prior strength was calibrated on that same validation set. This tiny difference is not an independent test and does not demonstrate a meaningful gain on real carpet maps.
+- The model workflow also checks the ONNX graph, multiple dynamic source/target/palette sizes, PyTorch/ONNX numerical parity, and ONNX Runtime CPU inference.
+
+This is an experimental engine wired into the WPF desktop UI, not a production-ready generative or semantic carpet model. It has not used human-approved pairs; no pair decision was inferred. The five user-excluded derivatives remain preserved but unused.

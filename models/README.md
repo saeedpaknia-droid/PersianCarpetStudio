@@ -41,7 +41,7 @@ Example manifest (replace the checksum with the actual model file's SHA-256):
 }
 ```
 
-**Important:** manifest validation is not ONNX graph validation or inference. ONNX Runtime integration must additionally inspect the actual graph metadata, compare runtime tensor shapes/types to this contract, and run a controlled inference test before the model can be offered as an AI resize engine. No trained model is currently bundled.
+**Important:** manifest validation is not sufficient by itself. The application now also validates ONNX graph metadata and runs CPU inference through `OnnxCarpetReconstructionService`. The desktop command requires the model manifest and verifies the ONNX SHA-256 before inference.
 
 
 ## Experimental model delivery
@@ -52,6 +52,6 @@ The workflow `.github/workflows/train-palette-index-model.yml` creates the exper
 - `carpet-reconstruction.manifest.json`: v1 tensor contract and SHA-256.
 - `training-report.json`: project split, training settings, held-out synthetic validation metrics, and ONNX Runtime parity checks.
 
-Download and extract the artifact as one folder so the manifest and ONNX file remain side by side. In the desktop app, set New width and New height, choose **AI model resize (ONNX)**, and select the extracted manifest file. The application validates the checksum and actual graph metadata before CPU inference.
+Download and extract the artifact as one folder so the manifest and ONNX file remain side by side. In the desktop app, set New width and New height, choose **Experimental AI resize (ONNX)**, and select the extracted manifest file. The application validates the checksum and actual graph metadata before CPU inference.
 
-This model is an experimental self-supervised baseline trained only on synthetic nearest-neighbor degradations of the six indexed originals. It is not trained on RGB derivatives or human-approved paired examples. Its held-out validation does not establish accuracy on real-world resized carpet maps. It should not be treated as production-ready until substantially more varied, visually reviewed pairs are collected and benchmarked.
+This model is an experimental self-supervised baseline trained on 480 synthetic patches from five of the six indexed original designs; one whole design was held out. It does not use RGB derivatives or human-approved paired examples. In the latest calibrated run (GitHub Actions run `51329580027`), index accuracy was 88.9151% versus 88.9138% for nearest-neighbor on 221,184 synthetic held-out pixels. The calibration strength was selected on this same held-out validation set; the difference is only about three pixels and is not evidence of a meaningful gain or real-world generalization. The ONNX model passed graph checks, dynamic-shape ONNX Runtime CPU parity checks, and was uploaded as an Actions artifact, but it is not production-approved. Build a broader, independently held-out set of visually reviewed pairs before claiming reconstruction quality.

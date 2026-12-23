@@ -55,16 +55,16 @@ public partial class MainWindow
                     .ConfigureAwait(false));
             SetDocument(result.Document);
             StatusText.Text =
-                $"AI reconstruction complete: {width:N0} × {height:N0} knots; " +
+                $"Experimental AI reconstruction complete: {width:N0} × {height:N0} knots; " +
                 $"{result.Report.UsedPaletteColorCount} palette colors used; " +
                 $"model SHA-256 {result.Report.ModelSha256[..12]}… Save the result as a new project.";
             MessageBox.Show(this,
-                $"AI reconstruction completed.\n\n" +
+                $"Experimental Experimental AI reconstruction completed.\n\n" +
                 $"Output: {result.Report.OutputWidth:N0} × {result.Report.OutputHeight:N0} knots\n" +
                 $"Palette colors used: {result.Report.UsedPaletteColorCount} / {result.Report.PaletteSize}\n" +
                 $"Model SHA-256: {result.Report.ModelSha256}\n\n" +
                 "The source project file was not overwritten. Save this result as a new project.",
-                "AI reconstruction complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                "Experimental AI reconstruction complete", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
