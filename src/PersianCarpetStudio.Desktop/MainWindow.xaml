@@ -17,6 +17,9 @@
                 <TextBlock Text="طراحی، تحلیل و بازسازی نقشه فرش دستباف  •  Pixel-accurate knot editor" Foreground="#FFB8BEC8" Margin="0,4,0,0"/>
             </StackPanel>
             <WrapPanel HorizontalAlignment="Right" DockPanel.Dock="Right">
+                <Button Content="Fit map" ToolTip="Fit the complete carpet map into the viewport (Ctrl+0)" Click="FitMap_Click"/>
+                <Button Content="Zoom −" ToolTip="Zoom out (Ctrl+-)" Click="ZoomOut_Click"/>
+                <Button Content="Zoom +" ToolTip="Zoom in (Ctrl++)" Click="ZoomIn_Click"/>
                 <Button Content="Open image" Padding="12,8" Margin="4,0" Click="OpenImage_Click"/>
                 <Button Content="Open project" Padding="12,8" Margin="4,0" Click="OpenProject_Click"/>
                 <Button Content="Save project" Padding="12,8" Margin="4,0" Click="SaveProject_Click"/>
