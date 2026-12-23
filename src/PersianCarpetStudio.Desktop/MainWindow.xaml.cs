@@ -59,6 +59,9 @@ public partial class MainWindow : Window
                 case Key.V: PasteSelection_Click(this, new RoutedEventArgs()); e.Handled = true; return;
                 case Key.Z: Undo_Click(this, new RoutedEventArgs()); e.Handled = true; return;
                 case Key.Y: Redo_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.D0: case Key.NumPad0: FitMap_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.OemPlus: case Key.Add: ZoomIn_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.OemMinus: case Key.Subtract: ZoomOut_Click(this, new RoutedEventArgs()); e.Handled = true; return;
             }
         }
 
@@ -970,14 +973,44 @@ public partial class MainWindow : Window
         StatusText.Text = $"Painted knot ({x}, {y}) with palette index {_selectedColorIndex}; symmetry: {symmetry}; {changed} knots changed. Ctrl+Z reverses the stroke point.";
     }
 
+    private void FitMap_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        MapScrollViewer.UpdateLayout();
+        var availableWidth = MapScrollViewer.ViewportWidth;
+        var availableHeight = MapScrollViewer.ViewportHeight;
+        if (!double.IsFinite(availableWidth) || !double.IsFinite(availableHeight) ||
+            availableWidth <= 0 || availableHeight <= 0)
+        {
+            StatusText.Text = "The map viewport is not ready yet. Try Fit map again.";
+            return;
+        }
+
+        var widthScale = availableWidth / _currentDocument.Grid.Width;
+        var heightScale = availableHeight / _currentDocument.Grid.Height;
+        var fitScale = Math.Clamp(Math.Min(widthScale, heightScale), 0.1, 16);
+        _zoomTransform.ScaleX = fitScale;
+        _zoomTransform.ScaleY = fitScale;
+        StatusText.Text = $"Map fitted to viewport: {fitScale:P0}. Source knot indices are unchanged.";
+    }
+
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetZoom(_zoomTransform.ScaleX * 1.2);
+
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetZoom(_zoomTransform.ScaleX / 1.2);
+
+    private void SetZoom(double value)
+    {
+        var next = Math.Clamp(value, 0.1, 16);
+        _zoomTransform.ScaleX = next;
+        _zoomTransform.ScaleY = next;
+        StatusText.Text = $"Zoom: {next:P0}";
+    }
+
     private void Map_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (_currentDocument is null) return;
         var factor = e.Delta > 0 ? 1.2 : 1 / 1.2;
-        var next = Math.Clamp(_zoomTransform.ScaleX * factor, 0.1, 16);
-        _zoomTransform.ScaleX = next;
-        _zoomTransform.ScaleY = next;
-        StatusText.Text = $"Zoom: {next:P0}";
+        SetZoom(_zoomTransform.ScaleX * factor);
         e.Handled = true;
     }
 
