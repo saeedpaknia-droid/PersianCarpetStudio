@@ -17,7 +17,7 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         ArgumentNullException.ThrowIfNull(candidate);
         Title = "Carpet resize quality comparison";
         Width = 1180; Height = 860; MinWidth = 820; MinHeight = 620;
-        Background = new SolidColorBrush(Color.FromRgb(25, 29, 36));
+        Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
         Foreground = Brushes.White;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
@@ -109,7 +109,7 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         var stack = new StackPanel();
         stack.Children.Add(new TextBlock { Text = label, Foreground = Brushes.LightGray, FontSize = 12 });
         stack.Children.Add(new TextBlock { Text = value, FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 3, 0, 0) });
-        var border = new Border { Background = new SolidColorBrush(Color.FromRgb(39, 44, 53)), CornerRadius = new CornerRadius(6), Padding = new Thickness(10), Margin = new Thickness(4), Child = stack };
+        var border = new Border { Background = new SolidColorBrush(Color.FromRgb(20, 43, 70)), CornerRadius = new CornerRadius(6), Padding = new Thickness(10), Margin = new Thickness(4), Child = stack };
         Grid.SetRow(border, row); Grid.SetColumn(border, column); Grid.SetColumnSpan(border, columnSpan); grid.Children.Add(border);
     }
 
@@ -122,7 +122,7 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
         DockPanel.SetDock(title, Dock.Top); panel.Children.Add(title);
         var image = new Image { Source = CarpetRenderer.Render(document), Stretch = Stretch.Uniform, SnapsToDevicePixels = true };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
-        panel.Children.Add(new Border { Background = new SolidColorBrush(Color.FromRgb(17, 20, 25)), Padding = new Thickness(8), Child = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = image } });
+        panel.Children.Add(new Border { Background = new SolidColorBrush(Color.FromRgb(13, 32, 56)), Padding = new Thickness(8), Child = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = image } });
         return panel;
     }
 }
