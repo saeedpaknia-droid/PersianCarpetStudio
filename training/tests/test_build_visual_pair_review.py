@@ -60,7 +60,7 @@ class VisualPairReviewTests(unittest.TestCase):
                 self.assertEqual(np.asarray(original, dtype=np.uint8).reshape(-1).tolist(), np.asarray(mapped, dtype=np.uint8).reshape(-1).tolist())
             with Image.open(output / record["registeredIndexed"]) as registered:
                 self.assertEqual("P", registered.mode)
-                self.assertEqual(list(original.getdata()), np.asarray(registered, dtype=np.uint8).reshape(-1).tolist())
+                self.assertEqual(np.asarray(original, dtype=np.uint8).reshape(-1).tolist(), np.asarray(registered, dtype=np.uint8).reshape(-1).tolist())
             self.assertTrue((output / "review-index.json").is_file())
 
 
