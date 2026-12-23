@@ -22,3 +22,7 @@ models/**/*.ort
 .DS_Store
 Thumbs.db
 .venv/
+
+# Locally generated training outputs (keep large model artifacts out of Git).
+/codespaces-trained-model/
+/trained-model/
