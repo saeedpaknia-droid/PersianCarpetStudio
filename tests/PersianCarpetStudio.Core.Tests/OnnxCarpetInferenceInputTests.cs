@@ -33,6 +33,21 @@ public sealed class OnnxCarpetInferenceInputTests
     }
 
     [Fact]
+    public void Create_ThrowsWhenCancellationWasRequestedBeforeInputPreparation()
+    {
+        var document = new CarpetDocument(
+            "Input test",
+            new KnotGrid(2, 2),
+            new CarpetPalette([new PaletteColor(0, 0, 0)]),
+            new CarpetDensity(7, 7));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() =>
+            OnnxCarpetInferenceInput.Create(document, 4, 4, cancellation.Token));
+    }
+
+    [Fact]
     public void Create_RejectsNonPositiveTargetDimensions()
     {
         var document = new CarpetDocument(
