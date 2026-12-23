@@ -2,7 +2,9 @@
 
 ## Implemented
 - Windows WPF desktop app targeting .NET 8.
-- Consistent desktop visual theme with shared control styling, keyboard-focus/hover states, coordinated panel borders, and scrollable tool panels.
+- Consistent Persian navy-and-gold desktop visual system with shared button, textbox, combo-box, list, tooltip, and focus/hover styling; coordinated project panels, scrollable tool groups, and a compact workspace status bar.
+- Main workspace visual refresh: branded Persian/English header, grouped file/export/print and view/edit toolbars, wider editor side panels, dedicated palette overview with clickable exact-index swatches, and an embedded live sampled 3D relief thumbnail that refreshes after knot-map rendering.
+- Matching navy/gold styling across 3D, print-preview chrome, AI reconstruction, smart-resize, resize-comparison, yarn-consumption, and stock-ledger windows; printable page surfaces intentionally remain white.
 - Exact RGBA palette and integer knot-grid model.
 - BMP/PNG import with exact decoded RGBA color retention.
 - Deterministic median-cut conversion into a user-limited weaving palette (1–256 colors).
@@ -36,6 +38,9 @@
 - UI automation and end-to-end testing on Windows 10 and Windows 11.
 - Code signing, branded application icon, version tagging, and formal release process.
 - Accessibility, localization, and final usability review.
+
+## Current visual verification
+- The visual redesign is committed in the desktop WPF source, including the main workspace, embedded palette/3D overview, and secondary tool windows. The Windows CI and packaging jobs for the latest visual commits have been created but are failing before any job steps are reported; the job summaries contain no steps and the log endpoint returns no log blob. Therefore the source-level changes are confirmed by GitHub readback, but a successful Windows compile, runtime screenshot, and visual regression check are still outstanding.
 
 ## Important limitations
 - The current experimental ONNX model (run 51335665904) was trained on 3,072 synthetic patches from four hash-verified indexed original designs; Heris was held out for calibration and Derakhti for the independent final test. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
