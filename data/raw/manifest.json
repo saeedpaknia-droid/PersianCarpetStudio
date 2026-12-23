@@ -4,7 +4,7 @@
   "sourceArchive": {
     "fileName": "Gali.zip",
     "sha256": "c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd",
-    "compressedBytes": 12000000,
+    "compressedBytes": 11969507,
     "expectedBmpCount": 21,
     "actualBmpCount": 21,
     "totalImageBytes": 119780594,
