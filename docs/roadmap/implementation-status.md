@@ -40,7 +40,7 @@
 - Accessibility, localization, and final usability review.
 
 ## Current visual verification
-- The visual redesign is committed in the desktop WPF source, including the main workspace, embedded palette/3D overview, and secondary tool windows. The Windows CI and packaging jobs for the latest visual commits have been created but are failing before any job steps are reported; the job summaries contain no steps and the log endpoint returns no log blob. Therefore the source-level changes are confirmed by GitHub readback, but a successful Windows compile, runtime screenshot, and visual regression check are still outstanding.
+- The desktop WPF visual system includes the navy-and-gold workspace, coordinated secondary windows, a vector-drawn Persian-knot window icon applied across WPF windows, and explicit hover/selection/focus states for data grids and expanders. The latest visual source commit was read back from GitHub. Windows CI and packaging jobs for recent commits are still failing before any job steps are reported; GitHub returns no step summaries or log blobs. A successful Windows compile, runtime screenshot, and visual regression check therefore remain outstanding, and the visual work is not claimed as release-verified.
 
 ## Important limitations
 - The current experimental ONNX model (run 51335665904) was trained on 3,072 synthetic patches from four hash-verified indexed original designs; Heris was held out for calibration and Derakhti for the independent final test. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
