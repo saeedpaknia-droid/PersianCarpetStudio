@@ -147,7 +147,10 @@ python training/build_index_preserving_resize_candidates.py --manifest data/raw/
 ```
 
 Each output is made by resizing its design's indexed original (P-mode BMP)
-to the derivative's dimensions with nearest-neighbor sampling. The builder
+to the derivative's dimensions with nearest-neighbor sampling. The Golestani
+600x900 derivative is explicitly excluded from visual review, synthetic candidate
+generation, and quality metrics at the user's request. Its raw BMP remains
+preserved unchanged as source evidence and is not processed by these steps. The builder
 verifies the raw original and derivative SHA-256 values before processing, then
 checks the saved candidate's P mode, dimensions, palette equality, and that no
 new palette indices were introduced. It writes `candidate-index.json` with

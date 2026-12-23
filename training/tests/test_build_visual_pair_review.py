@@ -64,6 +64,19 @@ class VisualPairReviewTests(unittest.TestCase):
             self.assertTrue((output / "review-index.json").is_file())
 
 
+    def test_excludes_user_removed_golestani_600x900_derivative(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps({"files": [{
+                "design": "Golestani", "role": "derivative",
+                "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
+                "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
+            }]}), encoding="utf-8")
+            result = build_review(manifest_path, root, root / "review")
+            self.assertEqual(0, result["pairCount"])
+            self.assertEqual([], result["records"])
+
     def test_rejects_duplicate_original_for_design(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

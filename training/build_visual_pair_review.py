@@ -16,6 +16,11 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw
 
+
+EXCLUDED_DERIVATIVE_PATHS = {
+    "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
+}
+
 # Support both direct script execution and unittest discovery without requiring
 # training/ to be installed as a Python package.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -69,7 +74,7 @@ def build_review(manifest_path: Path, repository_root: Path, output_dir: Path) -
             if design in originals:
                 raise ValueError(f"Duplicate original for design {design!r}")
             originals[design] = item
-        else:
+        elif item.get("relativePath") not in EXCLUDED_DERIVATIVE_PATHS:
             derivatives.append(item)
     output_dir.mkdir(parents=True, exist_ok=True)
     records = []

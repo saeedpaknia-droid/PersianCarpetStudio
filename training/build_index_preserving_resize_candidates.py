@@ -16,6 +16,11 @@ from typing import Any
 from PIL import Image
 
 
+EXCLUDED_DERIVATIVE_PATHS = {
+    "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
+}
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -42,7 +47,7 @@ def build_candidates(manifest_path: Path, repository_root: Path, output_dir: Pat
             if design in originals:
                 raise ValueError(f"duplicate original for design {design}")
             originals[design] = item
-        else:
+        elif item.get("relativePath") not in EXCLUDED_DERIVATIVE_PATHS:
             derivatives.append(item)
 
     output_dir.mkdir(parents=True, exist_ok=True)
