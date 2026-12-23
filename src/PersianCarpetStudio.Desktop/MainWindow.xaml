@@ -106,7 +106,7 @@
             <Border Grid.Column="1" Background="#FF171A20" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="8" Padding="8">
                 <ScrollViewer x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PanningMode="Both" PreviewMouseWheel="Map_PreviewMouseWheel">
                     <Grid>
-                        <Image x:Name="CarpetPreview" Stretch="None" SnapsToDevicePixels="True"
+                        <Image x:Name="CarpetPreview" Stretch="Fill" SnapsToDevicePixels="True"
                                RenderOptions.BitmapScalingMode="NearestNeighbor"
                                MouseLeftButtonDown="CarpetPreview_MouseLeftButtonDown" MouseMove="CarpetPreview_MouseMove" MouseLeftButtonUp="CarpetPreview_MouseLeftButtonUp" Visibility="Collapsed"/>
                         <Canvas x:Name="RegionOverlay" IsHitTestVisible="True"/>

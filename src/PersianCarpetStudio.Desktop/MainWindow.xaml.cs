@@ -464,6 +464,8 @@ public partial class MainWindow : Window
     {
         if (_currentDocument is null) return;
         RenderPreview();
+        CarpetPreview.Width = _currentDocument.Grid.Width;
+        CarpetPreview.Height = _currentDocument.Grid.Height;
         RegionOverlay.Width = _currentDocument.Grid.Width;
         RegionOverlay.Height = _currentDocument.Grid.Height;
         SelectionOverlay.Width = _currentDocument.Grid.Width;

@@ -12,23 +12,33 @@ internal static class CarpetRenderer
     public static async Task<BitmapSource> RenderAsync(CarpetDocument document, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var width = document.Grid.Width;
-        var height = document.Grid.Height;
-        var pixelCount = checked(width * height);
-        if (pixelCount > 40_000_000)
-            throw new InvalidOperationException(
-                "This map is too large for a single full-resolution preview. Reduce the preview dimensions or export the indexed map.");
-
-        var indices = new byte[pixelCount];
+        const int maxPreviewPixels = 16_000_000;
+        var sourceWidth = document.Grid.Width;
+        var sourceHeight = document.Grid.Height;
+        var sourcePixels = (double)sourceWidth * sourceHeight;
+        var scale = sourcePixels <= maxPreviewPixels ? 1d : Math.Sqrt(maxPreviewPixels / sourcePixels);
+        var previewWidth = Math.Max(1, (int)Math.Floor(sourceWidth * scale));
+        var previewHeight = Math.Max(1, (int)Math.Floor(sourceHeight * scale));
+        var indices = new byte[checked(previewWidth * previewHeight)];
         var palette = document.Palette.ToArray();
-        for (var y = 0; y < height; y++)
+
+        // Preview-only nearest-neighbor sampling. The document grid and palette indices are never changed.
+        for (var y = 0; y < previewHeight; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            for (var x = 0; x < width; x++)
-                indices[(y * width) + x] = checked((byte)document.Grid.GetColorIndex(x, y));
+            var sourceY = Math.Min(sourceHeight - 1,
+                (int)(((2L * y + 1) * sourceHeight) / (2L * previewHeight)));
+            for (var x = 0; x < previewWidth; x++)
+            {
+                var sourceX = Math.Min(sourceWidth - 1,
+                    (int)(((2L * x + 1) * sourceWidth) / (2L * previewWidth)));
+                indices[(y * previewWidth) + x] = checked((byte)document.Grid.GetColorIndex(sourceX, sourceY));
+            }
         }
 
-        return await Task.Run(() => RenderSnapshot(width, height, indices, palette, cancellationToken), cancellationToken).ConfigureAwait(true);
+        return await Task.Run(
+            () => RenderSnapshot(previewWidth, previewHeight, indices, palette, cancellationToken),
+            cancellationToken).ConfigureAwait(true);
     }
 
     private static BitmapSource RenderSnapshot(int width, int height, byte[] indices, PaletteColor[] palette, CancellationToken cancellationToken)
