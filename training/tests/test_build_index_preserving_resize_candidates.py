@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 from training.build_index_preserving_resize_candidates import build_candidates, sha256
@@ -43,7 +44,7 @@ class IndexPreservingResizeCandidateTests(unittest.TestCase):
                 self.assertEqual("P", image.mode)
                 self.assertEqual((4, 4), image.size)
                 self.assertEqual([0, 0, 1, 1, 0, 0, 1, 1,
-                                  1, 1, 0, 0, 1, 1, 0, 0], list(image.getdata()))
+                                  1, 1, 0, 0, 1, 1, 0, 0], np.asarray(image, dtype=np.uint8).reshape(-1).tolist())
                 self.assertEqual(original.getpalette(), image.getpalette())
             self.assertTrue((output / "candidate-index.json").is_file())
             self.assertEqual(original_path.read_bytes(), (root / "original.bmp").read_bytes())

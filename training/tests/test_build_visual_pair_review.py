@@ -57,10 +57,10 @@ class VisualPairReviewTests(unittest.TestCase):
                 self.assertEqual(original_path.read_bytes(), (output / record["originalIndexedCopy"]).read_bytes())
             with Image.open(output / record["nearestPaletteMappedIndexed"]) as mapped:
                 self.assertEqual("P", mapped.mode)
-                self.assertEqual(list(original.getdata()), list(mapped.getdata()))
+                self.assertEqual(np.asarray(original, dtype=np.uint8).reshape(-1).tolist(), np.asarray(mapped, dtype=np.uint8).reshape(-1).tolist())
             with Image.open(output / record["registeredIndexed"]) as registered:
                 self.assertEqual("P", registered.mode)
-                self.assertEqual(list(original.getdata()), list(registered.getdata()))
+                self.assertEqual(list(original.getdata()), np.asarray(registered, dtype=np.uint8).reshape(-1).tolist())
             self.assertTrue((output / "review-index.json").is_file())
 
 

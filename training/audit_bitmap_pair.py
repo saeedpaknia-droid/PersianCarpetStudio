@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit an RGB resized carpet map against an indexed original BMP palette.
 
-Requires Pillow: python -m pip install Pillow
+Requires NumPy and Pillow: python -m pip install numpy Pillow
 The script does not train a model and does not geometrically register the maps.
 """
 from __future__ import annotations
@@ -10,11 +10,14 @@ import argparse
 import hashlib
 import json
 import math
-from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from PIL import Image
+
+
+PALETTE_CHUNK_SIZE = 200_000
 
 
 def sha256(path: Path) -> str:
@@ -23,6 +26,36 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _map_to_palette(
+    rgb: np.ndarray, used_indices: np.ndarray, palette_rgb: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Map RGB pixels to nearest used indices in bounded-memory chunks.
+
+    ``used_indices`` is sorted, so NumPy's first-minimum argmin preserves the
+    documented tie-break: the lowest original palette index wins.
+    """
+    pixels = np.ascontiguousarray(rgb, dtype=np.uint8).reshape(-1, 3)
+    palette_indices = np.asarray(used_indices, dtype=np.uint8)
+    palette = np.asarray(palette_rgb, dtype=np.int32)
+    if pixels.size == 0 or palette_indices.size == 0 or palette.shape != (len(palette_indices), 3):
+        raise ValueError("RGB pixels and a non-empty three-channel palette are required")
+
+    mapped = np.empty(len(pixels), dtype=np.uint8)
+    nearest_distances = np.empty(len(pixels), dtype=np.int32)
+    for start in range(0, len(pixels), PALETTE_CHUNK_SIZE):
+        end = min(start + PALETTE_CHUNK_SIZE, len(pixels))
+        chunk = pixels[start:end].astype(np.int32, copy=False)
+        delta = chunk[:, None, :] - palette[None, :, :]
+        distance_squared = np.sum(delta * delta, axis=2, dtype=np.int32)
+        best_positions = np.argmin(distance_squared, axis=1)
+        mapped[start:end] = palette_indices[best_positions]
+        nearest_distances[start:end] = distance_squared[
+            np.arange(end - start), best_positions
+        ]
+
+    return mapped, nearest_distances
 
 
 def audit(original_path: Path, output_path: Path, mapped_path: Path | None = None) -> dict[str, Any]:
@@ -37,41 +70,40 @@ def audit(original_path: Path, output_path: Path, mapped_path: Path | None = Non
         output.load()
 
     raw_palette = source.getpalette()
-    source_indices = list(source.getdata())
-    used_indices = sorted(set(source_indices))
+    source_index_array = np.asarray(source, dtype=np.uint8)
+    source_flat = source_index_array.reshape(-1)
+    source_counts = np.bincount(source_flat, minlength=256)
+    used_indices = np.flatnonzero(source_counts).astype(np.uint8)
+    if raw_palette is None or len(raw_palette) < 768 or used_indices.size == 0:
+        raise ValueError("Original has no valid used palette entries")
+
+    palette_rgb = np.asarray(
+        [raw_palette[int(index) * 3:int(index) * 3 + 3] for index in used_indices],
+        dtype=np.int32,
+    )
     palette = {
-        index: tuple(raw_palette[index * 3:index * 3 + 3])
-        for index in used_indices
+        int(index): tuple(int(channel) for channel in color)
+        for index, color in zip(used_indices, palette_rgb)
     }
-    if not palette:
-        raise ValueError("Original has no used palette entries")
 
-    output_pixels = list(output.getdata())
-    mapped_indices: list[int] = []
-    distances: Counter[int] = Counter()
-    exact_count = 0
-
-    for pixel in output_pixels:
-        best_index = min(
-            palette,
-            key=lambda index: sum(
-                (pixel[channel] - palette[index][channel]) ** 2
-                for channel in range(3)
-            ),
-        )
-        distance_squared = sum(
-            (pixel[channel] - palette[best_index][channel]) ** 2
-            for channel in range(3)
-        )
-        mapped_indices.append(best_index)
-        distances[distance_squared] += 1
-        if distance_squared == 0:
-            exact_count += 1
+    output_rgb = np.asarray(output, dtype=np.uint8)
+    output_pixels = output_rgb.reshape(-1, 3)
+    mapped_indices, nearest_distances = _map_to_palette(
+        output_rgb, used_indices, palette_rgb
+    )
+    exact_count = int(np.count_nonzero(nearest_distances == 0))
+    distance_values, distance_counts = np.unique(nearest_distances, return_counts=True)
+    distance_histogram = {
+        str(int(distance)): int(count)
+        for distance, count in zip(distance_values, distance_counts)
+    }
 
     resized_source = source.resize(output.size, Image.Resampling.NEAREST)
-    resized_indices = list(resized_source.getdata())
-    agreement = sum(a == b for a, b in zip(resized_indices, mapped_indices))
-    total = len(output_pixels)
+    resized_indices = np.asarray(resized_source, dtype=np.uint8).reshape(-1)
+    agreement = int(np.count_nonzero(resized_indices == mapped_indices))
+    total = int(len(output_pixels))
+    if total == 0:
+        raise ValueError("Output image must contain at least one pixel")
 
     result: dict[str, Any] = {
         "method": {
@@ -88,10 +120,10 @@ def audit(original_path: Path, output_path: Path, mapped_path: Path | None = Non
             "height": source.height,
             "usedPalette": [
                 {
-                    "index": index,
-                    "rgb": list(palette[index]),
-                    "hex": "#{:02X}{:02X}{:02X}".format(*palette[index]),
-                    "pixelCount": source_indices.count(index),
+                    "index": int(index),
+                    "rgb": list(palette[int(index)]),
+                    "hex": "#{:02X}{:02X}{:02X}".format(*palette[int(index)]),
+                    "pixelCount": int(source_counts[int(index)]),
                 }
                 for index in used_indices
             ],
@@ -102,7 +134,7 @@ def audit(original_path: Path, output_path: Path, mapped_path: Path | None = Non
             "mode": "RGB",
             "width": output.width,
             "height": output.height,
-            "distinctRgbColors": len(set(output_pixels)),
+            "distinctRgbColors": int(np.unique(output_pixels, axis=0).shape[0]),
         },
         "metrics": {
             "totalPixels": total,
@@ -110,28 +142,23 @@ def audit(original_path: Path, output_path: Path, mapped_path: Path | None = Non
             "exactOriginalPalettePercent": exact_count / total * 100,
             "nonExactPixels": total - exact_count,
             "nonExactPercent": (total - exact_count) / total * 100,
-            "nearestPaletteDistanceSquaredHistogram": {
-                str(key): distances[key] for key in sorted(distances)
-            },
-            "maxNearestPaletteRgbEuclideanDistance": math.sqrt(max(distances)),
+            "nearestPaletteDistanceSquaredHistogram": distance_histogram,
+            "maxNearestPaletteRgbEuclideanDistance": math.sqrt(int(distance_values[-1])),
             "meanNearestPaletteRgbEuclideanDistance": sum(
-                math.sqrt(distance) * count for distance, count in distances.items()
+                math.sqrt(int(distance)) * int(count)
+                for distance, count in zip(distance_values, distance_counts)
             ) / total,
             "nearestNeighborIndexAgreementPixels": agreement,
             "nearestNeighborIndexAgreementPercent": agreement / total * 100,
-            "allOriginalUsedIndicesPresentInMappedOutput": (
-                set(mapped_indices) == set(used_indices)
+            "allOriginalUsedIndicesPresentInMappedOutput": bool(
+                np.array_equal(np.unique(mapped_indices), used_indices)
             ),
         },
     }
 
     if mapped_path is not None:
-        mapped = Image.new("P", output.size)
-        mapped.putdata(mapped_indices)
-        flat_palette = [0] * 768
-        for index, rgb in palette.items():
-            flat_palette[index * 3:index * 3 + 3] = list(rgb)
-        mapped.putpalette(flat_palette)
+        mapped = Image.frombytes("P", output.size, mapped_indices.tobytes())
+        mapped.putpalette(raw_palette)
         mapped.save(mapped_path, format="BMP")
         result["mappedOutput"] = {
             "file": mapped_path.name,

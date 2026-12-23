@@ -30,10 +30,10 @@ python -m unittest discover -s training/tests -v
 
 ## Audit an indexed original against a resized RGB bitmap
 
-For a separate image-pair audit (not a training-data exporter), install Pillow:
+For a separate image-pair audit (not a training-data exporter), install NumPy and Pillow:
 
 ```bash
-python -m pip install Pillow
+python -m pip install numpy Pillow
 ```
 
 Then run:

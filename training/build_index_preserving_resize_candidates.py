@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from PIL import Image
 
 
@@ -76,7 +77,7 @@ def build_candidates(manifest_path: Path, repository_root: Path, output_dir: Pat
             if source.size != (original["width"], original["height"]):
                 raise ValueError(f"original dimensions disagree with manifest: {original_path}")
             palette = source.getpalette()
-            source_indices = set(source.getdata())
+            source_indices = set(np.unique(np.asarray(source, dtype=np.uint8)).tolist())
             transparency = source.info.get("transparency")
             target_size = (int(derivative["width"]), int(derivative["height"]))
             if min(target_size) <= 0:
@@ -97,7 +98,7 @@ def build_candidates(manifest_path: Path, repository_root: Path, output_dir: Pat
                 raise ValueError(f"generated candidate mode or dimensions changed on save: {destination}")
             if written.getpalette() != palette:
                 raise ValueError(f"generated candidate palette changed on save: {destination}")
-            if not set(written.getdata()).issubset(source_indices):
+            if not set(np.unique(np.asarray(written, dtype=np.uint8)).tolist()).issubset(source_indices):
                 raise ValueError(f"generated candidate introduced palette indices: {destination}")
 
         records.append({

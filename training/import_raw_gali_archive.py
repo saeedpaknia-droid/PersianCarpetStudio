@@ -4,7 +4,7 @@
 Run from any directory inside the checked-out repository:
     python training/import_raw_gali_archive.py --archive Gali.zip --push
 
-Requires Pillow (already used by the bitmap-audit tools in this repository).
+Requires Pillow. The companion palette-audit utility also uses NumPy.
 The script preserves original BMP bytes, palette indices, file names and dimensions.
 """
 from __future__ import annotations
