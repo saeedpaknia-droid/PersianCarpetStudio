@@ -39,14 +39,17 @@ public sealed class OnnxCarpetReconstructionEngine
         CarpetDocument source,
         string modelPath,
         int targetWidth,
-        int targetHeight)
+        int targetHeight,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(modelPath))
             throw new ArgumentException("An ONNX model path is required.", nameof(modelPath));
 
         ValidateOutputSize(targetWidth, targetHeight, source.Palette.Count);
         var inferenceInput = OnnxCarpetInferenceInput.Create(source, targetWidth, targetHeight);
+        cancellationToken.ThrowIfCancellationRequested();
         using var session = new InferenceSession(modelPath);
         var metadata = OnnxRuntimeGraphValidator.ValidateMetadata(
             session.InputMetadata.ToDictionary(
@@ -59,29 +62,50 @@ public sealed class OnnxCarpetReconstructionEngine
         if (!metadata.IsValid)
             throw new InvalidDataException(metadata.Error ?? "The ONNX graph is incompatible.");
 
-        using var outputs = session.Run(inferenceInput.ToNamedOnnxValues(), ["palette_logits"]);
-        var logits = outputs.Single(output => output.Name == "palette_logits").AsTensor<float>();
-        if (logits.Dimensions.Length != 4 ||
-            logits.Dimensions[0] != 1 ||
-            logits.Dimensions[1] != targetHeight ||
-            logits.Dimensions[2] != targetWidth ||
-            logits.Dimensions[3] != source.Palette.Count)
-        {
-            throw new InvalidDataException(
-                "The model output dimensions do not match the requested carpet size and source palette.");
-        }
+        using var runOptions = new RunOptions();
+        using var cancellationRegistration = cancellationToken.Register(
+            static state => ((RunOptions)state!).Terminate = true,
+            runOptions);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        return ConvertTensorToGrid(logits, targetWidth, targetHeight, source.Palette.Count);
+        try
+        {
+            using var outputs = session.Run(
+                inferenceInput.ToNamedOnnxValues(), ["palette_logits"], runOptions);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var logits = outputs.Single(output => output.Name == "palette_logits").AsTensor<float>();
+            if (logits.Dimensions.Length != 4 ||
+                logits.Dimensions[0] != 1 ||
+                logits.Dimensions[1] != targetHeight ||
+                logits.Dimensions[2] != targetWidth ||
+                logits.Dimensions[3] != source.Palette.Count)
+            {
+                throw new InvalidDataException(
+                    "The model output dimensions do not match the requested carpet size and source palette.");
+            }
+
+            return ConvertTensorToGrid(
+                logits, targetWidth, targetHeight, source.Palette.Count, cancellationToken);
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(
+                "ONNX carpet reconstruction was cancelled.", cancellationToken);
+        }
     }
 
     private static KnotGrid ConvertTensorToGrid(
         Tensor<float> logits,
         int targetWidth,
         int targetHeight,
-        int paletteSize)
+        int paletteSize,
+        CancellationToken cancellationToken)
     {
         var result = new KnotGrid(targetWidth, targetHeight);
         for (var y = 0; y < targetHeight; y++)
+        {
+        cancellationToken.ThrowIfCancellationRequested();
         for (var x = 0; x < targetWidth; x++)
         {
             var bestIndex = 0;
@@ -99,6 +123,7 @@ public sealed class OnnxCarpetReconstructionEngine
             }
 
             result.SetColorIndex(x, y, bestIndex);
+        }
         }
 
         return result;
