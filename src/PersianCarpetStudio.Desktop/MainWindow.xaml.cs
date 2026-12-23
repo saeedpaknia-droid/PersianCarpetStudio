@@ -567,8 +567,7 @@ public partial class MainWindow : Window
             PaletteOverviewPanel.Children.Add(overviewSwatch);
         }
 
-        var usedIndices = _currentDocument.Grid.ToArray().Distinct().Count();
-        PaletteOverviewSummary.Text = $"{_currentDocument.Palette.Count} palette entries  •  {usedIndices} used in this map";
+        PaletteOverviewSummary.Text = $"{_currentDocument.Palette.Count} palette entries  •  selected index {_selectedColorIndex}";
         var selected = _currentDocument.Palette[_selectedColorIndex];
         SelectedColorText.Text = $"Selected #{selected.Red:X2}{selected.Green:X2}{selected.Blue:X2} (index {_selectedColorIndex})";
         if (PaletteHexBox is not null) PaletteHexBox.Text = $"#{selected.Red:X2}{selected.Green:X2}{selected.Blue:X2}";
