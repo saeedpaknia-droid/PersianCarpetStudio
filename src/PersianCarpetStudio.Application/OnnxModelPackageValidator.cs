@@ -17,6 +17,8 @@ public static class OnnxModelPackageValidator
         string manifestPath,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var manifest = await OnnxModelManifestValidator.ValidateAsync(
             manifestPath, cancellationToken).ConfigureAwait(false);
 
