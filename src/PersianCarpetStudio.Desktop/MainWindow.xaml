@@ -34,7 +34,8 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="230"/>
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="{StaticResource PanelBackground}" CornerRadius="8" Padding="12" Margin="0,0,10,0">
+            <Border Grid.Column="0" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,10,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Text="EDIT TOOLS" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
                     <Button Content="Knot pencil" Padding="9" Margin="0,3" Click="Pencil_Click"/>
@@ -100,9 +101,10 @@
                     <Button Content="Add this color to palette" Padding="7" Margin="0,2,0,4" Click="AddPaletteColor_Click"/>
                     <Button Content="Remove selected color (only if unused)" Padding="7" Margin="0,2,0,4" Click="RemoveUnusedPaletteColor_Click"/>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
-            <Border Grid.Column="1" Background="#FF171A20" CornerRadius="8" Padding="8">
-                <ScrollViewer x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="Map_PreviewMouseWheel">
+            <Border Grid.Column="1" Background="#FF171A20" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="8" Padding="8">
+                <ScrollViewer x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PanningMode="Both" PreviewMouseWheel="Map_PreviewMouseWheel">
                     <Grid>
                         <Image x:Name="CarpetPreview" Stretch="None" SnapsToDevicePixels="True"
                                RenderOptions.BitmapScalingMode="NearestNeighbor"
@@ -115,7 +117,7 @@
                     </Grid>
                 </ScrollViewer>
             </Border>
-            <Border Grid.Column="2" Background="{StaticResource PanelBackground}" CornerRadius="8" Padding="12" Margin="10,0,0,0">
+            <Border Grid.Column="2" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="10,0,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Text="PROJECT" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>

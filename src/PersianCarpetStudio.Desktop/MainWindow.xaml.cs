@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     private string? _currentProjectPath;
     private readonly ScaleTransform _zoomTransform = new(1, 1);
     private int _renderRequestId;
+    private CancellationTokenSource? _renderCancellation;
     private readonly List<CarpetRegion> _regions = new();
     private IReadOnlyList<CarpetRegionSuggestion> _regionSuggestions = Array.Empty<CarpetRegionSuggestion>();
     private int _activeRegionDragIndex = -1;
@@ -433,17 +434,29 @@ public partial class MainWindow : Window
     private async void RenderPreview()
     {
         if (_currentDocument is null) return;
+        var cancellation = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _renderCancellation, cancellation);
+        previous?.Cancel();
+        previous?.Dispose();
         var requestId = Interlocked.Increment(ref _renderRequestId);
         try
         {
-            var bitmap = await CarpetRenderer.RenderAsync(_currentDocument);
+            // Coalesce rapid paint/drag events so only the newest preview is rendered.
+            await Task.Delay(45, cancellation.Token);
+            var bitmap = await CarpetRenderer.RenderAsync(_currentDocument, cancellation.Token);
             if (requestId != Volatile.Read(ref _renderRequestId)) return;
             CarpetPreview.Source = bitmap;
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException)
         {
             if (requestId == Volatile.Read(ref _renderRequestId))
                 StatusText.Text = $"Preview rendering failed: {ex.Message}";
+        }
+        finally
+        {
+            if (ReferenceEquals(Interlocked.CompareExchange(ref _renderCancellation, null, cancellation), cancellation))
+                cancellation.Dispose();
         }
     }
 

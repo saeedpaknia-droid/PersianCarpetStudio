@@ -9,7 +9,7 @@ internal static class CarpetRenderer
 {
     // Rendering is performed from a compact index snapshot on a worker thread.
     // The returned bitmap is frozen before it crosses back to the WPF UI thread.
-    public static async Task<BitmapSource> RenderAsync(CarpetDocument document)
+    public static async Task<BitmapSource> RenderAsync(CarpetDocument document, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(document);
         var width = document.Grid.Width;
@@ -22,18 +22,22 @@ internal static class CarpetRenderer
         var indices = new byte[pixelCount];
         var palette = document.Palette.ToArray();
         for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
-            indices[(y * width) + x] = checked((byte)document.Grid.GetColorIndex(x, y));
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            for (var x = 0; x < width; x++)
+                indices[(y * width) + x] = checked((byte)document.Grid.GetColorIndex(x, y));
+        }
 
-        return await Task.Run(() => RenderSnapshot(width, height, indices, palette)).ConfigureAwait(true);
+        return await Task.Run(() => RenderSnapshot(width, height, indices, palette, cancellationToken), cancellationToken).ConfigureAwait(true);
     }
 
-    private static BitmapSource RenderSnapshot(int width, int height, byte[] indices, PaletteColor[] palette)
+    private static BitmapSource RenderSnapshot(int width, int height, byte[] indices, PaletteColor[] palette, CancellationToken cancellationToken)
     {
         var stride = checked(width * 4);
         var pixels = new byte[checked(stride * height)];
         for (var offset = 0; offset < indices.Length; offset++)
         {
+            if ((offset & 0x3FFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
             var color = palette[indices[offset]];
             var target = offset * 4;
             pixels[target] = color.Blue;
