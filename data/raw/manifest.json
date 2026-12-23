@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "datasetStatus": "not_ingested",
+  "sourceArchive": {
+    "fileName": "Gali.zip",
+    "sha256": "c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd",
+    "expectedBmpCount": 21,
+    "storedInRepository": false
+  },
+  "summary": {
+    "designCount": 6,
+    "originalCount": 6,
+    "derivativeCount": 15,
+    "originalsIndexedMode": "P",
+    "derivativesMode": "RGB"
+  },
+  "files": [
+    {
+      "design": "Golestani",
+      "fileName": "golestani orginal.bmp",
+      "relativePath": "data/raw/Golestani/golestani orginal.bmp",
+      "role": "original",
+      "expectedMode": "P",
+      "width": 2000,
+      "height": 2800,
+      "sha256": "4ab3a52582e257db922f323ae02ac06325915bb18c00457fba47c4fed96fab97",
+      "storedInRepository": false
+    },
+    {
+      "design": "Golestani",
+      "fileName": "TechnoFarsh_Resize_1000269231_2000x2800_2000x2000_20261221_16-59-45.bmp",
+      "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000269231_2000x2800_2000x2000_20261221_16-59-45.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 2000,
+      "height": 2000,
+      "sha256": null,
+      "storedInRepository": false
+    },
+    {
+      "design": "Golestani",
+      "fileName": "TechnoFarsh_Resize_1000269231_2000x2800_2400x3200_20261221_16-48-01.bmp",
+      "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000269231_2000x2800_2400x3200_20261221_16-48-01.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 2400,
+      "height": 3200,
+      "sha256": null,
+      "storedInRepository": false
+    },
+    {
+      "design": "Golestani",
+      "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_1610x2396_20261216_09-27-54.bmp",
+      "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1610x2396_20261216_09-27-54.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 1610,
+      "height": 2396,
+      "sha256": "2fcd4734df0234482cf2d6314b8cb26bdb148cbc22619fe22ff8ceb9ff077cd0",
+      "storedInRepository": false
+    },
+    {
+      "design": "Golestani",
+      "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp",
+      "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 1000,
+      "height": 1500,
+      "sha256": "1d241793f9be6e4a2e045c8e49d028dc3222dd3cc3e8be29026442875eafed20",
+      "storedInRepository": false
+    },
+    {
+      "design": "Golestani",
+      "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp",
+      "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 1217,
+      "height": 1610,
+      "sha256": "e7efae2dcc7bef6b6f5b94b68ff766ec88112168397a19699a54ca0cd3707dd6",
+      "storedInRepository": false
+    },
+    {
+      "design": "Golestani",
+      "fileName": "TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
+      "relativePath": "data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 600,
+      "height": 900,
+      "sha256": "069263e006cb224b6c43b35d5923ff3b0d19f3f17324d81402f24d0ca14966c9",
+      "storedInRepository": false
+    },
+    {
+      "design": "FourBag",
+      "fileName": "4bagorginal.bmp",
+      "relativePath": "data/raw/FourBag/4bagorginal.bmp",
+      "role": "original",
+      "expectedMode": "P",
+      "width": 802,
+      "height": 1132,
+      "sha256": "745e441d281eb3813c89c741f5846c7440aced33fbae3d4900c8a462140995f5",
+      "storedInRepository": false
+    },
+    {
+      "design": "FourBag",
+      "fileName": "4bag945.bmp",
+      "relativePath": "data/raw/FourBag/4bag945.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 945,
+      "height": 1417,
+      "sha256": "5ed70b0e7bce7b1c09c021321e08ba1f9a3a87bf07ec6b74ea1995fa25937724",
+      "storedInRepository": false
+    },
+    {
+      "design": "Anahita",
+      "fileName": "6anahitaorginal.bmp",
+      "relativePath": "data/raw/Anahita/6anahitaorginal.bmp",
+      "role": "original",
+      "expectedMode": "P",
+      "width": 1089,
+      "height": 1623,
+      "sha256": "ebac7c4839548ce5cab1f1057f3f71d3c2bbdc292272dfe506554ee2be8a5ba6",
+      "storedInRepository": false
+    },
+    {
+      "design": "Anahita",
+      "fileName": "12anahita.bmp",
+      "relativePath": "data/raw/Anahita/12anahita.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 1628,
+      "height": 2171,
+      "sha256": "f891bd4f5bdf45db79cbb7556ce6c8246710fc56beb0cedd145e5c92b24aee12",
+      "storedInRepository": false
+    },
+    {
+      "design": "Anahita",
+      "fileName": "4anahita.bmp",
+      "relativePath": "data/raw/Anahita/4anahita.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 922,
+      "height": 1302,
+      "sha256": "54bffceeb370cb58f8e96f8b4687caac63642747f21e604bae4996e3f3fa2c22",
+      "storedInRepository": false
+    },
+    {
+      "design": "Derakhti",
+      "fileName": "derkhti orginal.bmp",
+      "relativePath": "data/raw/Derakhti/derkhti orginal.bmp",
+      "role": "original",
+      "expectedMode": "P",
+      "width": 802,
+      "height": 1132,
+      "sha256": "f1e076c0c072d36e4fc2b2bb975b7817a29b18035d27fbe0de321bafa41b0c3c",
+      "storedInRepository": false
+    },
+    {
+      "design": "Derakhti",
+      "fileName": "9derakhti.bmp",
+      "relativePath": "data/raw/Derakhti/9derakhti.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 1181,
+      "height": 1650,
+      "sha256": "9e9536d0aa48da3dee9b6b8e7ffc82906195de07ee002a9827392b27f4882c66",
+      "storedInRepository": false
+    },
+    {
+      "design": "Hamedan",
+      "fileName": "hamadan orginal.bmp",
+      "relativePath": "data/raw/Hamedan/hamadan orginal.bmp",
+      "role": "original",
+      "expectedMode": "P",
+      "width": 1200,
+      "height": 1750,
+      "sha256": null,
+      "storedInRepository": false
+    },
+    {
+      "design": "Hamedan",
+      "fileName": "3hamedan.bmp",
+      "relativePath": "data/raw/Hamedan/3hamedan.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 750,
+      "height": 1000,
+      "sha256": null,
+      "storedInRepository": false
+    },
+    {
+      "design": "Hamedan",
+      "fileName": "6hamedan.bmp",
+      "relativePath": "data/raw/Hamedan/6hamedan.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 1000,
+      "height": 1500,
+      "sha256": null,
+      "storedInRepository": false
+    },
+    {
+      "design": "Hamedan",
+      "fileName": "12hamedan.bmp",
+      "relativePath": "data/raw/Hamedan/12hamedan.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 1500,
+      "height": 2000,
+      "sha256": null,
+      "storedInRepository": false
+    },
+    {
+      "design": "Heris",
+      "fileName": "heris orginal.bmp",
+      "relativePath": "data/raw/Heris/heris orginal.bmp",
+      "role": "original",
+      "expectedMode": "P",
+      "width": 1000,
+      "height": 1400,
+      "sha256": null,
+      "storedInRepository": false
+    },
+    {
+      "design": "Heris",
+      "fileName": "6heris.bmp",
+      "relativePath": "data/raw/Heris/6heris.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 800,
+      "height": 1200,
+      "sha256": null,
+      "storedInRepository": false
+    },
+    {
+      "design": "Heris",
+      "fileName": "12heris.bmp",
+      "relativePath": "data/raw/Heris/12heris.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 1200,
+      "height": 1600,
+      "sha256": null,
+      "storedInRepository": false
+    }
+  ],
+  "rules": [
+    "Do not infer original palette index IDs from RGB derivatives; nearest-palette mapping creates reconstructed labels only.",
+    "Use nearest-neighbor only for discrete palette-index rasters; no blur, smoothing, or ordinary interpolation.",
+    "Keep every derivative of one design in the same project-level split."
+  ]
+}

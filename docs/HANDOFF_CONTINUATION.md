@@ -138,3 +138,12 @@ The committed feature-homography CLI was executed on all ten carpet pairs using 
 ## Important carry-over instruction
 
 Continue in Persian and explain steps clearly for a beginner. Do not repeatedly ask whether to continue. Do not claim a script was executed, a report was committed, a dataset was finalized, or a model was trained unless the action actually succeeded and was verified. The branch above is the working branch; do not assume changes are merged into the default branch.
+
+
+## Raw image asset storage status — 2026-12-23
+
+- The six-design source inventory is recorded in `data/raw/manifest.json`; it lists 21 BMPs (6 indexed/P originals and 15 RGB derivatives), their dimensions, known file hashes, and the original `Gali.zip` SHA-256.
+- Actual image payloads were not found in the current workspace, the working branch, `main`, the dataset-audit/training-pair-export branches, or the inspected GitHub Actions artifacts. The image data is therefore **not yet stored in the repository**.
+- A storage-status report is committed at `docs/audits/raw-assets-storage-status.md`. `data/raw/README.md` documents the canonical layout and integrity rules; `.gitattributes` marks image/archive files as binary.
+- Do not create placeholder images or reconstruct source BMPs from reports. Do not mark the dataset as ingested until the actual 21 files are committed, read back from GitHub, and verified by SHA-256.
+- Continue by searching available repository/workspace artifacts for the original binary payloads before considering any new source request. Keep the user’s instruction not to ask for another upload.
