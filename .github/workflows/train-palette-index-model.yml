@@ -56,7 +56,7 @@ jobs:
             --output-dir trained-model \
             --epochs 32 \
             --steps-per-epoch 96 \
-            --calibration-steps 64 \\
+            --calibration-steps 64 \
             --final-test-steps 128 \
             --patch-size 128 \
             --channels 48 \
