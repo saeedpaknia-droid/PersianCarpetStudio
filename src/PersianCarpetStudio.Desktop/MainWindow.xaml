@@ -278,7 +278,7 @@
                 <TextBlock DockPanel.Dock="Right" Text="PERSIAN CARPET STUDIO  •  INDEX-PRESERVING WORKSPACE"
                            Foreground="{StaticResource AccentBrush}" FontSize="9" FontWeight="SemiBold"
                            VerticalAlignment="Center" Margin="12,0,2,0"/>
-                <TextBlock DockPanel.Dock="Left" Text="●  READY" Foreground="#FF9BC9A8"
+                <TextBlock DockPanel.Dock="Left" Text="●  STUDIO" Foreground="#FF9BC9A8"
                            FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,12,0"/>
                 <TextBlock x:Name="StatusText" Text="Ready" Foreground="{StaticResource TextSecondary}"
                            FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
