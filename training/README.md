@@ -137,3 +137,22 @@ a previous human decision. The tool verifies both files against manifest
 SHA-256 values and stores those hashes with the decision. It does not infer
 approval from palette agreement or geometric metrics. Keep the decision file
 under `data/curation/pair-decisions.json` in version control after review.
+
+## Build synthetic index-preserving resize candidates
+
+The raw-pair workflow can create a separate candidate for each RGB derivative:
+
+```bash
+python training/build_index_preserving_resize_candidates.py --manifest data/raw/manifest.json --repository-root . --output-dir synthetic-index-candidates
+```
+
+Each output is made by resizing its design's indexed original (P-mode BMP)
+to the derivative's dimensions with nearest-neighbor sampling. The builder
+verifies the raw original and derivative SHA-256 values before processing, then
+checks the saved candidate's P mode, dimensions, palette equality, and that no
+new palette indices were introduced. It writes `candidate-index.json` with
+source hashes and output hashes. These are **synthetic index-preserving resize
+candidates**, not labels recovered from the RGB derivative and not approved
+training pairs. Human review and explicit pair decisions remain required.
+The GitHub Actions workflow publishes them as the
+`synthetic-index-preserving-candidates` artifact.
