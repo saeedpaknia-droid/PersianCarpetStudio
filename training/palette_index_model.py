@@ -51,6 +51,7 @@ class PaletteIndexRestorationNet(nn.Module):
         if channels < 8:
             raise ValueError("channels must be at least 8")
         self.channels = channels
+        self.nearest_neighbor_prior_strength = 3.0
         self.index_embedding = nn.Embedding(256, 8)
         self.stem = nn.Conv2d(12, channels, kernel_size=3, padding=1)
         self.blocks = nn.Sequential(*(ResidualBlock(channels) for _ in range(residual_blocks)))
@@ -108,4 +109,4 @@ class PaletteIndexRestorationNet(nn.Module):
         nearest_prior = F.one_hot(
             nearest_indices, num_classes=palette_rgba.shape[1]
         ).to(dtype=learned_logits.dtype)
-        return learned_logits + (nearest_prior * 3.0)
+        return learned_logits + (nearest_prior * self.nearest_neighbor_prior_strength)

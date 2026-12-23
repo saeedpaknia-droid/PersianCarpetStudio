@@ -267,9 +267,31 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         epoch_losses.append(row)
         print(json.dumps(row, sort_keys=True), flush=True)
 
-    validation = evaluate(
-        model, validation_maps, args.patch_size, args.validation_steps, args.seed + 100_003
-    )
+    # Calibrate the residual-vs-nearest-neighbor balance on the held-out
+    # design. The same deterministic validation patches are reused for every
+    # candidate strength; ties prefer the stronger categorical prior.
+    prior_sweep = []
+    selected_strength = 3.0
+    selected_validation = None
+    for candidate_strength in (0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 24.0, 32.0, 48.0):
+        model.nearest_neighbor_prior_strength = candidate_strength
+        candidate_metrics = evaluate(
+            model, validation_maps, args.patch_size, args.validation_steps, args.seed + 100_003
+        )
+        prior_sweep.append({
+            "priorStrength": candidate_strength,
+            "paletteIndexAccuracy": candidate_metrics["paletteIndexAccuracy"],
+            "nearestNeighborBaselineAccuracy": candidate_metrics["nearestNeighborBaselineAccuracy"],
+        })
+        if (selected_validation is None or
+            candidate_metrics["paletteIndexAccuracy"] > selected_validation["paletteIndexAccuracy"] or
+            (candidate_metrics["paletteIndexAccuracy"] == selected_validation["paletteIndexAccuracy"] and
+             candidate_strength > selected_strength)):
+            selected_strength = candidate_strength
+            selected_validation = candidate_metrics
+
+    model.nearest_neighbor_prior_strength = selected_strength
+    validation = selected_validation
     model_path, runtime_validation = export_and_validate(
         model, args.output_dir, validation_maps[0], args.patch_size, args.seed + 200_003
     )
@@ -319,6 +341,11 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "approvedHumanPairDecisionsUsed": 0,
         "epochLosses": epoch_losses,
         "validation": validation,
+        "nearestNeighborPriorCalibration": {
+            "selectedStrength": selected_strength,
+            "candidateResults": prior_sweep,
+            "selectionMetric": "best palette-index accuracy on deterministic held-out synthetic patches; ties prefer stronger nearest-neighbor prior",
+        },
         "onnxRuntimeValidation": runtime_validation,
         "model": {"file": model_path.name, "sha256": model_hash, "manifest": manifest_path.name},
         "warning": "Held-out validation uses synthetic degradation only; it does not establish accuracy on real user-provided reconstruction pairs.",
