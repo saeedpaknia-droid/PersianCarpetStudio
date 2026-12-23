@@ -78,8 +78,10 @@ public sealed class OnnxCarpetReconstructionServiceTests
         Assert.Equal(4, region.Width);
         Assert.Equal(4, region.Height);
         Assert.Equal(RegionResizePolicy.PreserveAspect, region.ResizePolicy);
-        Assert.Equal(source.YarnProfiles, result.Document.YarnProfiles);
-        Assert.Equal(source.YarnStockMovements, result.Document.YarnStockMovements);
+        Assert.Equal(2, result.Document.YarnProfiles.Count);
+        Assert.Equal(profiles[0], result.Document.YarnProfiles[0]);
+        Assert.Equal(profiles[1], result.Document.YarnProfiles[1]);
+        Assert.Equal(source.YarnStockMovements.ToArray(), result.Document.YarnStockMovements.ToArray());
         Assert.Equal(1, result.Report.PreservedRegionCount);
         Assert.Equal(2, result.Report.PreservedYarnProfileCount);
         Assert.Equal(1, result.Report.PreservedStockMovementCount);
