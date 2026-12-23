@@ -62,6 +62,10 @@ class DatasetPreparationTests(unittest.TestCase):
                 sum(item["split"] == "validation" for item in result["samples"]),
             )
             self.assertTrue((output / "dataset-index.json").exists())
+            for item in result["samples"]:
+                source_bytes = (samples / item["file"]).read_bytes()
+                import hashlib
+                self.assertEqual(hashlib.sha256(source_bytes).hexdigest(), item["sha256"])
 
     def test_rejects_boolean_schema_version(self):
         with tempfile.TemporaryDirectory() as temporary:
