@@ -66,16 +66,44 @@ public partial class MainWindow
             StatusText.Text = bundledManifest is null
                 ? "Validating selected ONNX model and reconstructing the carpet on CPU…"
                 : "Validating bundled ONNX model and reconstructing the carpet on CPU…";
-            IsEnabled = false;
+            using var cancellation = new CancellationTokenSource();
             var service = new OnnxCarpetReconstructionService();
-            var result = await Task.Run(
-                async () => await service.ReconstructAsync(
-                    source, manifestPath, width, height,
-                    preservePhysicalSize: preservePhysicalSize).ConfigureAwait(false));
+            var progress = new AiReconstructionProgressWindow(cancellation) { Owner = this };
+            OnnxCarpetReconstructionResult? result = null;
+            Exception? reconstructionError = null;
 
-            // Re-enable the owner before opening the modal preview. ShowDialog will
-            // manage the owner's disabled state for the lifetime of the child window.
-            IsEnabled = true;
+            // Start the CPU inference only after the modal progress window is visible.
+            // Its Cancel button signals the same token used by ONNX Runtime RunOptions.
+            progress.Loaded += async (_, _) =>
+            {
+                try
+                {
+                    result = await Task.Run(
+                        () => service.ReconstructAsync(
+                            source, manifestPath, width, height,
+                            cancellation.Token, preservePhysicalSize));
+                }
+                catch (Exception exception)
+                {
+                    reconstructionError = exception;
+                }
+                finally
+                {
+                    progress.Complete();
+                }
+            };
+            progress.ShowDialog();
+
+            if (reconstructionError is OperationCanceledException && cancellation.IsCancellationRequested)
+            {
+                StatusText.Text = "AI reconstruction cancelled; the active carpet map was not changed.";
+                return;
+            }
+
+            if (reconstructionError is not null)
+                throw reconstructionError;
+            if (result is null)
+                throw new InvalidOperationException("AI reconstruction ended without a result.");
 
             // Keep the ordinary categorical resize beside the AI candidate for visual comparison.
             // Neither candidate is committed until the user explicitly applies the preview.
