@@ -543,27 +543,29 @@ public partial class MainWindow : Window
                 Margin = new Thickness(2),
                 Padding = new Thickness(0),
                 BorderThickness = new Thickness(i == _selectedColorIndex ? 3 : 1),
-                BorderBrush = i == _selectedColorIndex ? Brushes.White : Brushes.Gray,
+                BorderBrush = i == _selectedColorIndex ? new SolidColorBrush(Color.FromRgb(240, 199, 119)) : Brushes.Gray,
                 Background = brush,
-                ToolTip = $"Palette {i}: #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
-                Tag = i
+                ToolTip = $"Palette index {i}: #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
+                Tag = i,
+                AutomationProperties.Name = $"Select palette color index {i}, RGB {color.Red}, {color.Green}, {color.Blue}"
             };
             button.Click += PaletteColor_Click;
             PalettePanel.Children.Add(button);
 
             var overviewSwatch = new Button
             {
-                Width = 20,
-                Height = 20,
+                Width = 24,
+                Height = 24,
                 Margin = new Thickness(2),
                 Padding = new Thickness(0),
                 BorderThickness = new Thickness(i == _selectedColorIndex ? 2 : 1),
-                BorderBrush = i == _selectedColorIndex ? Brushes.White : new SolidColorBrush(Color.FromRgb(75, 91, 112)),
+                BorderBrush = i == _selectedColorIndex ? new SolidColorBrush(Color.FromRgb(240, 199, 119)) : new SolidColorBrush(Color.FromRgb(75, 91, 112)),
                 Background = brush,
-                ToolTip = $"Index {i}  •  #{color.Red:X2}{color.Green:X2}{color.Blue:X2}",
+                ToolTip = $"Index {i}  •  #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
                 Tag = i,
-                MinWidth = 20,
-                MinHeight = 20
+                MinWidth = 24,
+                MinHeight = 24,
+                AutomationProperties.Name = $"Select palette color index {i}, RGB {color.Red}, {color.Green}, {color.Blue}"
             };
             overviewSwatch.Click += PaletteColor_Click;
             PaletteOverviewPanel.Children.Add(overviewSwatch);
