@@ -15,7 +15,7 @@ echo "== Python syntax check =="
 .venv/bin/python -m py_compile training/import_raw_gali_archive.py
 
 echo "== Python unit tests =="
- .venv/bin/python -m unittest discover -s training/tests -p "test_*.py" -v
+.venv/bin/python -m unittest discover -s training/tests -p "test_*.py" -v
 
 echo "== .NET restore (Windows targeting from Linux) =="
 dotnet restore PersianCarpetStudio.sln -p:EnableWindowsTargeting=true
