@@ -18,7 +18,8 @@ This document is the handoff point for a new conversation. Read it together with
 ## CI status
 
 - Latest confirmed successful code/test CI on this branch before the latest documentation-only change: run `51182929748`, commit `50c922a8368a02c7924d9ff2283e751ef524a356`, conclusion `success`. The `training-tests` job and `Run training pipeline unit tests` step passed.
-- Provenance-review report commit `b1a0cb23c7cb0c0ec48cf041d8c7f803f88fd247` triggered run `51258362066`; it was queued when this handoff was updated. Check that run before claiming the latest commit passed.
+- Provenance-review report commit `b1a0cb23c7cb0c0ec48cf041d8c7f803f88fd247` triggered run `51258362066`, which completed successfully; its `training-tests` job passed.
+- Handoff documentation commit `3162576f79fee5d084bd430241aedcfa0c742d70` triggered run `51258450878`; it was still in progress at the last status check.
 - CI success validates code tests. It does not certify image-pair alignment, verify source history, approve training data, build the final dataset, or train a model.
 
 ## Existing project files
@@ -97,7 +98,7 @@ The committed feature-homography CLI was executed on all ten carpet pairs using 
 - The committed CLI mode `--transform-mode dimension-scale` was executed on all ten pairs; all ten commands completed successfully. The exact local script copy used for execution matched Git blob SHA `a6547fd93b60174091e0f6601d5b0456ccabfead`. It wrote per-pair JSON, registered indexed BMP, overlay, overlap mask, and difference image. All image pixel arrays and index-agreement counts were compared with the earlier candidate batch and matched exactly. The transform uses original/derivative dimensions and center-aligned pixel coordinates; it assumes the derivative is the whole original canvas resized, without crop/padding/rotation/local edits.
 - Dimension-scale index agreement ranged from 49.36% to 99.34%; it was higher than the feature-homography score for all ten pairs. The full table and caveats are in `docs/audits/maps-01-to-04-dimension-scale-registration-review.md`.
 - A 3×3 regional consistency check was also completed. The within-pair spread between the lowest and highest cell was 0.3–5.1 percentage points across the ten pairs. This supports broad spatial consistency but is not a substitute for motif-level visual review; regional results are in `regional_agreement.csv` in the output bundle.
-- The dimension-scale mode is now an opt-in option in the repository. Implementation: `420b6bcd`; transform tests: `3f6f3279`; latest code/doc CI: run `51181607286`, success.
+- The dimension-scale mode is now an opt-in option in the repository. Implementation: `420b6bcd`; transform tests: `3f6f3279`; the initial implementation CI run `51181607286` passed (later CI runs are listed in the CI status section).
 - A downloadable local output bundle is named `PersianCarpet_DimensionScale_Review.zip`; it contains the exact CLI outputs and raw CLI JSON reports for all ten pairs, comparison and regional-review tables, contact sheets, and integrity checks.
 
 ## Provenance review and branch integration status
@@ -106,8 +107,7 @@ The committed feature-homography CLI was executed on all ten carpet pairs using 
 - All ten pairs remain unresolved. None is accepted or rejected based on metadata alone. The most important source-history checks are Golestani 2000×2000 (40.00% aspect-ratio change) and Anahita 1628×2171 (11.76%).
 - The dimension-scale transform has 100% canvas overlap by construction; this is not independent evidence that the derivative preserved the full original canvas.
 - The prior handoff records that diagnostic outputs were generated in an earlier session, but the original `Gali.zip` and generated result bundle are not present in the current workspace. Full-resolution visual review must not be marked complete until those image files are reopened.
-- **Branch divergence:** compared with `main` on 2026-12-23, this working branch is 47 commits ahead and 13 commits behind, with merge base `d07d822e93e31cebbf2d3f8122a2b85ba88ec62d`. `main` contains newer training audit/model/evaluation files, while this branch has its own divergent versions of some training files. No merge or rebase has been performed. Review the overlap before syncing; do not blindly merge.
-- The working branch head at this update is `b1a0cb23c7cb0c0ec48cf041d8c7f803f88fd247`.
+- **Branch divergence:** at the comparison made on 2026-12-23 (provenance-review commit `b1a0cb23c7cb0c0ec48cf041d8c7f803f88fd247`), this working branch was 47 commits ahead and 13 commits behind `main`, with merge base `d07d822e93e31cebbf2d3f8122a2b85ba88ec62d`. `main` contains newer training audit/model/evaluation files, while this branch has its own divergent versions of some training files. No merge or rebase has been performed. Review the overlap before syncing; do not blindly merge.
 
 ## Next steps
 
