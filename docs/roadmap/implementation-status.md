@@ -39,6 +39,7 @@
 - The current experimental ONNX model (run 51335665904) was trained on 3,072 synthetic patches from four hash-verified indexed original designs; Heris was held out for calibration and Derakhti for the independent final test. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
 - On 2,097,152 independent synthetic test knots, calibrated model accuracy was 80.6146% versus 80.5785% for nearest-neighbor (about 758 additional correct indices, a 0.0361 percentage-point gain). Calibration accuracy was 78.0803% versus 78.0274%. This is a small synthetic benchmark improvement on one held-out design, not proof of meaningful real-carpet generalization.
 - ONNX Runtime CPU export parity passed for two dynamic source/target shapes, with maximum absolute logit errors below 0.000008.
+- The full-frame CPU inference engine enforces a limit of 2,000,000 output knots and 40,000,000 palette logits per run; tiled inference is not implemented yet.
 - Five user-excluded derivatives remain outside all downstream pair-processing workflows; their raw files are preserved.
 - Nearest-neighbor resizing and median-cut palette reduction are deterministic algorithms, not AI.
 - Palette reduction may merge distinct source colors; per-color yarn profiles are reset when this happens and should be recalibrated.
