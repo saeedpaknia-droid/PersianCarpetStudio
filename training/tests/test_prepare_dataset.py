@@ -63,6 +63,15 @@ class DatasetPreparationTests(unittest.TestCase):
             )
             self.assertTrue((output / "dataset-index.json").exists())
 
+    def test_rejects_boolean_schema_version(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bad.json"
+            sample = make_sample("project-a")
+            sample["schemaVersion"] = True
+            path.write_text(json.dumps(sample), encoding="utf-8")
+            with self.assertRaises(DatasetError):
+                validate_sample(path)
+
     def test_rejects_palette_order_mismatch(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "bad.json"
