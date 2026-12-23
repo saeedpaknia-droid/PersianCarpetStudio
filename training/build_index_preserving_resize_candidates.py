@@ -67,6 +67,7 @@ def build_candidates(manifest_path: Path, repository_root: Path, output_dir: Pat
             if source.size != (original["width"], original["height"]):
                 raise ValueError(f"original dimensions disagree with manifest: {original_path}")
             palette = source.getpalette()
+            source_indices = set(source.getdata())
             transparency = source.info.get("transparency")
             target_size = (int(derivative["width"]), int(derivative["height"]))
             if min(target_size) <= 0:
@@ -81,6 +82,14 @@ def build_candidates(manifest_path: Path, repository_root: Path, output_dir: Pat
             destination = output_dir / relative_output
             destination.parent.mkdir(parents=True, exist_ok=True)
             resized.save(destination, format="BMP")
+
+        with Image.open(destination) as written:
+            if written.mode != "P" or written.size != target_size:
+                raise ValueError(f"generated candidate mode or dimensions changed on save: {destination}")
+            if written.getpalette() != palette:
+                raise ValueError(f"generated candidate palette changed on save: {destination}")
+            if not set(written.getdata()).issubset(source_indices):
+                raise ValueError(f"generated candidate introduced palette indices: {destination}")
 
         records.append({
             "design": design,
