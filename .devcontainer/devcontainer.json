@@ -14,6 +14,6 @@
       ]
     }
   },
-  "postCreateCommand": "python -m pip install --user numpy pillow opencv-python-headless && dotnet restore PersianCarpetStudio.sln -p:EnableWindowsTargeting=true",
+  "postCreateCommand": "python -m venv .venv && .venv/bin/python -m pip install --upgrade pip && .venv/bin/python -m pip install numpy pillow opencv-python-headless && dotnet restore PersianCarpetStudio.sln -p:EnableWindowsTargeting=true",
   "remoteUser": "vscode"
 }
