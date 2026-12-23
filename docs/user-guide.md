@@ -49,3 +49,13 @@
 - Use the preview's page navigation to inspect the complete layout before printing.
 - Select Print / Save as PDF, choose a printer, or select Microsoft Print to PDF in the Windows printer list. Check the paper size and scaling options in the Windows print dialog before confirming.
 - The original knot grid is not resized or modified by print tiling; the tiles are only a page layout for output.
+
+## 9. Experimental AI resize
+
+- From the repository's Actions page, download the `experimental-carpet-reconstruction-onnx` artifact from a successful **Train experimental palette-index ONNX model** run.
+- Extract the ONNX file and its JSON manifest into the same folder. In the editor, enter the target knot dimensions and select **Experimental AI resize (ONNX)**, then choose the manifest.
+- A progress window remains available while the CPU model runs. Select **Cancel reconstruction** to request cancellation; ONNX Runtime is asked to stop its active inference. A cancelled operation leaves the active carpet map unchanged.
+- When inference finishes, compare Original, Nearest-neighbor baseline, and Experimental AI result. Select **Apply AI result** only after reviewing the differences; Cancel keeps the source map.
+- This is an experimental self-supervised model, not a production-quality general carpet reconstruction system. Its reported gain over nearest-neighbor is small and was measured on synthetic downsampling of one held-out design. It does not prove reliability on arbitrary carpets.
+- The current full-frame CPU limit is 2,000,000 output knots and 40,000,000 palette logits. Tiled AI inference is not implemented.
+
