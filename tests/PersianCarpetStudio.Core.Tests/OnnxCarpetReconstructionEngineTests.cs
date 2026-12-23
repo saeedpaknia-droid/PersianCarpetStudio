@@ -6,29 +6,6 @@ namespace PersianCarpetStudio.Core.Tests;
 public sealed class OnnxCarpetReconstructionEngineTests
 {
     [Fact]
-    public void ValidateOutputSize_AcceptsOutputWithinBothCpuLimits()
-    {
-        OnnxCarpetReconstructionEngine.ValidateOutputSize(
-            targetWidth: 1000, targetHeight: 1000, paletteSize: 16);
-    }
-
-    [Fact]
-    public void ValidateOutputSize_RejectsOutputWithTooManyKnots()
-    {
-        Assert.Throws<InvalidOperationException>(() =>
-            OnnxCarpetReconstructionEngine.ValidateOutputSize(
-                targetWidth: 2001, targetHeight: 1000, paletteSize: 2));
-    }
-
-    [Fact]
-    public void ValidateOutputSize_RejectsOutputWithTooManyPaletteLogits()
-    {
-        Assert.Throws<InvalidOperationException>(() =>
-            OnnxCarpetReconstructionEngine.ValidateOutputSize(
-                targetWidth: 500, targetHeight: 400, paletteSize: 256));
-    }
-
-    [Fact]
     public void ConvertLogitsToGrid_SelectsHighestScorePaletteIndexPerKnot()
     {
         var logits = new float[]

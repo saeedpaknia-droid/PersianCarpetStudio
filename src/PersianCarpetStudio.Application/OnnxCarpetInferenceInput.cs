@@ -67,13 +67,13 @@ public sealed class OnnxCarpetInferenceInput
             source.Grid.Width, source.Grid.Height, paletteSize);
     }
 
-    /// <summary>Creates fresh ONNX wrappers over private, immutable input buffers without duplicating them.</summary>
+    /// <summary>Creates fresh ONNX values so each inference call owns its input buffers.</summary>
     public NamedOnnxValue[] ToNamedOnnxValues() =>
     [
         NamedOnnxValue.CreateFromTensor("palette_indices",
-            new DenseTensor<long>(_paletteIndices, [1, SourceHeight, SourceWidth])),
+            new DenseTensor<long>(_paletteIndices.ToArray(), [1, SourceHeight, SourceWidth])),
         NamedOnnxValue.CreateFromTensor("palette_rgba",
-            new DenseTensor<float>(_paletteRgba, [1, PaletteSize, 4])),
+            new DenseTensor<float>(_paletteRgba.ToArray(), [1, PaletteSize, 4])),
         NamedOnnxValue.CreateFromTensor("target_size",
             new DenseTensor<long>(_targetSize.ToArray(), [1, 2]))
     ];

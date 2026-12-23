@@ -153,6 +153,8 @@ def evaluate(
     rng = np.random.default_rng(seed)
     model.eval()
     total = model_correct = baseline_correct = 0
+    class_correct = np.zeros(256, dtype=np.int64)
+    class_total = np.zeros(256, dtype=np.int64)
     loss_total = 0.0
     with torch.no_grad():
         for _ in range(steps):
@@ -167,14 +169,25 @@ def evaluate(
                 source_t.to(torch.float32).unsqueeze(1),
                 size=(patch_size, patch_size), mode="nearest"
             ).squeeze(1).to(torch.long)
-            model_correct += int((logits.argmax(dim=-1) == target_t).sum().item())
+            predicted = logits.argmax(dim=-1)
+            model_correct += int((predicted == target_t).sum().item())
             baseline_correct += int((nearest == target_t).sum().item())
+            target_flat = target_t.cpu().numpy().reshape(-1)
+            predicted_flat = predicted.cpu().numpy().reshape(-1)
+            class_total += np.bincount(target_flat, minlength=256)
+            class_correct += np.bincount(
+                target_flat[predicted_flat == target_flat], minlength=256
+            )
             total += int(target_t.numel())
     model.train()
+    represented = class_total > 0
+    macro_accuracy = float(np.mean(class_correct[represented] / class_total[represented]))
     return {
         "crossEntropy": loss_total / max(1, steps),
         "paletteIndexAccuracy": model_correct / max(1, total),
         "nearestNeighborBaselineAccuracy": baseline_correct / max(1, total),
+        "macroPaletteIndexAccuracy": macro_accuracy,
+        "representedPaletteIndices": int(represented.sum()),
         "pixelCount": total,
     }
 
@@ -262,6 +275,10 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     model = PaletteIndexRestorationNet(channels=args.channels, residual_blocks=4)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=1e-4)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer, mode="max", factor=0.5, patience=8,
+        min_lr=args.minimum_learning_rate,
+    )
     rng = np.random.default_rng(args.seed)
     epoch_losses: list[dict[str, float]] = []
 
@@ -313,11 +330,19 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
                 args.calibration_steps, args.seed + 100_003,
             )
             row["calibrationPaletteIndexAccuracy"] = calibration_metrics["paletteIndexAccuracy"]
+            row["calibrationMacroPaletteIndexAccuracy"] = calibration_metrics["macroPaletteIndexAccuracy"]
+            scheduler.step(calibration_metrics["macroPaletteIndexAccuracy"])
+            row["learningRate"] = float(optimizer.param_groups[0]["lr"])
             if (
                 best_calibration is None
-                or calibration_metrics["paletteIndexAccuracy"] > best_calibration["paletteIndexAccuracy"]
+                or calibration_metrics["macroPaletteIndexAccuracy"] > best_calibration["macroPaletteIndexAccuracy"]
                 or (
-                    calibration_metrics["paletteIndexAccuracy"] == best_calibration["paletteIndexAccuracy"]
+                    calibration_metrics["macroPaletteIndexAccuracy"] == best_calibration["macroPaletteIndexAccuracy"]
+                    and calibration_metrics["paletteIndexAccuracy"] > best_calibration["paletteIndexAccuracy"]
+                )
+                or (
+                    calibration_metrics["macroPaletteIndexAccuracy"] == best_calibration["macroPaletteIndexAccuracy"]
+                    and calibration_metrics["paletteIndexAccuracy"] == best_calibration["paletteIndexAccuracy"]
                     and calibration_metrics["crossEntropy"] < best_calibration["crossEntropy"]
                 )
             ):
@@ -347,12 +372,18 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
             "priorStrength": candidate_strength,
             "paletteIndexAccuracy": candidate_metrics["paletteIndexAccuracy"],
             "nearestNeighborBaselineAccuracy": candidate_metrics["nearestNeighborBaselineAccuracy"],
+            "macroPaletteIndexAccuracy": candidate_metrics["macroPaletteIndexAccuracy"],
         })
         if (
             selected_calibration is None
-            or candidate_metrics["paletteIndexAccuracy"] > selected_calibration["paletteIndexAccuracy"]
+            or candidate_metrics["macroPaletteIndexAccuracy"] > selected_calibration["macroPaletteIndexAccuracy"]
             or (
-                candidate_metrics["paletteIndexAccuracy"] == selected_calibration["paletteIndexAccuracy"]
+                candidate_metrics["macroPaletteIndexAccuracy"] == selected_calibration["macroPaletteIndexAccuracy"]
+                and candidate_metrics["paletteIndexAccuracy"] > selected_calibration["paletteIndexAccuracy"]
+            )
+            or (
+                candidate_metrics["macroPaletteIndexAccuracy"] == selected_calibration["macroPaletteIndexAccuracy"]
+                and candidate_metrics["paletteIndexAccuracy"] == selected_calibration["paletteIndexAccuracy"]
                 and candidate_strength > selected_strength
             )
         ):
@@ -418,9 +449,11 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
             "stepsPerEpoch": args.steps_per_epoch,
             "calibrationSteps": args.calibration_steps,
             "finalTestSteps": args.final_test_steps,
+            "trainingExamplesPerRun": args.epochs * args.steps_per_epoch,
             "patchSize": args.patch_size,
             "channels": args.channels,
             "learningRate": args.learning_rate,
+            "minimumLearningRate": args.minimum_learning_rate,
             "seed": args.seed,
         },
         "trainingProjects": project_rows(training_maps),
@@ -433,7 +466,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "nearestNeighborPriorCalibration": {
             "selectedStrength": selected_strength,
             "candidateResults": prior_sweep,
-            "selectionMetric": "best palette-index accuracy on deterministic calibration patches; ties prefer stronger nearest-neighbor prior",
+            "selectionMetric": "best macro palette-index accuracy (equal weight per represented palette index) on deterministic calibration patches; ties prefer higher pixel accuracy, then stronger nearest-neighbor prior",
         },
         "independentFinalTest": final_test,
         "onnxRuntimeValidation": runtime_validation,
@@ -461,6 +494,7 @@ def main() -> int:
     parser.add_argument("--patch-size", type=int, default=96)
     parser.add_argument("--channels", type=int, default=48)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
+    parser.add_argument("--minimum-learning-rate", type=float, default=5e-5)
     parser.add_argument("--seed", type=int, default=20261223)
     parser.add_argument("--cpu-threads", type=int, default=2)
     args = parser.parse_args()
@@ -468,8 +502,11 @@ def main() -> int:
         parser.error("epochs, steps-per-epoch, calibration-steps, and final-test-steps must be positive")
     if args.patch_size < 32 or args.patch_size % 2:
         parser.error("patch-size must be an even integer of at least 32")
-    if args.channels < 8 or not (0 < args.learning_rate < 1):
-        parser.error("channels must be >=8 and learning-rate must be between zero and one")
+    if (
+        args.channels < 8 or not (0 < args.learning_rate < 1)
+        or not (0 < args.minimum_learning_rate <= args.learning_rate)
+    ):
+        parser.error("channels must be >=8 and learning rates must satisfy 0 < minimum <= initial < 1")
     report = train(args)
     print(json.dumps({
         "status": report["status"],
@@ -477,6 +514,7 @@ def main() -> int:
         "trainingProjectCount": len(report["trainingProjects"]),
         "calibrationProjectCount": len(report["calibrationProjects"]),
         "finalTestProjectCount": len(report["finalTestProjects"]),
+        "bestEpoch": report["bestEpoch"],
         "calibration": report["calibration"],
         "independentFinalTest": report["independentFinalTest"],
         "model": report["model"],

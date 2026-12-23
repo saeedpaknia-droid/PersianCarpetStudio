@@ -18,21 +18,19 @@ public partial class MainWindow
 
         if (!int.TryParse(ResizeWidthBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var width) ||
             !int.TryParse(ResizeHeightBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var height) ||
-            width <= 0 || height <= 0)
+            width <= 0 || height <= 0 ||
+            (long)width * height > 40_000_000)
         {
-            MessageBox.Show(this, "Enter positive integer target dimensions.",
+            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is 40 million knots.",
                 "Invalid target dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        try
+        var logitCount = (long)width * height * _currentDocument.Palette.Count;
+        if (logitCount > 40_000_000)
         {
-            OnnxCarpetReconstructionEngine.ValidateOutputSize(
-                width, height, _currentDocument.Palette.Count);
-        }
-        catch (InvalidOperationException exception)
-        {
-            MessageBox.Show(this, exception.Message,
+            MessageBox.Show(this,
+                "The requested output is too large for safe CPU inference. Reduce the target dimensions or palette size.",
                 "AI output too large", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }

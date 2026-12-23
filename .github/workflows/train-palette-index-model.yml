@@ -33,7 +33,7 @@ concurrency:
 jobs:
   train-model:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -54,14 +54,15 @@ jobs:
             --manifest data/raw/manifest.json \
             --repository-root . \
             --output-dir trained-model \
-            --epochs 32 \
-            --steps-per-epoch 96 \
-            --calibration-steps 64 \
-            --final-test-steps 128 \
+            --epochs 96 \
+            --steps-per-epoch 128 \
+            --calibration-steps 128 \
+            --final-test-steps 256 \
             --patch-size 128 \
             --channels 48 \
             --learning-rate 0.001 \
-            --seed 20261223 \
+            --minimum-learning-rate 0.00005 \
+            --seed 20261224 \
             --cpu-threads 2
       - name: Upload ONNX model package and training report
         uses: actions/upload-artifact@v4

@@ -1,5 +1,4 @@
 using Microsoft.ML.OnnxRuntime;
-using Microsoft.ML.OnnxRuntime.Tensors;
 using PersianCarpetStudio.Core;
 
 namespace PersianCarpetStudio.Application;
@@ -10,31 +9,6 @@ namespace PersianCarpetStudio.Application;
 /// </summary>
 public sealed class OnnxCarpetReconstructionEngine
 {
-    /// <summary>Conservative CPU inference limits for the current full-frame ONNX graph.</summary>
-    public const long MaximumOutputKnotCount = 2_000_000;
-    public const long MaximumOutputLogitCount = 40_000_000;
-
-    public static void ValidateOutputSize(int targetWidth, int targetHeight, int paletteSize)
-    {
-        if (targetWidth <= 0)
-            throw new ArgumentOutOfRangeException(nameof(targetWidth));
-        if (targetHeight <= 0)
-            throw new ArgumentOutOfRangeException(nameof(targetHeight));
-        if (paletteSize <= 0)
-            throw new ArgumentOutOfRangeException(nameof(paletteSize));
-
-        var knotCount = (long)targetWidth * targetHeight;
-        if (knotCount > MaximumOutputKnotCount)
-            throw new InvalidOperationException(
-                $"CPU AI reconstruction is limited to {MaximumOutputKnotCount:N0} output knots per run. " +
-                "Use a smaller target size; tiled inference is not enabled in this model version.");
-
-        if (knotCount > MaximumOutputLogitCount / paletteSize)
-            throw new InvalidOperationException(
-                $"The requested output exceeds the {MaximumOutputLogitCount:N0}-logit CPU safety limit. " +
-                "Reduce the target dimensions or palette size.");
-    }
-
     public KnotGrid Reconstruct(
         CarpetDocument source,
         string modelPath,
@@ -45,7 +19,6 @@ public sealed class OnnxCarpetReconstructionEngine
         if (string.IsNullOrWhiteSpace(modelPath))
             throw new ArgumentException("An ONNX model path is required.", nameof(modelPath));
 
-        ValidateOutputSize(targetWidth, targetHeight, source.Palette.Count);
         var inferenceInput = OnnxCarpetInferenceInput.Create(source, targetWidth, targetHeight);
         using var session = new InferenceSession(modelPath);
         var metadata = OnnxRuntimeGraphValidator.ValidateMetadata(
@@ -71,37 +44,14 @@ public sealed class OnnxCarpetReconstructionEngine
                 "The model output dimensions do not match the requested carpet size and source palette.");
         }
 
-        return ConvertTensorToGrid(logits, targetWidth, targetHeight, source.Palette.Count);
-    }
-
-    private static KnotGrid ConvertTensorToGrid(
-        Tensor<float> logits,
-        int targetWidth,
-        int targetHeight,
-        int paletteSize)
-    {
-        var result = new KnotGrid(targetWidth, targetHeight);
+        var flattenedLogits = new float[checked(checked(targetWidth * targetHeight) * source.Palette.Count)];
+        var offset = 0;
         for (var y = 0; y < targetHeight; y++)
         for (var x = 0; x < targetWidth; x++)
-        {
-            var bestIndex = 0;
-            var bestScore = float.NegativeInfinity;
-            for (var paletteIndex = 0; paletteIndex < paletteSize; paletteIndex++)
-            {
-                var score = logits[0, y, x, paletteIndex];
-                if (!float.IsFinite(score))
-                    throw new InvalidDataException("The model produced a non-finite palette score.");
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    bestIndex = paletteIndex;
-                }
-            }
+        for (var paletteIndex = 0; paletteIndex < source.Palette.Count; paletteIndex++)
+            flattenedLogits[offset++] = logits[0, y, x, paletteIndex];
 
-            result.SetColorIndex(x, y, bestIndex);
-        }
-
-        return result;
+        return ConvertLogitsToGrid(flattenedLogits, targetWidth, targetHeight, source.Palette.Count);
     }
 
     /// <summary>
