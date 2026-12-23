@@ -46,4 +46,4 @@ jobs:
       - name: Build
         run: dotnet build PersianCarpetStudio.sln --configuration Release --no-restore
       - name: Test
-        run: dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.csproj --configuration Release --no-build --no-build
+        run: dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.csproj --configuration Release --no-build
