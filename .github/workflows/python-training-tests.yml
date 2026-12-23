@@ -53,6 +53,9 @@ jobs:
       - name: Build visual review package from verified raw BMP files
         if: github.event_name == 'push'
         run: python training/build_visual_pair_review.py --manifest data/raw/manifest.json --repository-root . --output-dir visual-review
+      - name: Build synthetic index-preserving resize candidates
+        if: github.event_name == 'push'
+        run: python training/build_index_preserving_resize_candidates.py --manifest data/raw/manifest.json --repository-root . --output-dir synthetic-index-candidates
       - name: Create complete source repository ZIP
         if: github.event_name == 'push'
         run: git archive --format=zip --output PersianCarpetStudio-source.zip HEAD
@@ -70,5 +73,13 @@ jobs:
         with:
           name: carpet-pair-visual-review
           path: visual-review/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload synthetic index-preserving candidates
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-index-preserving-candidates
+          path: synthetic-index-candidates/
           if-no-files-found: error
           retention-days: 14
