@@ -1,7 +1,7 @@
 using Microsoft.Win32;
 using PersianCarpetStudio.Application;
+using PersianCarpetStudio.Core;
 using System.Globalization;
-using System.IO;
 using System.Windows;
 
 namespace PersianCarpetStudio.Desktop;
@@ -18,9 +18,10 @@ public partial class MainWindow
 
         if (!int.TryParse(ResizeWidthBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var width) ||
             !int.TryParse(ResizeHeightBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var height) ||
-            width <= 0 || height <= 0)
+            width <= 0 || height <= 0 ||
+            (long)width * height > 40_000_000)
         {
-            MessageBox.Show(this, "Enter positive integer target dimensions in the New width and New height fields.",
+            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is 40 million knots.",
                 "Invalid target dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -45,6 +46,7 @@ public partial class MainWindow
             return;
 
         var source = _currentDocument;
+        var preservePhysicalSize = PreservePhysicalSizeCheckBox.IsChecked == true;
         try
         {
             StatusText.Text = "Validating model package and reconstructing the carpet on CPU…";
@@ -53,22 +55,28 @@ public partial class MainWindow
             var result = await Task.Run(
                 async () => await service.ReconstructAsync(source, dialog.FileName, width, height)
                     .ConfigureAwait(false));
+
+            // Keep the ordinary categorical resize beside the AI candidate for visual comparison.
+            // Neither candidate is committed until the user explicitly applies the preview.
+            var nearestNeighborBaseline = CarpetResizer.ResizeNearestNeighbor(
+                source, width, height, preservePhysicalSize);
+            var preview = new AiReconstructionPreviewWindow(
+                source, nearestNeighborBaseline, result.Document, result.Report)
+            {
+                Owner = this
+            };
+            if (preview.ShowDialog() != true || !preview.ApplyChanges)
+            {
+                StatusText.Text = "AI reconstruction cancelled; the active carpet map was not changed.";
+                return;
+            }
+
             SetDocument(result.Document);
+            var changedVsBaseline = CountGridDifferences(
+                result.Document.Grid, nearestNeighborBaseline.Grid);
             StatusText.Text =
-                $"Experimental AI reconstruction complete: {width:N0} × {height:N0} knots; " +
-                $"{result.Report.UsedPaletteColorCount} palette colors used; " +
-                $"model SHA-256 {result.Report.ModelSha256[..12]}… Save the result as a new project.";
-            MessageBox.Show(this,
-                $"Experimental AI reconstruction completed.\n\n" +
-                $"Output: {result.Report.OutputWidth:N0} × {result.Report.OutputHeight:N0} knots\n" +
-                $"Palette colors used: {result.Report.UsedPaletteColorCount} / {result.Report.PaletteSize}\n" +
-                $"Semantic regions preserved: {result.Report.PreservedRegionCount}\n" +
-                $"Yarn profiles preserved: {result.Report.PreservedYarnProfileCount}\n" +
-                $"Stock movements preserved: {result.Report.PreservedStockMovementCount}\n" +
-                $"{string.Join(Environment.NewLine, result.Report.PreservationNotes)}\n\n" +
-                $"Model SHA-256: {result.Report.ModelSha256}\n\n" +
-                "The source project file was not overwritten. Save this result as a new project.",
-                "Experimental AI reconstruction complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                $"Experimental AI reconstruction applied: {width:N0} × {height:N0} knots; " +
+                $"{changedVsBaseline:N0} knots differ from nearest-neighbor. Save as a new project.";
         }
         catch (Exception ex)
         {
@@ -79,5 +87,17 @@ public partial class MainWindow
         {
             IsEnabled = true;
         }
+    }
+
+    private static long CountGridDifferences(KnotGrid first, KnotGrid second)
+    {
+        if (first.Width != second.Width || first.Height != second.Height)
+            throw new ArgumentException("Comparison grids must have identical dimensions.");
+        long changed = 0;
+        for (var y = 0; y < first.Height; y++)
+        for (var x = 0; x < first.Width; x++)
+            if (first.GetColorIndex(x, y) != second.GetColorIndex(x, y))
+                changed++;
+        return changed;
     }
 }
