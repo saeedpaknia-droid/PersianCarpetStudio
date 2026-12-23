@@ -10,7 +10,8 @@
 - The raw-asset import workflow completed successfully and reported remote SHA-256 readback checks for all 21 image files.
 - The Python training preparation tests passed in GitHub Actions run [51301199586](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51301199586).
 - The Windows build and test workflow passed in GitHub Actions run [51301199691](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51301199691).
-- The refreshed visual-review and synthetic-candidate artifacts were generated successfully by run [51324193613](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51324193613). They each contain 10 records after the five user-directed exclusions; all excluded raw BMPs remain preserved unchanged.
+- The latest Windows build and test workflow also passed in run [51324603653](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51324603653), on the same source revision as the latest Python run.
+- The refreshed visual-review and synthetic-candidate artifacts were generated successfully by run [51324603672](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51324603672). They each contain 10 records after the five user-directed exclusions; all excluded raw BMPs remain preserved unchanged.
 - A recursive repository-tree review at this branch head found no exported training-pair JSON files and no populated `training/samples/` directory.
 - Therefore, no final dataset index, train/validation split, or trained model is claimed by this review.
 
@@ -39,6 +40,8 @@ The remaining 10 records report 100% canvas overlap because the selected transfo
 | Heris / 6heris | 89.59% | Broad correspondence with visible localized differences; retain for review. |
 | Heris / 12heris | 97.08% | Strong broad correspondence; high-priority review. |
 
+An additional visual spot-check of all 10 generated review sheets found broad whole-design correspondence in each displayed original/registered comparison. No obvious crop, rotation, or major canvas displacement stood out at sheet scale. This is only a coarse visual observation: the sheets are downscaled, and subtle local motif or color-index errors require full-resolution inspection.
+
 These are **AI-assisted visual triage labels, not pair decisions**. No pair has been approved or rejected. A high score cannot establish the exact palette-index labels, and visual similarity cannot establish that the derivative is a valid target for the intended reconstruction task. The next human review should inspect full-resolution originals and derivatives, border continuity, motif geometry, aspect-ratio changes, and any resampling artifacts.
 
 ## Important limits for the 21 raw BMP files
@@ -62,7 +65,7 @@ At the user's direction, five derivatives are excluded from all downstream proce
 
 ## Latest post-exclusion diagnostic run
 
-The latest successful Python workflow run (GitHub Actions run 51324193613) generated
+The latest successful Python workflow run (GitHub Actions run 51324603672) generated
 10 visual-review records, 10 synthetic index-preserving candidates, and 10 quality
 metric records. The five user-excluded derivatives are absent from all three outputs.
 The generated files are available as the `carpet-pair-visual-review` and
