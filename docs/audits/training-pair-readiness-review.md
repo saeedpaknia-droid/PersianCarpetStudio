@@ -57,7 +57,7 @@ Have a reviewer make an explicit decision for each candidate after inspecting th
 
 ## User-directed exclusion
 
-At the user's direction, five derivatives are excluded from all downstream processing, candidate generation, visual review, and quality metrics: Golestani 2000x2000 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_2000x2000_20261216_09-12-44.bmp`), Golestani 600x900 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp`), Golestani 1000x1500 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp`), Golestani 1217x1610 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp`), and Hamedan 3 (`data/raw/Hamedan/3hamedan.bmp`). Their raw BMP files and manifest records are retained unchanged for provenance; they are no longer active candidates.
+At the user's direction, five derivatives are excluded from all downstream processing, candidate generation, visual review, and quality metrics: Golestani 2000x2000 (`data/raw/Golestani/TechnoFarsh_Resize_1000269231_2000x2800_2000x2000_20261221_16-59-45.bmp`), Golestani 600x900 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_600x900_20261216_14-58-56.bmp`), Golestani 1000x1500 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1000x1500_20261216_09-38-19.bmp`), Golestani 1217x1610 (`data/raw/Golestani/TechnoFarsh_Resize_1000076320_2000x2800_1217x1610_20261216_14-16-12.bmp`), and Hamedan 3 (`data/raw/Hamedan/3hamedan.bmp`). Their raw BMP files and manifest records are retained unchanged for provenance; they are no longer active candidates.
 
 
 ## Latest post-exclusion diagnostic run
@@ -90,4 +90,4 @@ adjacent-pixel transition rates, expressed in percentage points. These are
 diagnostics of the synthetic nearest-neighbor resize, not measures of whether an
 RGB derivative is a valid target. In particular, a small area-share drift does not
 prove motif alignment, and a transition-rate change is not by itself a rejection
-criterion. All 11 records remain unapproved pending human review.
+criterion. All 10 records remain unapproved pending human review.
