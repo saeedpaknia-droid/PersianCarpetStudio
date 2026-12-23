@@ -1,0 +1,71 @@
+name: Train experimental palette-index ONNX model
+
+on:
+  push:
+    branches:
+      - "work/carpet-training-dataset-pipeline"
+    paths:
+      - "training/palette_index_model.py"
+      - "training/train_palette_index_model.py"
+      - "training/tests/model_engine_tests.py"
+      - "data/raw/manifest.json"
+      - "data/raw/**"
+      - ".github/workflows/train-palette-index-model.yml"
+  pull_request:
+    branches:
+      - "work/carpet-training-dataset-pipeline"
+    paths:
+      - "training/palette_index_model.py"
+      - "training/train_palette_index_model.py"
+      - "training/tests/model_engine_tests.py"
+      - "data/raw/manifest.json"
+      - "data/raw/**"
+      - ".github/workflows/train-palette-index-model.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  train-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install model training and ONNX dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pillow torch onnx onnxruntime
+      - name: Run palette-index model unit tests
+        run: python -m unittest training.tests.model_engine_tests -v
+      - name: Train, export, and validate experimental ONNX model
+        run: |
+          python training/train_palette_index_model.py \
+            --manifest data/raw/manifest.json \
+            --repository-root . \
+            --output-dir trained-model \
+            --epochs 10 \
+            --steps-per-epoch 48 \
+            --validation-steps 24 \
+            --patch-size 96 \
+            --channels 48 \
+            --learning-rate 0.001 \
+            --seed 20261223 \
+            --cpu-threads 2
+      - name: Upload ONNX model package and training report
+        uses: actions/upload-artifact@v4
+        with:
+          name: experimental-carpet-reconstruction-onnx
+          path: trained-model/
+          if-no-files-found: error
+          retention-days: 90

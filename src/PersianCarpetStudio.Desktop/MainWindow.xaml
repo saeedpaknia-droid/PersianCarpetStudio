@@ -196,6 +196,8 @@
                     <Button Content="Convert image to knot map" Padding="9" Click="ConvertToKnotMap_Click"/>
                     <Button Content="Resize map (nearest neighbor)" Padding="9" Click="Resize_Click"/>
                     <Button Content="Smart resize (preserve motifs)" Padding="9" Margin="0,5,0,0" Click="SmartResize_Click"/>
+                    <Button Content="AI model resize (ONNX)" Padding="9" Margin="0,5,0,0" Click="ReconstructWithAiModel_Click"/>
+                    <TextBlock Text="Runs a trained ONNX model. Select its checksum-verified manifest; the source map remains unchanged until you save the result." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,4,2,5"/>
                     <TextBlock x:Name="ResizePreflightText" Text="Open a carpet map to inspect resize regions." FontSize="10" Foreground="#FFD0D4DC" TextWrapping="Wrap" Margin="2,5,2,2"/>
                     <TextBlock Text="Field regions act as backgrounds; foreground motifs are protected. Region suggestions are heuristic and require review." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,2,2,5"/>
                     <Button Content="Analyze map" Padding="9" Margin="0,6,0,0" Click="Analyze_Click"/>
