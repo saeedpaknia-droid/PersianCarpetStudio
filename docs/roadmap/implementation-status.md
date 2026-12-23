@@ -2,6 +2,7 @@
 
 ## Implemented
 - Windows WPF desktop app targeting .NET 8.
+- Consistent desktop visual theme with shared control styling, keyboard-focus/hover states, coordinated panel borders, and scrollable tool panels.
 - Exact RGBA palette and integer knot-grid model.
 - BMP/PNG import with exact decoded RGBA color retention.
 - Deterministic median-cut conversion into a user-limited weaving palette (1–256 colors).
@@ -22,6 +23,7 @@
 - Printable yarn/cost report and CSV export for Excel.
 - Project save/load, PNG/BMP export, selection/region export, and print/PDF workflow.
 - Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview with interactive orbit, tilt, zoom, and reset controls.
+- Responsive large-map preview pipeline: cancellable/coalesced rendering, background-thread sampling and rasterization, and display-only nearest-neighbor previews capped at 16 million preview pixels. The full-resolution knot grid, palette indices, and export data remain unchanged.
 - GitHub Actions for Windows CI and a self-contained win-x64 ZIP package.
 
 - Experimental palette-index restoration CNN with a nearest-neighbor categorical prior, target-space subpixel phase decoder, and class-balanced training loss. It trains from SHA-256-verified indexed originals, exports a checksum-bound ONNX package, validates dynamic source/target/palette dimensions and PyTorch/ONNX parity with ONNX Runtime CPU, and runs from the WPF AI preview / Apply-Cancel workflow.
@@ -29,7 +31,7 @@
 ## Remaining before 1.0
 - A production-grade AI model for semantic motif/region recognition and general carpet reconstruction, trained and independently evaluated on a large, diverse set of visually reviewed, aligned source/target pairs. An experimental palette-index restoration CNN is implemented and trained. Its latest independent synthetic test shows a small measurable gain over nearest-neighbor, but it does not yet demonstrate reliable reconstruction on real paired carpet maps.
 - Broader visual regression fixtures from real carpet maps, plus Windows UI automation to verify the preview and Apply/Cancel workflow end to end.
-- Texture/material realism and performance profiling on large maps; basic interactive orbit, tilt, and zoom controls are implemented.
+- Texture/material realism and deeper performance profiling on large maps; basic interactive orbit, tilt, and zoom controls are implemented, and large-map preview rendering has been moved off the UI thread.
 - Multi-page print preview with poster-style tiled carpet pages and direct print / Microsoft Print to PDF handoff.
 - UI automation and end-to-end testing on Windows 10 and Windows 11.
 - Code signing, branded application icon, version tagging, and formal release process.
@@ -45,5 +47,6 @@
 - Palette reduction may merge distinct source colors; per-color yarn profiles are reset when this happens and should be recalibrated.
 - Heuristic region suggestions require visual review and can be wrong on asymmetric or unusually designed carpets.
 - The 3D view is a relief preview sampled at up to approximately 160 cells along the longest side; it is not a physically accurate pile simulation.
+- Large-map display previews are sampled with nearest-neighbor to at most 16 million display pixels. This is display-only; the source knot grid and full-resolution exports are preserved. Detailed profiling and viewport/tile-level rendering remain future optimization work.
 - Yarn mass and cost are estimates based on user-supplied calibration, stock, and prices.
 - The Windows workflow builds an Inno Setup installer EXE and a self-contained portable ZIP. The installer is not code-signed yet.
