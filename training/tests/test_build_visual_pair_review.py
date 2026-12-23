@@ -45,7 +45,22 @@ class VisualPairReviewTests(unittest.TestCase):
             self.assertEqual(1, result["pairCount"])
             self.assertEqual("diagnostic-only; no pair approved", result["status"])
             self.assertEqual("pending-human-visual-review", result["records"][0]["approval"])
-            self.assertTrue((output / result["records"][0]["preview"]).is_file())
+            record = result["records"][0]
+            self.assertTrue((output / record["preview"]).is_file())
+            self.assertTrue((output / record["originalIndexedCopy"]).is_file())
+            self.assertTrue((output / record["overlayImage"]).is_file())
+            self.assertTrue((output / record["overlapMask"]).is_file())
+            self.assertTrue((output / record["differenceImage"]).is_file())
+
+            with Image.open(output / record["originalIndexedCopy"]) as copied:
+                self.assertEqual("P", copied.mode)
+                self.assertEqual(original_path.read_bytes(), (output / record["originalIndexedCopy"]).read_bytes())
+            with Image.open(output / record["nearestPaletteMappedIndexed"]) as mapped:
+                self.assertEqual("P", mapped.mode)
+                self.assertEqual(list(original.getdata()), list(mapped.getdata()))
+            with Image.open(output / record["registeredIndexed"]) as registered:
+                self.assertEqual("P", registered.mode)
+                self.assertEqual(list(original.getdata()), list(registered.getdata()))
             self.assertTrue((output / "review-index.json").is_file())
 
 
