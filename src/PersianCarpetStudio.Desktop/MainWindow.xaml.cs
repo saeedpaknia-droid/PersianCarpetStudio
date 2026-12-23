@@ -988,7 +988,7 @@ public partial class MainWindow : Window
 
         var widthScale = availableWidth / _currentDocument.Grid.Width;
         var heightScale = availableHeight / _currentDocument.Grid.Height;
-        var fitScale = Math.Clamp(Math.Min(widthScale, heightScale), 0.1, 16);
+        var fitScale = Math.Clamp(Math.Min(widthScale, heightScale), 0.01, 16);
         _zoomTransform.ScaleX = fitScale;
         _zoomTransform.ScaleY = fitScale;
         StatusText.Text = $"Map fitted to viewport: {fitScale:P0}. Source knot indices are unchanged.";
@@ -1000,7 +1000,7 @@ public partial class MainWindow : Window
 
     private void SetZoom(double value)
     {
-        var next = Math.Clamp(value, 0.1, 16);
+        var next = Math.Clamp(value, 0.01, 16);
         _zoomTransform.ScaleX = next;
         _zoomTransform.ScaleY = next;
         StatusText.Text = $"Zoom: {next:P0}";
