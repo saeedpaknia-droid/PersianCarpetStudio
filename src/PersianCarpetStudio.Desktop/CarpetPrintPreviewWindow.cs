@@ -154,7 +154,7 @@ public sealed class CarpetPrintPreviewWindow : Window
                                    System.ComponentModel.Win32Exception)
         {
             MessageBox.Show(this,
-                $"The carpet pages could not be sent to the selected printer or PDF device.\\n\\n{ex.Message}",
+                $"The carpet pages could not be sent to the selected printer or PDF device.\n\n{ex.Message}",
                 "Print failed", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
