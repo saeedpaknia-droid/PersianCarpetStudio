@@ -1,0 +1,69 @@
+name: Windows Desktop Package
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish-win-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore desktop app
+        run: dotnet restore src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/publish
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
+          & $compiler "installer\PersianCarpetStudio.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+      - name: Create portable ZIP package
+        shell: pwsh
+        run: Compress-Archive -Path "artifacts/publish/*" -DestinationPath "artifacts/PersianCarpetStudio-win-x64.zip" -Force
+
+      - name: Generate package checksums
+        shell: pwsh
+        run: |
+          $files = @(
+            "artifacts/PersianCarpetStudio-Setup-win-x64.exe",
+            "artifacts/PersianCarpetStudio-win-x64.zip"
+          )
+          $lines = foreach ($file in $files) {
+            if (!(Test-Path $file)) { throw "Package file missing: $file" }
+            $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $([System.IO.Path]::GetFileName($file))"
+          }
+          Set-Content -Path "artifacts/SHA256SUMS.txt" -Value $lines -Encoding ascii
+
+      - name: Upload Windows installer and portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PersianCarpetStudio-Windows-x64
+          path: |
+            artifacts/PersianCarpetStudio-Setup-win-x64.exe
+            artifacts/PersianCarpetStudio-win-x64.zip
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

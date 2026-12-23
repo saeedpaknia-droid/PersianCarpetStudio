@@ -1,0 +1,45 @@
+# Persian Carpet Studio — Quick user guide
+
+## 1. Start a project
+1. Open a BMP or PNG image, or open an existing .pcstudio project.
+2. If the source is a photograph or contains too many colors, enter the desired knot-map width and height, choose a palette limit (usually 16–64 for a first pass), and select Convert image to knot map.
+3. Save the project as .pcstudio before making extensive edits.
+
+## 2. Edit knots and colors
+- Choose a palette swatch, then use Knot pencil or Flood fill.
+- Use Rectangle select to select a motif or region.
+- The hex editor changes the selected palette entry everywhere it is used.
+- Add a palette color to create another selectable yarn color.
+- Remove selected color only works when no knot uses it.
+
+## 3. Build borders and regions
+- Select a motif with Rectangle select.
+- Choose Top, Bottom, Left, and/or Right.
+- Set motif gap, number of rows, and gap between rows.
+- Use Place multi-row border pattern. The complete operation is one Undo step.
+- In CARPET REGIONS, add a selected area as Medallion, Corner, Border, Motif, or Custom.
+- Four-corner, four-side border, and inner-frame commands create semantic layout regions.
+- Region suggestions are heuristic starting points. Inspect and adjust every suggestion manually.
+
+## 4. Resize
+- Enter target knot dimensions.
+- Leave Preserve physical carpet size checked to keep the approximate real-world width and height; the app adjusts horizontal and vertical density.
+- Use nearest-neighbor resize for a straightforward exact-index resize.
+- In CARPET REGIONS, choose a resize behavior for each selected region before applying Smart resize: Preserve aspect ratio keeps motif proportions; Fit to bounds stretches the region; Repeat pattern tiles in both directions; Independent uses the ordinary resize mapping; Repeat along long axis repeats a border strip along its longer source dimension while scaling its thickness. The selected policy is saved with the project.
+- Smart resize now opens a side-by-side preview of the original and proposed map. Select Apply resize to commit it, or Cancel to leave the current map unchanged. Very large maps are sampled only for preview display; the actual result keeps exact palette indices.
+- Region suggestions compare corner knot arrangements under reflections as well as color distributions and symmetry. They are still heuristic proposals, not trained AI, and should be reviewed before resizing.
+
+## 5. Yarn and cost
+- Calibrate each color from a real woven sample where possible.
+- Enter grams per 1,000 knots, stock, waste allowance, and price per kilogram in the yarn profile manager.
+- Calculate the estimate, then print the report to a printer or Microsoft Print to PDF, or export CSV for Excel.
+- Estimated consumption depends on the calibration values you provide.
+
+## 6. 3D preview
+- Select Open 3D carpet preview. The view is sampled for responsiveness and is intended for visual inspection, not physical manufacturing simulation.
+
+## 7. Windows package
+- Open the repository's Actions page.
+- Choose the latest successful Windows Desktop Package run.
+- Download PersianCarpetStudio-Windows-x64. Run PersianCarpetStudio-Setup-win-x64.exe to install, or extract PersianCarpetStudio-win-x64.zip and launch PersianCarpetStudio.Desktop.exe.
+- The installer is not code-signed, so Windows SmartScreen may show a warning.

@@ -1,0 +1,102 @@
+using Microsoft.ML.OnnxRuntime;
+using PersianCarpetStudio.Core;
+
+namespace PersianCarpetStudio.Application;
+
+/// <summary>
+/// Runs a compatible ONNX carpet reconstruction model on CPU. Model output logits are
+/// converted to exact palette indices by argmax; no RGB interpolation or new colors are created.
+/// </summary>
+public sealed class OnnxCarpetReconstructionEngine
+{
+    public KnotGrid Reconstruct(
+        CarpetDocument source,
+        string modelPath,
+        int targetWidth,
+        int targetHeight)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (string.IsNullOrWhiteSpace(modelPath))
+            throw new ArgumentException("An ONNX model path is required.", nameof(modelPath));
+
+        var inferenceInput = OnnxCarpetInferenceInput.Create(source, targetWidth, targetHeight);
+        using var session = new InferenceSession(modelPath);
+        var metadata = OnnxRuntimeGraphValidator.ValidateMetadata(
+            session.InputMetadata.ToDictionary(
+                item => item.Key,
+                item => new OnnxRuntimeTensorMetadata(item.Key, item.Value.ElementType, item.Value.Dimensions)),
+            session.OutputMetadata.ToDictionary(
+                item => item.Key,
+                item => new OnnxRuntimeTensorMetadata(item.Key, item.Value.ElementType, item.Value.Dimensions)));
+
+        if (!metadata.IsValid)
+            throw new InvalidDataException(metadata.Error ?? "The ONNX graph is incompatible.");
+
+        using var outputs = session.Run(inferenceInput.ToNamedOnnxValues(), ["palette_logits"]);
+        var logits = outputs.Single(output => output.Name == "palette_logits").AsTensor<float>();
+        if (logits.Dimensions.Length != 4 ||
+            logits.Dimensions[0] != 1 ||
+            logits.Dimensions[1] != targetHeight ||
+            logits.Dimensions[2] != targetWidth ||
+            logits.Dimensions[3] != source.Palette.Count)
+        {
+            throw new InvalidDataException(
+                "The model output dimensions do not match the requested carpet size and source palette.");
+        }
+
+        var flattenedLogits = new float[checked(checked(targetWidth * targetHeight) * source.Palette.Count)];
+        var offset = 0;
+        for (var y = 0; y < targetHeight; y++)
+        for (var x = 0; x < targetWidth; x++)
+        for (var paletteIndex = 0; paletteIndex < source.Palette.Count; paletteIndex++)
+            flattenedLogits[offset++] = logits[0, y, x, paletteIndex];
+
+        return ConvertLogitsToGrid(flattenedLogits, targetWidth, targetHeight, source.Palette.Count);
+    }
+
+    /// <summary>
+    /// Converts NHWP-order logits to a discrete knot grid. Equal scores select the lowest
+    /// palette index deterministically. The output can only reference the supplied palette.
+    /// </summary>
+    public static KnotGrid ConvertLogitsToGrid(
+        ReadOnlySpan<float> logits,
+        int targetWidth,
+        int targetHeight,
+        int paletteSize)
+    {
+        if (targetWidth <= 0)
+            throw new ArgumentOutOfRangeException(nameof(targetWidth));
+        if (targetHeight <= 0)
+            throw new ArgumentOutOfRangeException(nameof(targetHeight));
+        if (paletteSize <= 0)
+            throw new ArgumentOutOfRangeException(nameof(paletteSize));
+
+        var expectedLength = checked(checked(targetWidth * targetHeight) * paletteSize);
+        if (logits.Length != expectedLength)
+            throw new ArgumentException("Logit count does not match the requested grid and palette dimensions.", nameof(logits));
+
+        var result = new KnotGrid(targetWidth, targetHeight);
+        var offset = 0;
+        for (var y = 0; y < targetHeight; y++)
+        for (var x = 0; x < targetWidth; x++)
+        {
+            var bestIndex = 0;
+            var bestScore = float.NegativeInfinity;
+            for (var paletteIndex = 0; paletteIndex < paletteSize; paletteIndex++)
+            {
+                var score = logits[offset++];
+                if (!float.IsFinite(score))
+                    throw new InvalidDataException("The model produced a non-finite palette score.");
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestIndex = paletteIndex;
+                }
+            }
+
+            result.SetColorIndex(x, y, bestIndex);
+        }
+
+        return result;
+    }
+}
