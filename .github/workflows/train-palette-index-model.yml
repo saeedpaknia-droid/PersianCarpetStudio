@@ -33,7 +33,7 @@ concurrency:
 jobs:
   train-model:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -54,8 +54,8 @@ jobs:
             --manifest data/raw/manifest.json \
             --repository-root . \
             --output-dir trained-model \
-            --epochs 1000 \
-            --steps-per-epoch 200 \
+            --epochs 128 \
+            --steps-per-epoch 128 \
             --calibration-steps 128 \
             --final-test-steps 256 \
             --patch-size 64 \
