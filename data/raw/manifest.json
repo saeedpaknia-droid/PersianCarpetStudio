@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "datasetStatus": "source_verified_payload_not_uploaded",
+  "datasetStatus": "raw_assets_ingested_verified",
   "sourceArchive": {
     "fileName": "Gali.zip",
     "sha256": "c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd",
@@ -10,7 +10,9 @@
     "totalImageBytes": 119780594,
     "storedInRepository": false,
     "locallyVerifiedInCurrentSession": true,
-    "verification": "ZIP CRC/read and full Pillow image decode succeeded for all 21 BMP entries."
+    "verification": "ZIP CRC/read and full Pillow image decode succeeded for all 21 BMP entries.",
+    "imagePayloadStoredInRepository": true,
+    "ingestedCommit": "a5be1e3b227a67a51a2c97c9fdc4ab37db2ad3e7"
   },
   "summary": {
     "designCount": 6,
@@ -32,7 +34,7 @@
       "height": 2800,
       "bytes": 5601078,
       "sha256": "4ab3a52582e257db922f323ae02ac06325915bb18c00457fba47c4fed96fab97",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -46,7 +48,7 @@
       "height": 2000,
       "bytes": 12000054,
       "sha256": "c0854e6cbc1b334bbec9ae6fe9e717ee1345138c4ffc26757d10f311fb8f7a9c",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -60,7 +62,7 @@
       "height": 3200,
       "bytes": 23040054,
       "sha256": "77b68e551118fb36a96be882ad7fe24b66024e90f2243db746b8d102a539085a",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -74,7 +76,7 @@
       "height": 2396,
       "bytes": 11577526,
       "sha256": "2fcd4734df0234482cf2d6314b8cb26bdb148cbc22619fe22ff8ceb9ff077cd0",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -88,7 +90,7 @@
       "height": 1500,
       "bytes": 4500054,
       "sha256": "1d241793f9be6e4a2e045c8e49d028dc3222dd3cc3e8be29026442875eafed20",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -102,7 +104,7 @@
       "height": 1610,
       "bytes": 5879774,
       "sha256": "e7efae2dcc7bef6b6f5b94b68ff766ec88112168397a19699a54ca0cd3707dd6",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -116,7 +118,7 @@
       "height": 900,
       "bytes": 1620054,
       "sha256": "069263e006cb224b6c43b35d5923ff3b0d19f3f17324d81402f24d0ca14966c9",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -130,7 +132,7 @@
       "height": 1132,
       "bytes": 911206,
       "sha256": "745e441d281eb3813c89c741f5846c7440aced33fbae3d4900c8a462140995f5",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -144,7 +146,7 @@
       "height": 1417,
       "bytes": 4018666,
       "sha256": "5ed70b0e7bce7b1c09c021321e08ba1f9a3a87bf07ec6b74ea1995fa25937724",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -158,7 +160,7 @@
       "height": 1623,
       "bytes": 1772412,
       "sha256": "ebac7c4839548ce5cab1f1057f3f71d3c2bbdc292272dfe506554ee2be8a5ba6",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -172,7 +174,7 @@
       "height": 2171,
       "bytes": 10603218,
       "sha256": "f891bd4f5bdf45db79cbb7556ce6c8246710fc56beb0cedd145e5c92b24aee12",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -186,7 +188,7 @@
       "height": 1302,
       "bytes": 3603990,
       "sha256": "54bffceeb370cb58f8e96f8b4687caac63642747f21e604bae4996e3f3fa2c22",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -200,7 +202,7 @@
       "height": 1132,
       "bytes": 911206,
       "sha256": "f1e076c0c072d36e4fc2b2bb975b7817a29b18035d27fbe0de321bafa41b0c3c",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -214,7 +216,7 @@
       "height": 1650,
       "bytes": 5847654,
       "sha256": "9e9536d0aa48da3dee9b6b8e7ffc82906195de07ee002a9827392b27f4882c66",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -228,7 +230,7 @@
       "height": 1750,
       "bytes": 2101078,
       "sha256": "56de59836707046e52bc24c9fde0690a26ad2de8352520940eb0f602be4b8ab7",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -242,7 +244,7 @@
       "height": 1000,
       "bytes": 2252054,
       "sha256": "20c8dd24e127d15429b85a5eec810aba8c5443aad5dc0d6330147bda6d0562ec",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -256,7 +258,7 @@
       "height": 1500,
       "bytes": 4500054,
       "sha256": "da27918d28bf5ccec492de46a39ea3d6233e1a8bf18cfe46c684b6c6cf7be847",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -270,7 +272,7 @@
       "height": 2000,
       "bytes": 9000054,
       "sha256": "f04ad82e4f788c91d65c712b57fd48fc433e82f78b5acd48215f2909cd8bff2a",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -284,7 +286,7 @@
       "height": 1400,
       "bytes": 1400300,
       "sha256": "80b367e27b2372ad8ea640b7b5a3243f84ac2de7a37506a71b25431c3b6b826a",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -298,7 +300,7 @@
       "height": 1200,
       "bytes": 2880054,
       "sha256": "230e15642f0d93e1a1331421bd1bb32f400457b927a561226b61e1b2b426273a",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     },
     {
@@ -312,7 +314,7 @@
       "height": 1600,
       "bytes": 5760054,
       "sha256": "c3cb2575fb9e45117142e2064761ba5372cbb4b7ff1cb6b25b529fbd646e4d04",
-      "payloadStoredInRepository": false,
+      "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
     }
   ],
