@@ -49,20 +49,23 @@ jobs:
           $encodedBranch = [uri]::EscapeDataString($branch)
           $runsUrl = "https://api.github.com/repos/$repository/actions/workflows/train-palette-index-model.yml/runs?branch=$encodedBranch&status=success&per_page=20"
           $runs = Invoke-RestMethod -Uri $runsUrl -Headers $headers -Method Get
-          $latestRun = $runs.workflow_runs | Sort-Object created_at -Descending | Select-Object -First 1
-          if ($null -eq $latestRun) {
-            Write-Host "No successful model-training run is available; packaging the editor without an optional model."
-            exit 0
+          $modelArtifact = $null
+          $modelRunId = $null
+          foreach ($candidateRun in ($runs.workflow_runs | Sort-Object created_at -Descending)) {
+            $artifactsUrl = "https://api.github.com/repos/$repository/actions/runs/$($candidateRun.id)/artifacts?per_page=100"
+            $artifacts = Invoke-RestMethod -Uri $artifactsUrl -Headers $headers -Method Get
+            $candidateArtifact = $artifacts.artifacts |
+              Where-Object { $_.name -eq "experimental-carpet-reconstruction-onnx" -and -not $_.expired } |
+              Sort-Object created_at -Descending |
+              Select-Object -First 1
+            if ($null -ne $candidateArtifact) {
+              $modelArtifact = $candidateArtifact
+              $modelRunId = $candidateRun.id
+              break
+            }
           }
-
-          $artifactsUrl = "https://api.github.com/repos/$repository/actions/runs/$($latestRun.id)/artifacts?per_page=100"
-          $artifacts = Invoke-RestMethod -Uri $artifactsUrl -Headers $headers -Method Get
-          $modelArtifact = $artifacts.artifacts |
-            Where-Object { $_.name -eq "experimental-carpet-reconstruction-onnx" -and -not $_.expired } |
-            Sort-Object created_at -Descending |
-            Select-Object -First 1
           if ($null -eq $modelArtifact) {
-            Write-Host "The latest successful training run has no available model artifact; packaging without the optional model."
+            Write-Host "No unexpired successful model artifact is available; packaging the editor without an optional model."
             exit 0
           }
 
@@ -134,7 +137,7 @@ jobs:
           New-Item -ItemType Directory -Path $modelsDirectory -Force | Out-Null
           Copy-Item -Path $manifestPath -Destination $modelsDirectory
           Copy-Item -Path $modelPath -Destination $modelsDirectory
-          Write-Host "Bundled checksum-verified ONNX model from training run $($latestRun.id)."
+          Write-Host "Bundled checksum-verified ONNX model from training run $modelRunId."
 
       - name: Install Inno Setup
         shell: pwsh
