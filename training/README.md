@@ -95,3 +95,41 @@ This mode derives horizontal and vertical scale from the two images' dimensions
 and does not use feature matching. It is not safe for cropped or padded images.
 The default remains `feature-homography`; inspect the registered image and
 diagnostic outputs before accepting either estimate.
+
+## Build a visual review package for repository raw pairs
+
+After the raw BMP files are present, create a diagnostic-only review gallery:
+
+```bash
+python training/build_visual_pair_review.py --manifest data/raw/manifest.json --repository-root . --output-dir visual-review
+```
+
+The package contains, for every manifest derivative, the indexed original,
+nearest-palette mapped and nearest-neighbor registered derivative, an overlay,
+an overlap mask, an index-agreement image, and a JSON index. The transform is
+dimension-derived and is valid only for a full-canvas resize (no crop, padding,
+rotation, or local deformation). This gallery is an aid for human inspection;
+it does not approve any pair or create training samples. The GitHub Actions
+workflow publishes the generated folder as the `carpet-pair-visual-review`
+artifact after the raw-image import/readback step succeeds.
+
+## Record an explicit human pair decision
+
+After visually inspecting a candidate, record a decision against the exact
+raw image hashes from the manifest:
+
+```bash
+python training/record_pair_decision.py \
+  --design "FourBag" \
+  --derivative "4bag945.bmp" \
+  --decision approved \
+  --reviewer "your-reviewer-id" \
+  --rationale "Visually checked motif, border, and full-canvas alignment."
+```
+
+Use `rejected` or `needs-review` when appropriate. Existing decisions are
+not silently overwritten; use `--replace` only when intentionally revising
+a previous human decision. The tool verifies both files against manifest
+SHA-256 values and stores those hashes with the decision. It does not infer
+approval from palette agreement or geometric metrics. Keep the decision file
+under `data/curation/pair-decisions.json` in version control after review.
