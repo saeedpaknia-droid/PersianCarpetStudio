@@ -51,7 +51,9 @@ public sealed class OnnxCarpetReconstructionService
             throw new InvalidDataException(package.Error ?? "The ONNX model package is invalid.");
 
         cancellationToken.ThrowIfCancellationRequested();
-        var outputGrid = _engine.Reconstruct(source, package.ModelPath, targetWidth, targetHeight);
+        var outputGrid = _engine.Reconstruct(
+            source, package.ModelPath, targetWidth, targetHeight, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         return CreateResult(source, outputGrid, package.Sha256, preservePhysicalSize);
     }
 
