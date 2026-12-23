@@ -104,14 +104,18 @@ After the raw BMP files are present, create a diagnostic-only review gallery:
 python training/build_visual_pair_review.py --manifest data/raw/manifest.json --repository-root . --output-dir visual-review
 ```
 
-The package contains, for every manifest derivative, the indexed original,
-nearest-palette mapped and nearest-neighbor registered derivative, an overlay,
-an overlap mask, an index-agreement image, and a JSON index. The transform is
-dimension-derived and is valid only for a full-canvas resize (no crop, padding,
-rotation, or local deformation). This gallery is an aid for human inspection;
-it does not approve any pair or create training samples. The GitHub Actions
-workflow publishes the generated folder as the `carpet-pair-visual-review`
-artifact after the raw-image import/readback step succeeds.
+The package contains, for every manifest derivative, a byte-for-byte copy
+of the indexed original BMP, a nearest-palette-mapped indexed BMP, a
+nearest-neighbor registered indexed BMP, a four-panel visual preview, a
+separate RGB overlay, an overlap mask, an index-agreement diagnostic image,
+and a JSON index with relative paths. The two derived indexed BMPs retain
+discrete palette indices; the RGB-to-palette mapping is reconstructed and is
+not proof of the original labels. The transform is dimension-derived and is
+valid only for a full-canvas resize (no crop, padding, rotation, or local
+deformation). This gallery is an aid for human inspection; it does not approve
+any pair or create training samples. The GitHub Actions workflow publishes the
+generated folder as the `carpet-pair-visual-review` artifact after the
+raw-image import/readback step succeeds.
 
 ## Record an explicit human pair decision
 
