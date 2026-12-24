@@ -31,7 +31,7 @@ public sealed class CarpetResizePreflightReportTests
         Assert.Equal(4_096, report.LostPaletteIndices.Count);
         Assert.Equal(paletteSize - 1 - 4_096, report.OmittedLostPaletteColorCount);
         Assert.True(report.HasWarnings);
-        Assert.Equal(1, report.SourceUsedColors);
+        Assert.Equal(paletteSize, report.SourceUsedColors);
         Assert.Equal(1, report.TargetUsedColors);
     }
 
