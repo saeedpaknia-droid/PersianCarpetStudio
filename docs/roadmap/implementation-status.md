@@ -25,6 +25,7 @@
 - Semantic regions: medallion, corner, border, motif, and custom rectangles with validation and project persistence.
 - Four-corner and four-side border layouts, inner frames, duplicate, center, mirror, and coordinate editing.
 - Frame-band, side-thickness, and semantic-region analysis use sparse color histograms, so imported source images with high or widely spaced palette indices do not allocate dense arrays up to the largest color index.
+- Resize preflight color-loss accounting uses compact bitsets sized by the palette, avoiding full-grid copies and per-color hash-set allocations; map comparison and resize-quality color counts use the same compact palette-index usage strategy.
 - Heuristic region suggestions using knot-by-knot corner comparison under horizontal/vertical reflections, opposite-edge color-distribution similarity, and central symmetry. These are geometry proposals, not a trained AI model.
 - Multi-row border pattern tiling with configurable motif gap, row gap, selected sides, overlap validation, and atomic undo/redo.
 - Nearest-neighbor resize and region-aware resize policies: PreserveAspect, FitToBounds, RepeatPattern, Independent, and RepeatAlongLongAxis for border strips; policy can be edited per region in the desktop UI.
