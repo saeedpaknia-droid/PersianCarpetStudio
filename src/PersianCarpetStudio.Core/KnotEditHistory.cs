@@ -278,8 +278,14 @@ public sealed class KnotEditHistory
             throw new InvalidOperationException($"Repeated pattern exceeds the safety limit of {maximumCells:N0} knots.");
 
         var stride = checked((long)(horizontal ? source.Width : source.Height) + gap);
-        var endX = horizontal ? (long)selection.Left + (long)count * stride - gap : (long)selection.Left + source.Width;
-        var endY = horizontal ? (long)selection.Top + source.Height : (long)selection.Top + (long)count * stride - gap;
+        // Copies are placed after the original block. The exclusive end must
+        // include the original block, every full stride, and the final motif.
+        var endX = horizontal
+            ? (long)selection.Left + source.Width + (long)count * stride
+            : (long)selection.Left + source.Width;
+        var endY = horizontal
+            ? (long)selection.Top + source.Height
+            : (long)selection.Top + source.Height + (long)count * stride;
         if (endX > _grid.Width || endY > _grid.Height)
             throw new ArgumentException("Repeated pattern does not fit inside the map; no knots were changed.");
 
