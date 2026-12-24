@@ -7,6 +7,7 @@ Expected archive SHA-256:
 Run: python training/import_raw_moris_archive.py --archive Moris.zip --push
 """
 from __future__ import annotations
+# Import workflow also runs when this verifier changes.
 import argparse, hashlib, io, json, subprocess, sys, zipfile
 from pathlib import Path
 from PIL import Image
