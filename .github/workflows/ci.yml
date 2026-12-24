@@ -52,6 +52,7 @@ jobs:
         if: always()
         run: mkdir -p artifacts/diagnostics
       - name: Build
+        shell: bash
         run: dotnet build PersianCarpetStudio.sln --configuration Release --no-restore -p:EnableWindowsTargeting=true --verbosity normal -bl:artifacts/diagnostics/build.binlog 2>&1 | tee artifacts/diagnostics/build.log
       - name: Test
         if: success()
