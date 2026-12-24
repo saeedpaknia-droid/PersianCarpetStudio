@@ -66,7 +66,9 @@ public static class OnnxModelManifestValidator
 
             var manifestDirectory = Path.GetDirectoryName(fullManifestPath)!;
             var modelPath = Path.GetFullPath(Path.Combine(manifestDirectory, modelFile));
-            var directoryPrefix = Path.TrimEndingDirectorySeparator(manifestDirectory) + Path.DirectorySeparatorChar;
+            var directoryPrefix = Path.TrimEndingDirectorySeparator(manifestDirectory);
+            if (!Path.EndsInDirectorySeparator(directoryPrefix))
+                directoryPrefix += Path.DirectorySeparatorChar;
             var pathComparison = OperatingSystem.IsWindows()
                 ? StringComparison.OrdinalIgnoreCase
                 : StringComparison.Ordinal;
