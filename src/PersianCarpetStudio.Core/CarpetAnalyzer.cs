@@ -53,7 +53,7 @@ public static class CarpetAnalyzer
             {
                 counts[paletteIndex] = checked(currentCount + 1);
             }
-            else if (counts.Count < maximumColorDetails)
+            else if (counts!.Count < maximumColorDetails)
             {
                 counts.Add(paletteIndex, 1);
             }
