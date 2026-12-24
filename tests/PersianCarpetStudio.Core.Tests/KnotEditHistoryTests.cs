@@ -248,4 +248,77 @@ public sealed class KnotEditHistoryTests
         Assert.Equal(before, grid.ToArray());
         Assert.False(history.CanUndo);
     }
+
+    [Fact]
+    public void BorderPattern_VerticalRepeatsRectangularSelectionByItsWidthAndSupportsUndoRedo()
+    {
+        var grid = new KnotGrid(8, 9);
+        for (var y = 0; y < 3; y++)
+        for (var x = 0; x < 2; x++)
+            grid.SetColorIndex(4 + x, 3 + y, y * 2 + x + 1);
+
+        var before = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 4, 3, 5, 5);
+
+        Assert.Equal(18, history.RepeatPatternOnBorder(selection, CarpetBorderSides.Left, gap: 1));
+
+        // The 2x3 source is rotated to a 3x2 vertical tile. Its two-knot
+        // repeat length, not its three-knot thickness, determines the stride.
+        Assert.Equal(1, grid.GetColorIndex(2, 0));
+        Assert.Equal(2, grid.GetColorIndex(2, 1));
+        Assert.Equal(3, grid.GetColorIndex(1, 0));
+        Assert.Equal(4, grid.GetColorIndex(1, 1));
+        Assert.Equal(5, grid.GetColorIndex(0, 0));
+        Assert.Equal(6, grid.GetColorIndex(0, 1));
+        Assert.Equal(1, grid.GetColorIndex(2, 3));
+        Assert.Equal(2, grid.GetColorIndex(2, 4));
+        Assert.Equal(0, grid.GetColorIndex(2, 2));
+        Assert.Equal(0, grid.GetColorIndex(2, 8));
+
+        var after = grid.ToArray();
+        Assert.True(history.Undo());
+        Assert.Equal(before, grid.ToArray());
+        Assert.True(history.Redo());
+        Assert.Equal(after, grid.ToArray());
+    }
+
+    [Fact]
+    public void BorderPattern_RejectsVerticalMotifThatCannotFitAlongTheSideWithoutMutation()
+    {
+        var grid = new KnotGrid(4, 2);
+        grid.SetColorIndex(0, 0, 1);
+        grid.SetColorIndex(1, 0, 2);
+        grid.SetColorIndex(2, 0, 3);
+        var before = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 2, 0);
+
+        Assert.Throws<ArgumentException>(() =>
+            history.RepeatPatternOnBorder(selection, CarpetBorderSides.Left, gap: 0));
+
+        Assert.Equal(before, grid.ToArray());
+        Assert.False(history.CanUndo);
+    }
+
+    [Fact]
+    public void MultiRowBorderPattern_RejectsVerticalMotifThatCannotFitAlongTheSideWithoutMutation()
+    {
+        var grid = new KnotGrid(4, 2);
+        grid.SetColorIndex(0, 0, 1);
+        grid.SetColorIndex(1, 0, 2);
+        grid.SetColorIndex(2, 0, 3);
+        var before = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 2, 0);
+
+        Assert.Throws<ArgumentException>(() =>
+            history.RepeatMultiRowBorderPattern(selection, CarpetBorderSides.Left, rows: 1,
+                motifGap: 0, rowGap: 0));
+
+        Assert.Equal(before, grid.ToArray());
+        Assert.False(history.CanUndo);
+    }
+
+
 }
