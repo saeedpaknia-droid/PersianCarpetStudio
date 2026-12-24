@@ -1121,9 +1121,9 @@ public partial class MainWindow : Window
     {
         if (_currentDocument is null) return;
         if (!int.TryParse(ResizeWidthBox.Text, out var width) || !int.TryParse(ResizeHeightBox.Text, out var height) ||
-            width <= 0 || height <= 0 || (long)width * height > 40_000_000)
+            width <= 0 || height <= 0 || (long)width * height > CarpetGridLimits.MaximumKnotCount)
         {
-            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is 40 million knots.", "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is the shared 40-million-knot limit.", "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         try
@@ -1151,10 +1151,10 @@ public partial class MainWindow : Window
         if (!int.TryParse(ResizeWidthBox.Text, out var width) ||
             !int.TryParse(ResizeHeightBox.Text, out var height) ||
             !int.TryParse(MaxPaletteColorsBox.Text, out var maximumColors) ||
-            width <= 0 || height <= 0 || (long)width * height > 40_000_000 ||
+            width <= 0 || height <= 0 || (long)width * height > CarpetGridLimits.MaximumKnotCount ||
             maximumColors is < 1 or > 256)
         {
-            MessageBox.Show(this, "Enter valid dimensions (up to 40 million knots) and a palette limit from 1 to 256.",
+            MessageBox.Show(this, "Enter valid dimensions (up to the shared 40-million-knot limit) and a palette limit from 1 to 256.",
                 "Invalid conversion settings", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -1187,9 +1187,9 @@ public partial class MainWindow : Window
         if (_currentDocument is null) return;
         if (!int.TryParse(ResizeWidthBox.Text, out var width) ||
             !int.TryParse(ResizeHeightBox.Text, out var height) ||
-            width <= 0 || height <= 0 || (long)width * height > 40_000_000)
+            width <= 0 || height <= 0 || (long)width * height > CarpetGridLimits.MaximumKnotCount)
         {
-            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is 40 million knots.",
+            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is the shared 40-million-knot limit.",
                 "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
