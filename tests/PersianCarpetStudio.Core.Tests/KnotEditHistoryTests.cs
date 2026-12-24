@@ -356,4 +356,45 @@ public sealed class KnotEditHistoryTests
     }
 
 
+
+    [Fact]
+    public void MultiRowBorderPattern_LeftRowsUseRotatedMotifThicknessAndSupportUndoRedo()
+    {
+        var grid = new KnotGrid(10, 12);
+        grid.SetColorIndex(0, 0, 1);
+        grid.SetColorIndex(1, 0, 2);
+        grid.SetColorIndex(0, 1, 3);
+        grid.SetColorIndex(1, 1, 4);
+        grid.SetColorIndex(0, 2, 5);
+        grid.SetColorIndex(1, 2, 6);
+        var before = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 1, 2);
+
+        var changed = history.RepeatMultiRowBorderPattern(
+            selection, CarpetBorderSides.Left, rows: 2, motifGap: 1, rowGap: 1);
+
+        Assert.True(changed > 0);
+        // A 2x3 source becomes a 3x2 vertical tile. The second row therefore
+        // starts three knots plus the one-knot row gap after the first row.
+        Assert.Equal(1, grid.GetColorIndex(2, 0));
+        Assert.Equal(3, grid.GetColorIndex(1, 0));
+        Assert.Equal(5, grid.GetColorIndex(0, 0));
+        Assert.Equal(2, grid.GetColorIndex(2, 1));
+        Assert.Equal(4, grid.GetColorIndex(1, 1));
+        Assert.Equal(6, grid.GetColorIndex(0, 1));
+        Assert.Equal(1, grid.GetColorIndex(6, 0));
+        Assert.Equal(3, grid.GetColorIndex(5, 0));
+        Assert.Equal(5, grid.GetColorIndex(4, 0));
+        Assert.Equal(2, grid.GetColorIndex(6, 1));
+        Assert.Equal(4, grid.GetColorIndex(5, 1));
+        Assert.Equal(6, grid.GetColorIndex(4, 1));
+        Assert.Equal(0, grid.GetColorIndex(3, 0));
+
+        var after = grid.ToArray();
+        Assert.True(history.Undo());
+        Assert.Equal(before, grid.ToArray());
+        Assert.True(history.Redo());
+        Assert.Equal(after, grid.ToArray());
+    }
 }
