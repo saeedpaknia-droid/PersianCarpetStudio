@@ -53,4 +53,31 @@ public sealed class PaletteIndexRasterizerTests
         Assert.Throws<OperationCanceledException>(() =>
             PaletteIndexRasterizer.ToBgra32([0], palette, cancellation.Token));
     }
+
+    [Fact]
+    public void WriteBgra32_WritesHighPaletteIndexWithoutTruncation()
+    {
+        var colors = Enumerable.Range(0, 257)
+            .Select(index => new PaletteColor((byte)index, (byte)(index / 2), (byte)(255 - index)))
+            .ToArray();
+        colors[256] = new PaletteColor(12, 34, 56, 78);
+        var palette = new CarpetPalette(colors);
+        Span<byte> destination = stackalloc byte[4];
+
+        PaletteIndexRasterizer.WriteBgra32(256, palette, destination);
+
+        Assert.Equal(new byte[] { 56, 34, 12, 78 }, destination.ToArray());
+    }
+
+    [Fact]
+    public void WriteBgra32_RejectsInvalidIndexAndShortDestination()
+    {
+        var palette = new CarpetPalette([new PaletteColor(1, 2, 3)]);
+        Span<byte> destination = stackalloc byte[4];
+
+        Assert.Throws<InvalidDataException>(() =>
+            PaletteIndexRasterizer.WriteBgra32(256, palette, destination));
+        Assert.Throws<ArgumentException>(() =>
+            PaletteIndexRasterizer.WriteBgra32(0, palette, destination[..3]));
+    }
 }
