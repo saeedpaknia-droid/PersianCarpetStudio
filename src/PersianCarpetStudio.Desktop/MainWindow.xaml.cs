@@ -2124,6 +2124,17 @@ public partial class MainWindow : Window
         }
 
         var analysis = CarpetAnalyzer.Analyze(_currentDocument);
+        if (analysis.OmittedColorCount > 0)
+        {
+            MessageBox.Show(this,
+                $"This project uses {analysis.UsedColorCount:N0} distinct colors, above the interactive yarn-profile limit of {CarpetAnalyzer.MaximumDetailedColorCount:N0}. Convert the image to a 1–256 color weaving palette before assigning yarn profiles.",
+                "Too many colors for yarn profiles",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            StatusText.Text = "Yarn profiles not opened: reduce the source image to a weaving palette first.";
+            return;
+        }
+
         var usedColors = analysis.Colors.Where(color => color.KnotCount > 0).ToArray();
         var dialog = new Window
         {
@@ -2715,11 +2726,17 @@ public partial class MainWindow : Window
     {
         if (_currentDocument is null) return;
         var report = CarpetAnalyzer.Analyze(_currentDocument);
-        var lines = report.Colors.Where(c => c.KnotCount > 0)
-            .OrderByDescending(c => c.KnotCount)
-            .Select(c => $"#{c.Color.Red:X2}{c.Color.Green:X2}{c.Color.Blue:X2}  {c.KnotCount:N0} knots  ({c.Percentage:0.00}%)");
+        var topColors = report.Colors.Take(20)
+            .Select(c => $"#{c.Color.Red:X2}{c.Color.Green:X2}{c.Color.Blue:X2}  {c.KnotCount:N0} knots  ({c.Percentage:0.00}%)")
+            .ToArray();
+        var colorDetails = report.OmittedColorCount > 0
+            ? $"Detailed color rows omitted for memory safety ({report.OmittedColorCount:N0} distinct colors). Convert to a 1–256 color weaving palette for per-color yarn management."
+            : string.Join("\n", topColors) +
+              (report.Colors.Count > topColors.Length
+                  ? $"\nShowing the 20 most-used colors of {report.UsedColorCount:N0}."
+                  : string.Empty);
         var symmetry = CarpetSymmetryAnalyzer.Analyze(_currentDocument);
-        var message = $"Total knots: {report.TotalKnots:N0}\nGrid: {report.WidthKnots:N0} × {report.HeightKnots:N0} knots\nApprox. physical size: {report.WidthCentimeters:0.0} × {report.HeightCentimeters:0.0} cm\nUsed colors: {report.UsedColorCount}\n\nStructural symmetry (exact palette matches):\nHorizontal: {symmetry.HorizontalPercent:0.0}%\nVertical: {symmetry.VerticalPercent:0.0}%\n\nColor usage:\n" + string.Join("\n", lines);
+        var message = $"Total knots: {report.TotalKnots:N0}\nGrid: {report.WidthKnots:N0} × {report.HeightKnots:N0} knots\nApprox. physical size: {report.WidthCentimeters:0.0} × {report.HeightCentimeters:0.0} cm\nUsed colors: {report.UsedColorCount:N0}\n\nStructural symmetry (exact palette matches):\nHorizontal: {symmetry.HorizontalPercent:0.0}%\nVertical: {symmetry.VerticalPercent:0.0}%\n\nColor usage:\n" + colorDetails;
         MessageBox.Show(this, message, "Carpet analysis", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
