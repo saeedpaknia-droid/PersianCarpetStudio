@@ -2,7 +2,7 @@ name: Windows CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, work/carpet-training-dataset-pipeline ]
     paths:
       - "src/**"
       - "tests/**"
@@ -14,7 +14,7 @@ on:
       - "NuGet.Config"
       - ".github/workflows/ci.yml"
   pull_request:
-    branches: [ main ]
+    branches: [ main, work/carpet-training-dataset-pipeline ]
     paths:
       - "src/**"
       - "tests/**"
