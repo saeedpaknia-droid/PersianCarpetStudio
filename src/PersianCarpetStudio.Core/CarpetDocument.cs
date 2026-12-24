@@ -41,8 +41,14 @@ public sealed class CarpetDocument
             : new Dictionary<int, YarnMaterialProfile>(yarnProfiles);
         foreach (var pair in _yarnProfiles)
         {
-            if ((uint)pair.Key >= (uint)palette.Count || pair.Value is null)
-                throw new ArgumentException("Yarn profiles must reference valid palette entries.", nameof(yarnProfiles));
+            var profile = pair.Value;
+            if ((uint)pair.Key >= (uint)palette.Count || profile is null ||
+                string.IsNullOrWhiteSpace(profile.MaterialName) ||
+                !double.IsFinite(profile.GramsPerThousandKnots) || profile.GramsPerThousandKnots <= 0 ||
+                !double.IsFinite(profile.InventoryGrams) || profile.InventoryGrams < 0 ||
+                !double.IsFinite(profile.PricePerKilogram) || profile.PricePerKilogram < 0 ||
+                !double.IsFinite(profile.PackageWeightGrams) || profile.PackageWeightGrams < 0)
+                throw new ArgumentException("Yarn profiles must contain valid material, calibration, stock, price, and package-weight values and reference valid palette entries.", nameof(yarnProfiles));
         }
 
         _yarnStockMovements = yarnStockMovements?.ToArray() ?? Array.Empty<YarnStockMovement>();
