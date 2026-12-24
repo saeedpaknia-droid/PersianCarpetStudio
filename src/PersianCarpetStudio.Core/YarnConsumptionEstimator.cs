@@ -49,6 +49,7 @@ public static class YarnConsumptionEstimator
         ValidateCalibration(gramsPerThousandKnots, nameof(gramsPerThousandKnots));
 
         var analysis = CarpetAnalyzer.Analyze(document);
+        EnsureCompleteColorDetails(analysis);
         var profiles = analysis.Colors.ToDictionary(
             usage => usage.PaletteIndex,
             usage => document.YarnProfiles.TryGetValue(usage.PaletteIndex, out var existing)
@@ -71,6 +72,7 @@ public static class YarnConsumptionEstimator
         ValidateWaste(wastePercent);
 
         var analysis = CarpetAnalyzer.Analyze(document);
+        EnsureCompleteColorDetails(analysis);
         var colors = new List<YarnColorEstimate>(analysis.UsedColorCount);
         foreach (var usage in analysis.Colors)
         {
@@ -139,6 +141,14 @@ public static class YarnConsumptionEstimator
             totalWithWaste - totalBase,
             totalWithWaste,
             Array.AsReadOnly(colors.ToArray()));
+    }
+
+
+    private static void EnsureCompleteColorDetails(CarpetAnalysisResult analysis)
+    {
+        if (analysis.OmittedColorCount > 0)
+            throw new InvalidOperationException(
+                $"Yarn estimation requires complete per-color profiles. This map uses {analysis.UsedColorCount:N0} colors, above the interactive limit of {CarpetAnalyzer.MaximumDetailedColorCount:N0}. Convert it to a 1–256 color weaving palette first.");
     }
 
     private static void ValidateCalibration(double value, string parameterName)
