@@ -2381,7 +2381,7 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK, MessageBoxImage.Information);
             StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g; packages to buy {totalPackages:N0}; package-based cost {packageCost:N0}.";
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             ShowError("Yarn calculation failed", ex);
         }
@@ -2427,7 +2427,7 @@ public partial class MainWindow : Window
                 estimate = YarnConsumptionEstimator.Estimate(_currentDocument, calibration, wastePercent);
             }
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             ShowError("Yarn report calculation failed", ex);
             return;
