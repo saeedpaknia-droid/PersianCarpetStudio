@@ -1,16 +1,13 @@
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using PersianCarpetStudio.Application;
 using PersianCarpetStudio.Core;
 
 namespace PersianCarpetStudio.Desktop;
 
 internal static class CarpetImageImporter
 {
-    // Keep decoded image buffers and the exact-color index map within the same
-    // practical CPU-memory envelope used by the current ONNX source-input path.
-    public const long MaximumImportPixelCount = 8_000_000;
-
     public static (CarpetDocument Document, BitmapSource Preview) Load(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -29,7 +26,7 @@ internal static class CarpetImageImporter
             throw new InvalidDataException("The selected image does not contain a bitmap frame.");
 
         var metadataFrame = metadataDecoder.Frames[0];
-        ValidateDimensions(metadataFrame.PixelWidth, metadataFrame.PixelHeight);
+        CarpetImageImportLimits.ValidateDimensions(metadataFrame.PixelWidth, metadataFrame.PixelHeight);
 
         var frame = BitmapFrame.Create(
             uri,
@@ -75,16 +72,3 @@ internal static class CarpetImageImporter
         return (document, bgra);
     }
 
-    internal static void ValidateDimensions(int width, int height)
-    {
-        if (width <= 0 || height <= 0)
-            throw new InvalidDataException("The selected image has invalid dimensions.");
-
-        var pixelCount = (long)width * height;
-        if (pixelCount > MaximumImportPixelCount)
-            throw new InvalidDataException(
-                $"Image import is limited to {MaximumImportPixelCount:N0} pixels to protect memory. " +
-                "Resize the image before importing it.");
-    }
-
-}
