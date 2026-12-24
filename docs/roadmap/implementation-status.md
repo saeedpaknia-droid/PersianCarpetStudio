@@ -74,3 +74,10 @@
 - Large-map display previews are sampled with nearest-neighbor to at most 16 million display pixels. This is display-only; the source knot grid and full-resolution exports are preserved. Detailed profiling and viewport/tile-level rendering remain future optimization work.
 - Yarn mass and cost are estimates based on user-supplied calibration, stock, and prices.
 - The Windows workflow builds an Inno Setup installer EXE and a self-contained portable ZIP. The installer is not code-signed yet.
+
+
+## Latest training-pipeline verification (2026-12-24)
+- Python Training Pipeline Tests completed successfully on commit `f7117f92eae1d31f7991b19b92990cebee26a0f5`; syntax check, unit tests, raw asset verification/import, visual-review packaging, synthetic candidate generation, indexed-resize metrics, and the Derakhti map 4 registration audit all completed successfully. Run: [51642126108](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51642126108).
+- The run uploaded the Derakhti registration diagnostics artifact `derakhti-map-04-registration-review` (artifact ID `17790878794`), visual-review package `carpet-pair-visual-review` (artifact ID `17790744178`), synthetic candidate package `synthetic-index-preserving-candidates` (artifact ID `17791700262`), and complete source archive (artifact ID `17790848732`).
+- Derakhti feature registration used SIFT and RANSAC: 1,026 ratio-test matches, 647 inliers (63.06% inlier ratio), 100% original-canvas overlap, and 96.0331% palette-index agreement after warping. The overlay was generated and visually inspected; this is strong preliminary geometric evidence, but repetitive motifs and feature-match ambiguity mean it is not an independent human approval or production training-pair acceptance.
+- The synthetic candidate report contains 10 resize candidates across the checked-in designs. All remain explicitly marked diagnostic-only / not approved as training pairs; synthetic resize labels are not recovered ground truth from the RGB derivatives.
