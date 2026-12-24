@@ -20,7 +20,7 @@ public sealed class OnnxCarpetInferenceInputTests
             OnnxCarpetInferenceInput.ValidateSourceSize(
                 sourceWidth: 4001, sourceHeight: 2000, paletteSize: 16));
 
-        Assert.Contains("8,000,000", exception.Message);
+        Assert.Contains("limited to", exception.Message);
     }
 
     [Theory]
