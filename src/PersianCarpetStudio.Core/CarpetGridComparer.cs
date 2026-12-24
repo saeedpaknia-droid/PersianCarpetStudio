@@ -24,8 +24,16 @@ public static class CarpetGridComparer
         if (reference.Width != candidate.Width || reference.Height != candidate.Height)
             throw new ArgumentException("Knot maps must have identical dimensions for an exact comparison.", nameof(candidate));
 
-        var referenceColors = new HashSet<int>();
-        var candidateColors = new HashSet<int>();
+        var maximumIndex = 0;
+        for (var y = 0; y < reference.Height; y++)
+        for (var x = 0; x < reference.Width; x++)
+        {
+            maximumIndex = Math.Max(maximumIndex, reference.GetColorIndex(x, y));
+            maximumIndex = Math.Max(maximumIndex, candidate.GetColorIndex(x, y));
+        }
+
+        var referenceColors = new PaletteIndexUsage(maximumIndex);
+        var candidateColors = new PaletteIndexUsage(maximumIndex);
         long mismatches = 0;
         for (var y = 0; y < reference.Height; y++)
         for (var x = 0; x < reference.Width; x++)
@@ -38,7 +46,9 @@ public static class CarpetGridComparer
         }
 
         var total = (long)reference.Width * reference.Height;
-        var missing = referenceColors.Where(index => !candidateColors.Contains(index)).Order().ToArray();
+        var missing = referenceColors.Indices
+            .Where(index => !candidateColors.Contains(index))
+            .ToArray();
         return new CarpetGridComparisonReport(
             reference.Width,
             reference.Height,
