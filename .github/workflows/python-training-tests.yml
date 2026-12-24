@@ -38,9 +38,12 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: python -m pip install --upgrade pip numpy pillow opencv-python-headless
-      - name: Syntax-check raw asset importer
-        run: python -m py_compile training/import_raw_gali_archive.py
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pillow opencv-python-headless onnx onnxruntime
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Syntax-check training pipeline
+        run: python -m compileall -q training
       - name: Run training pipeline unit tests
         run: python -m unittest discover -s training/tests -p "test_*.py" -v
       - name: Configure Git commit identity
