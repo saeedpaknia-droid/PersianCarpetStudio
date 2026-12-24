@@ -145,6 +145,9 @@ public sealed class OnnxCarpetReconstructionEngine
         if (paletteSize <= 0)
             throw new ArgumentOutOfRangeException(nameof(paletteSize));
 
+        // Keep this public conversion helper under the same allocation and CPU limits as
+        // the ONNX inference path, before allocating a grid or scanning caller-owned logits.
+        ValidateOutputSize(targetWidth, targetHeight, paletteSize);
         var expectedLength = checked(checked(targetWidth * targetHeight) * paletteSize);
         if (logits.Length != expectedLength)
             throw new ArgumentException("Logit count does not match the requested grid and palette dimensions.", nameof(logits));
