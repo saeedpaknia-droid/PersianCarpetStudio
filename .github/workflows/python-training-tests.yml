@@ -72,6 +72,18 @@ jobs:
       - name: Evaluate indexed resize quality metrics
         if: github.event_name == 'push'
         run: python training/evaluate_index_resize_quality.py --candidate-index synthetic-index-candidates/candidate-index.json --repository-root . --output synthetic-index-candidates/quality-metrics.json
+      - name: Run checked-in feature registration audit for Derakhti map 4
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p registration-review/Derakhti
+          python training/register_bitmap_pair.py \
+            --original "data/raw/Derakhti/derkhti orginal.bmp" \
+            --output "data/raw/Derakhti/9derakhti.bmp" \
+            --report registration-review/Derakhti/registration.json \
+            --warped-output registration-review/Derakhti/registered-indexed.bmp \
+            --overlay-output registration-review/Derakhti/overlay.png \
+            --overlap-mask-output registration-review/Derakhti/overlap-mask.png \
+            --difference-output registration-review/Derakhti/index-difference.png
       - name: Create complete source repository ZIP
         if: github.event_name == 'push'
         run: git archive --format=zip --output PersianCarpetStudio-source.zip HEAD
@@ -97,5 +109,13 @@ jobs:
         with:
           name: synthetic-index-preserving-candidates
           path: synthetic-index-candidates/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Derakhti registration diagnostics
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: derakhti-map-04-registration-review
+          path: registration-review/Derakhti/
           if-no-files-found: error
           retention-days: 14
