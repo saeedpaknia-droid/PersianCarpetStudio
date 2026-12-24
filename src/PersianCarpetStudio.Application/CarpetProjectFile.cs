@@ -9,7 +9,7 @@ public static class CarpetProjectFile
 {
     public const int CurrentSchemaVersion = 4;
     public const int MaximumKnotCount = 40_000_000;
-    public const int MaximumPaletteColors = 256;
+    public const int MaximumPaletteColors = CarpetPalette.MaximumColorCount;
     public const long MaximumProjectFileBytes = 512L * 1024 * 1024;
 
     private static readonly JsonSerializerOptions Options = new()
@@ -128,7 +128,8 @@ public static class CarpetProjectFile
                     string.IsNullOrWhiteSpace(profile.MaterialName) ||
                     !double.IsFinite(profile.GramsPerThousandKnots) || profile.GramsPerThousandKnots <= 0 ||
                     !double.IsFinite(profile.InventoryGrams) || profile.InventoryGrams < 0 ||
-                    !double.IsFinite(profile.PricePerKilogram) || profile.PricePerKilogram < 0)
+                    !double.IsFinite(profile.PricePerKilogram) || profile.PricePerKilogram < 0 ||
+                    !double.IsFinite(profile.PackageWeightGrams) || profile.PackageWeightGrams < 0)
                     throw new InvalidDataException($"The project contains an invalid yarn profile for palette index {pair.Key}.");
             }
         }
