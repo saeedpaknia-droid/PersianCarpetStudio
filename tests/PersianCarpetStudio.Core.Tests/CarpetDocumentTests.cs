@@ -46,12 +46,13 @@ public sealed class CarpetDocumentTests
     }
 
     [Fact]
-    public void Palette_RejectsMoreThanMaximumColorCount()
+    public void Palette_AcceptsMoreThan256ColorsForSourceImages()
     {
-        var colors = Enumerable.Range(0, CarpetPalette.MaximumColorCount + 1)
+        var colors = Enumerable.Range(0, CarpetPalette.MaximumWeavingColorCount + 1)
             .Select(index => new PaletteColor((byte)(index % 256), (byte)(index / 256), 0));
+        var palette = new CarpetPalette(colors);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new CarpetPalette(colors));
+        Assert.Equal(CarpetPalette.MaximumWeavingColorCount + 1, palette.Count);
     }
 
     [Fact]
