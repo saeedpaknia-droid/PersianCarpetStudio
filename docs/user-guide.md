@@ -50,7 +50,12 @@
 - Select Print / Save as PDF, choose a printer, or select Microsoft Print to PDF in the Windows printer list. Check the paper size and scaling options in the Windows print dialog before confirming.
 - The original knot grid is not resized or modified by print tiling; the tiles are only a page layout for output.
 
-## 9. Experimental AI resize
+## 9. Project-file limits and recovery
+- A saved .pcstudio project supports up to 40,000,000 knots, a palette of up to 256 colors, and a file size of up to 512 MiB.
+- When a project exceeds one of these limits, saving or opening is rejected with a clear validation error. Saving writes to a separate temporary file and only replaces the previous project after serialization and disk flush succeed.
+- Keep a separate backup before major design changes. The application does not silently reduce grid resolution or merge palette colors to fit these limits.
+
+## 10. Experimental AI resize
 
 - The Windows installer and portable ZIP include the latest successful checksum-verified model artifact when one is available. When bundled, the editor detects it automatically and no separate download is required.
 - For a package without a bundled model, open the repository's Actions page, download `experimental-carpet-reconstruction-onnx` from a successful **Train experimental palette-index ONNX model** run, and extract the ONNX file and JSON manifest into the same folder. In the editor, enter the target knot dimensions and select **Experimental AI resize (ONNX)**, then choose the manifest.
@@ -58,4 +63,3 @@
 - When inference finishes, compare Original, Nearest-neighbor baseline, and Experimental AI result. Select **Apply AI result** only after reviewing the differences; Cancel keeps the source map.
 - This is an experimental self-supervised model, not a production-quality general carpet reconstruction system. Its reported gain over nearest-neighbor is small and was measured on synthetic downsampling of one held-out design. It does not prove reliability on arbitrary carpets.
 - The current full-frame CPU limit is 2,000,000 output knots and 40,000,000 palette logits. Tiled AI inference is not implemented.
-
