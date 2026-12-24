@@ -53,7 +53,9 @@ jobs:
         run: mkdir -p artifacts/diagnostics
       - name: Build
         shell: bash
-        run: dotnet build PersianCarpetStudio.sln --configuration Release --no-restore -p:EnableWindowsTargeting=true --verbosity normal -bl:artifacts/diagnostics/build.binlog 2>&1 | tee artifacts/diagnostics/build.log
+        run: |
+          set -o pipefail
+          dotnet build PersianCarpetStudio.sln --configuration Release --no-restore -p:EnableWindowsTargeting=true --verbosity normal -bl:artifacts/diagnostics/build.binlog 2>&1 | tee artifacts/diagnostics/build.log
       - name: Test
         if: success()
         run: dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=core-tests.trx" --results-directory artifacts/diagnostics
