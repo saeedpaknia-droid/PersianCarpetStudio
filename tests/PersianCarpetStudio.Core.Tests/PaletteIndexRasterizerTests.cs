@@ -80,4 +80,45 @@ public sealed class PaletteIndexRasterizerTests
         Assert.Throws<ArgumentException>(() =>
             PaletteIndexRasterizer.WriteBgra32(0, palette, destination.AsSpan(0, 3)));
     }
+
+    [Fact]
+    public void ToIndexed8_CopiesGridWithoutTruncatingValidPaletteIndices()
+    {
+        var grid = new KnotGrid(3, 1);
+        grid.SetColorIndex(0, 0, 0);
+        grid.SetColorIndex(1, 0, 255);
+        grid.SetColorIndex(2, 0, 17);
+
+        var pixels = PaletteIndexRasterizer.ToIndexed8(grid, 256);
+
+        Assert.Equal(new byte[] { 0, 255, 17 }, pixels);
+    }
+
+    [Fact]
+    public void ToIndexed8_RejectsPaletteIndicesOutsideIndexedPalette()
+    {
+        var grid = new KnotGrid(2, 1);
+        grid.SetColorIndex(1, 0, 2);
+
+        var exception = Assert.Throws<InvalidDataException>(() =>
+            PaletteIndexRasterizer.ToIndexed8(grid, 2));
+
+        Assert.Contains("Indexed8 palette contains 2 colors", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(257)]
+    public void ToIndexed8_RejectsPaletteSizesOutsideIndexed8Range(int paletteCount)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            PaletteIndexRasterizer.ToIndexed8(new KnotGrid(1, 1), paletteCount));
+    }
+
+    [Fact]
+    public void ToIndexed8_RejectsBitmapDimensionsBeforeAllocatingPixelBuffer()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            PaletteIndexRasterizer.ToIndexed8(new KnotGrid(65_536, 1), 1));
+    }
 }
