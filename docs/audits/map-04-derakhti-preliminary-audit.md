@@ -63,3 +63,21 @@ Nearest-palette distance distribution: 0: 1,792,992 pixels; 1: 78,589; sqrt(2): 
 3. Inspect overlays and boundary disagreements; evaluate registration separately from palette agreement.
 4. Keep this map's original and output within the same project split.
 5. Do not treat this pair as an independent validation project or train a production model from it alone.
+
+
+## Geometric registration follow-up (2026-12-24)
+
+A checked-in feature-registration audit was run by GitHub Actions on commit `f7117f92eae1d31f7991b19b92990cebee26a0f5`. The run completed successfully: [Python Training Pipeline Tests — run 51642126108](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51642126108).
+
+| Metric | Result |
+|---|---:|
+| Feature detector | SIFT |
+| Ratio-test matches | 1,026 |
+| RANSAC inliers | 647 |
+| Inlier ratio | 63.0604% |
+| Registered overlap of original canvas | 100.0000% |
+| Palette-index agreement within overlap | 96.0331% (871,850 / 907,864 pixels) |
+
+The transform is close to a uniform scale (approximately 0.679 × horizontally and 0.686 × vertically) with negligible translation/projective terms. The generated overlay was visually inspected and shows the main composition and border motifs aligned across the canvas. The difference image still contains scattered index disagreements, so this is not pixel-perfect identity.
+
+The run's artifact `derakhti-map-04-registration-review` (artifact ID `17790878794`) contains the registration JSON, registered indexed BMP, overlay, overlap mask, and index-difference image. These results strengthen the preliminary alignment evidence, but feature matching on repetitive carpet motifs can still be ambiguous. A human reviewer must approve the pair before it is treated as ground-truth training data; it remains unapproved at this stage.
