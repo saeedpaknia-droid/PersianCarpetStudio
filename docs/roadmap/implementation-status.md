@@ -5,8 +5,14 @@
 - Consistent Persian navy-and-gold desktop visual system with shared button, textbox, combo-box, list, tooltip, and focus/hover styling; coordinated project panels, scrollable tool groups, and a compact workspace status bar.
 - Main workspace visual refresh: branded Persian/English header, grouped file/export/print and view/edit toolbars, wider editor side panels, dedicated palette overview with clickable exact-index swatches, and an embedded live sampled 3D relief thumbnail that refreshes after knot-map rendering.
 - Matching navy/gold styling across 3D, print-preview chrome, AI reconstruction, smart-resize, resize-comparison, yarn-consumption, and stock-ledger windows; printable page surfaces intentionally remain white.
+- The core `KnotGrid` enforces a shared 40-million-knot allocation ceiling before allocating its backing array; resize, conversion, and project persistence use the same limit.
 - Exact RGBA palette and integer knot-grid model; converted weaving palettes are limited to 256 colors while source-image palettes preserve all exact decoded RGBA colors, and yarn profiles are validated for material name, calibration, inventory, price, and package weight.
 - BMP/PNG import with exact decoded RGBA color retention.
+- Bounded image import: WPF reads bitmap metadata and rejects source images above 8 million pixels before full decode and grid allocation; the validated image stream is reused for pixel extraction.
+- Asynchronous preview snapshots retain 32-bit palette indices, so source-image projects with more than 256 exact RGBA colors render without byte-index overflow.
+- Yarn consumption, purchase planning, and stock summaries reject non-finite arithmetic results instead of emitting infinite estimates or costs.
+- Yarn stock CSV text fields neutralize spreadsheet formula prefixes (including after invisible Unicode formatting characters) while preserving numeric values as numeric cells.
+- ONNX model manifests require a sibling `.onnx` filename and reject model symlinks resolving outside the package directory.
 - ONNX model manifests require a sibling `.onnx` filename and reject model symlinks resolving outside the package directory.
 - Yarn stock CSV text fields neutralize spreadsheet formula prefixes (including after invisible Unicode formatting characters) while preserving numeric values as numeric cells.
 - Yarn consumption, purchase planning, and stock summaries reject non-finite arithmetic results instead of emitting infinite estimates or costs.
