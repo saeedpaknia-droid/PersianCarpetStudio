@@ -30,23 +30,22 @@ public static class CarpetFrameSideThicknessAnalyzer
         if (horizontalLength < 2 || verticalLength < 2)
             throw new ArgumentException("The grid is too small for the requested side-thickness sampling.", nameof(grid));
 
-        var colorCount = GetColorCount(grid);
         return new CarpetFrameSideThickness(
-            MeasureDepth(maxThickness, colorCount, depth =>
-                Histogram(horizontalLength, colorCount,
+            MeasureDepth(maxThickness, depth =>
+                Histogram(horizontalLength,
                     index => grid.GetColorIndex(inset + trim + index, inset + depth)), similarityThreshold),
             MeasureDepth(maxThickness, colorCount, depth =>
                 Histogram(horizontalLength, colorCount,
                     index => grid.GetColorIndex(inset + trim + index, grid.Height - inset - 1 - depth)), similarityThreshold),
-            MeasureDepth(maxThickness, colorCount, depth =>
-                Histogram(verticalLength, colorCount,
+            MeasureDepth(maxThickness, depth =>
+                Histogram(verticalLength,
                     index => grid.GetColorIndex(inset + depth, inset + trim + index)), similarityThreshold),
             MeasureDepth(maxThickness, colorCount, depth =>
                 Histogram(verticalLength, colorCount,
                     index => grid.GetColorIndex(grid.Width - inset - 1 - depth, inset + trim + index)), similarityThreshold));
     }
 
-    private static int MeasureDepth(int maxThickness, int colorCount, Func<int, double[]> histogram,
+    private static int MeasureDepth(int maxThickness, Func<int, Dictionary<int, double>> histogram,
         double threshold)
     {
         var baseline = histogram(0);
@@ -60,33 +59,32 @@ public static class CarpetFrameSideThicknessAnalyzer
         return thickness;
     }
 
-    private static double[] Histogram(int length, int colorCount, Func<int, int> getColor)
+    private static Dictionary<int, double> Histogram(int length, Func<int, int> getColor)
     {
-        var result = new double[colorCount];
+        var result = new Dictionary<int, double>();
         for (var index = 0; index < length; index++)
-            result[getColor(index)]++;
+        {
+            var color = getColor(index);
+            result[color] = result.GetValueOrDefault(color) + 1;
+        }
         return result;
     }
 
-    private static int GetColorCount(KnotGrid grid)
-    {
-        var maxColor = 0;
-        for (var y = 0; y < grid.Height; y++)
-        for (var x = 0; x < grid.Width; x++)
-            maxColor = Math.Max(maxColor, grid.GetColorIndex(x, y));
-        return maxColor + 1;
-    }
-
-    private static double Similarity(double[] left, double[] right)
+    private static double Similarity(
+        IReadOnlyDictionary<int, double> left,
+        IReadOnlyDictionary<int, double> right)
     {
         double dot = 0, leftNorm = 0, rightNorm = 0;
-        for (var index = 0; index < left.Length; index++)
+        foreach (var pair in left)
         {
-            dot += left[index] * right[index];
-            leftNorm += left[index] * left[index];
-            rightNorm += right[index] * right[index];
+            leftNorm += pair.Value * pair.Value;
+            if (right.TryGetValue(pair.Key, out var rightValue))
+                dot += pair.Value * rightValue;
         }
+        foreach (var value in right.Values)
+            rightNorm += value * value;
+
         if (leftNorm == 0 || rightNorm == 0) return 1;
-        return dot / Math.Sqrt(leftNorm * rightNorm);
+        return Math.Clamp(dot / Math.Sqrt(leftNorm * rightNorm), 0, 1);
     }
 }
