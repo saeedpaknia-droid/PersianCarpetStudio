@@ -71,29 +71,52 @@ internal static class CarpetRenderer
         return bitmap;
     }
 
-    // Synchronous full-resolution rendering remains available for exports and print.
+    // Full-resolution export rendering is tiled so peak temporary memory stays near
+    // one MiB instead of allocating a second BGRA buffer the size of the whole carpet.
     public static WriteableBitmap Render(CarpetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         var width = document.Grid.Width;
         var height = document.Grid.Height;
-        var stride = checked(width * 4);
-        var pixels = new byte[checked(stride * height)];
-        var palette = document.Palette;
+        CarpetBitmapLimits.ValidateDimensions(width, height);
 
-        for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
+        const int maximumTileWidth = 4096;
+        const int maximumTileHeight = 64;
+        var bufferWidth = Math.Min(width, maximumTileWidth);
+        var bufferHeight = Math.Min(height, maximumTileHeight);
+        var tilePixels = new byte[checked(bufferWidth * bufferHeight * 4)];
+        var palette = document.Palette;
+        var grid = document.Grid;
+        var bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+
+        for (var tileY = 0; tileY < height; tileY += maximumTileHeight)
         {
-            var color = palette[document.Grid.GetColorIndex(x, y)];
-            var offset = (y * stride) + (x * 4);
-            pixels[offset] = color.Blue;
-            pixels[offset + 1] = color.Green;
-            pixels[offset + 2] = color.Red;
-            pixels[offset + 3] = color.Alpha;
+            var tileHeight = Math.Min(maximumTileHeight, height - tileY);
+            for (var tileX = 0; tileX < width; tileX += maximumTileWidth)
+            {
+                var tileWidth = Math.Min(maximumTileWidth, width - tileX);
+                var tileStride = checked(tileWidth * 4);
+
+                for (var y = 0; y < tileHeight; y++)
+                for (var x = 0; x < tileWidth; x++)
+                {
+                    var paletteIndex = grid.GetColorIndex(tileX + x, tileY + y);
+                    var color = palette[paletteIndex];
+                    var offset = (y * tileStride) + (x * 4);
+                    tilePixels[offset] = color.Blue;
+                    tilePixels[offset + 1] = color.Green;
+                    tilePixels[offset + 2] = color.Red;
+                    tilePixels[offset + 3] = color.Alpha;
+                }
+
+                bitmap.WritePixels(
+                    new Int32Rect(tileX, tileY, tileWidth, tileHeight),
+                    tilePixels,
+                    tileStride,
+                    0);
+            }
         }
 
-        var bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
-        bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
         return bitmap;
     }
 }
