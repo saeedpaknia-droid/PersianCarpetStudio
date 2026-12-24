@@ -200,9 +200,9 @@ public sealed class CarpetProjectFileTests
         var original = new CarpetDocument("original", new KnotGrid(2, 2),
             new CarpetPalette([new PaletteColor(10, 20, 30)]), new CarpetDensity(30, 30));
         var invalidGrid = new KnotGrid(2, 2);
-        invalidGrid.SetColorIndex(0, 0, 1);
         var mutated = new CarpetDocument("mutated", invalidGrid,
             new CarpetPalette([new PaletteColor(40, 50, 60)]), new CarpetDensity(32, 32));
+        invalidGrid.SetColorIndex(0, 0, 1);
 
         try
         {
