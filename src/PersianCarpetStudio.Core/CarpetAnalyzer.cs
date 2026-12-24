@@ -51,11 +51,11 @@ public static class CarpetAnalyzer
             if (!detailsComplete) continue;
             if (counts!.TryGetValue(paletteIndex, out var currentCount))
             {
-                counts[paletteIndex] = checked(currentCount + 1);
+                counts![paletteIndex] = checked(currentCount + 1);
             }
             else if (counts!.Count < maximumColorDetails)
             {
-                counts.Add(paletteIndex, 1);
+                counts!.Add(paletteIndex, 1);
             }
             else
             {
