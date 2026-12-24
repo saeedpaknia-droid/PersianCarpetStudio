@@ -44,6 +44,7 @@ internal static class CarpetRenderer
                     capturedPixels = 0;
                     cancellationToken.ThrowIfCancellationRequested();
                     await Task.Yield();
+                    cancellationToken.ThrowIfCancellationRequested();
                 }
             }
         }
