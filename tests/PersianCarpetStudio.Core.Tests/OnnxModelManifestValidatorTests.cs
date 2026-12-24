@@ -103,7 +103,7 @@ public sealed class OnnxModelManifestValidatorTests
 
     [Theory]
     [InlineData("nested/model.onnx")]
-    [InlineData(@"nested\\model.onnx")]
+    [InlineData(@"nested\model.onnx")]
     public async Task ValidateAsync_RejectsModelFileInSubdirectory(string modelFile)
     {
         var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
