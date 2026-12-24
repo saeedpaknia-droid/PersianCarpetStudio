@@ -436,4 +436,31 @@ public sealed class KnotEditHistoryTests
         Assert.True(history.Redo());
         Assert.Equal(after, grid.ToArray());
     }
+
+    [Fact]
+    public void MultiRowBorderPattern_OverlappingSidesAndSafetyLimitFailWithoutMutation()
+    {
+        var grid = new KnotGrid(10, 12);
+        grid.SetColorIndex(0, 0, 1);
+        grid.SetColorIndex(1, 0, 2);
+        grid.SetColorIndex(0, 1, 3);
+        grid.SetColorIndex(1, 1, 4);
+        var original = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 1, 1);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            history.RepeatMultiRowBorderPattern(
+                selection, CarpetBorderSides.Top | CarpetBorderSides.Left,
+                rows: 1, motifGap: 0, rowGap: 0));
+        Assert.Equal(original, grid.ToArray());
+        Assert.False(history.CanUndo);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            history.RepeatMultiRowBorderPattern(
+                selection, CarpetBorderSides.Left,
+                rows: 2, motifGap: 0, rowGap: 0, maximumCells: 3));
+        Assert.Equal(original, grid.ToArray());
+        Assert.False(history.CanUndo);
+    }
 }
