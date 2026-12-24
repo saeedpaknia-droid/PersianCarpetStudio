@@ -21,6 +21,7 @@
 - In CARPET REGIONS, add a selected area as Medallion, Corner, Border, Motif, or Custom.
 - Four-corner, four-side border, and inner-frame commands create semantic layout regions.
 - Region suggestions are heuristic starting points. Inspect and adjust every suggestion manually.
+- Region suggestions are heuristic starting points and are generated only for maps with at most 512 distinct colors. Convert raw photographs to a bounded 1–256 color weaving palette before asking the app to infer medallions, corners, or borders.
 
 ## 4. Resize
 - Enter target knot dimensions.
