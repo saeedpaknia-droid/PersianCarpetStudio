@@ -13,7 +13,7 @@ public static class CarpetRegionDetector
     public static IReadOnlyList<CarpetRegionSuggestion> Suggest(CarpetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return Suggest(document.Grid);
+        return SuggestGrid(document.Grid);
     }
 
     /// <summary>
