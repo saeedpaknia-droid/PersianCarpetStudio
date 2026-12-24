@@ -24,13 +24,18 @@ public static class CarpetProjectFile
         var directory = Path.GetDirectoryName(fullPath)!;
         Directory.CreateDirectory(directory);
         var temporaryPath = fullPath + ".tmp-" + Guid.NewGuid().ToString("N");
+        var cells = document.Grid.ToArray();
+        var palette = document.Palette.ToArray();
+        if (cells.Any(index => index < 0 || index >= palette.Length))
+            throw new InvalidDataException("The carpet grid contains a knot that references an invalid palette index.");
+
         var data = new ProjectData(
             CurrentSchemaVersion,
             document.Name,
             document.Grid.Width,
             document.Grid.Height,
-            document.Grid.ToArray(),
-            document.Palette.ToArray(),
+            cells,
+            palette,
             document.Density.Horizontal,
             document.Density.Vertical,
             document.Regions.ToArray(),
