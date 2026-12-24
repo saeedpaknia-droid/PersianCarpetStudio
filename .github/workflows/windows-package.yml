@@ -2,7 +2,7 @@ name: Windows Desktop Package
 
 on:
   push:
-    branches: [ main, work/carpet-training-dataset-pipeline ]
+    branches: [ main ]
     paths:
       - "src/**"
       - "installer/**"
