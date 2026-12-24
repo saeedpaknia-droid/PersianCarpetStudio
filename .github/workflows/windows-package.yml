@@ -37,8 +37,15 @@ jobs:
       - name: Restore desktop app
         run: dotnet restore src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj
 
+      - name: Prepare publish diagnostics
+        shell: pwsh
+        run: New-Item -ItemType Directory -Path "artifacts/diagnostics" -Force | Out-Null
+
       - name: Publish self-contained Windows x64 app
-        run: dotnet publish src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/publish
+        shell: pwsh
+        run: |
+          dotnet publish src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/publish --verbosity normal -bl:artifacts/diagnostics/publish.binlog 2>&1 | Tee-Object -FilePath artifacts/diagnostics/publish.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Bundle latest verified experimental ONNX model when available
         shell: pwsh
@@ -146,6 +153,15 @@ jobs:
             "$hash  $([System.IO.Path]::GetFileName($file))"
           }
           Set-Content -Path "artifacts/SHA256SUMS.txt" -Value $lines -Encoding ascii
+
+      - name: Upload publish diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-publish-diagnostics
+          path: artifacts/diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload Windows installer, portable package, and checksums
         uses: actions/upload-artifact@v4
