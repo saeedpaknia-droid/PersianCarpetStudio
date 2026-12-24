@@ -13,7 +13,16 @@ public static class CarpetRegionDetector
     public static IReadOnlyList<CarpetRegionSuggestion> Suggest(CarpetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var grid = document.Grid;
+        return Suggest(document.Grid);
+    }
+
+    /// <summary>
+    /// Creates region proposals directly from a knot grid. This overload is useful for
+    /// inspection and analysis tools that do not need project metadata or a palette object.
+    /// </summary>
+    public static IReadOnlyList<CarpetRegionSuggestion> Suggest(KnotGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
         if (grid.Width < 12 || grid.Height < 12) return Array.Empty<CarpetRegionSuggestion>();
 
         var observedColors = new HashSet<int>();
@@ -184,31 +193,34 @@ public static class CarpetRegionDetector
         1 - HistogramSimilarity(grid, edgeX, edgeY, edgeWidth, edgeHeight,
             innerX, innerY, innerWidth, innerHeight);
 
-    private static double[] Histogram(KnotGrid grid, int x, int y, int width, int height)
+    private static Dictionary<int, double> Histogram(KnotGrid grid, int x, int y, int width, int height)
     {
-        var maxColor = 0;
+        // Palette indices are identifiers, not dense array offsets. Source images may
+        // contain sparse high indices, so allocate only entries actually present here.
+        var bins = new Dictionary<int, double>();
         for (var py = y; py < y + height; py++)
         for (var px = x; px < x + width; px++)
-            maxColor = Math.Max(maxColor, grid.GetColorIndex(px, py));
-        var bins = new double[maxColor + 1];
-        for (var py = y; py < y + height; py++)
-        for (var px = x; px < x + width; px++)
-            bins[grid.GetColorIndex(px, py)]++;
+        {
+            var color = grid.GetColorIndex(px, py);
+            bins[color] = bins.GetValueOrDefault(color) + 1;
+        }
         return bins;
     }
 
-    private static double Cosine(double[] left, double[] right)
+    private static double Cosine(
+        IReadOnlyDictionary<int, double> left,
+        IReadOnlyDictionary<int, double> right)
     {
-        var length = Math.Max(left.Length, right.Length);
         double dot = 0, leftNorm = 0, rightNorm = 0;
-        for (var i = 0; i < length; i++)
+        foreach (var pair in left)
         {
-            var a = i < left.Length ? left[i] : 0;
-            var b = i < right.Length ? right[i] : 0;
-            dot += a * b;
-            leftNorm += a * a;
-            rightNorm += b * b;
+            leftNorm += pair.Value * pair.Value;
+            if (right.TryGetValue(pair.Key, out var rightValue))
+                dot += pair.Value * rightValue;
         }
+        foreach (var value in right.Values)
+            rightNorm += value * value;
+
         if (leftNorm == 0 || rightNorm == 0) return 1;
         return Math.Clamp(dot / Math.Sqrt(leftNorm * rightNorm), 0, 1);
     }
@@ -221,23 +233,16 @@ public static class CarpetRegionDetector
         var ringTop = Math.Max(0, y - ringThickness);
         var ringRight = Math.Min(grid.Width, x + width + ringThickness);
         var ringBottom = Math.Min(grid.Height, y + height + ringThickness);
-        var maxColor = center.Length - 1;
 
         // Compare the candidate center with its immediate surrounding field, not
         // with the entire carpet (whose borders/corners can distort the score).
+        var surrounding = new Dictionary<int, double>();
         for (var py = ringTop; py < ringBottom; py++)
         for (var px = ringLeft; px < ringRight; px++)
         {
             if (px >= x && px < x + width && py >= y && py < y + height) continue;
-            maxColor = Math.Max(maxColor, grid.GetColorIndex(px, py));
-        }
-
-        var surrounding = new double[maxColor + 1];
-        for (var py = ringTop; py < ringBottom; py++)
-        for (var px = ringLeft; px < ringRight; px++)
-        {
-            if (px >= x && px < x + width && py >= y && py < y + height) continue;
-            surrounding[grid.GetColorIndex(px, py)]++;
+            var color = grid.GetColorIndex(px, py);
+            surrounding[color] = surrounding.GetValueOrDefault(color) + 1;
         }
 
         // Histogram distance is a local separation cue, not semantic shape recognition.
