@@ -1,0 +1,32 @@
+name: Import verified Moris raw assets
+
+on:
+  push:
+    branches:
+      - work/carpet-training-dataset-pipeline
+    paths:
+      - Moris.zip
+      - .github/workflows/import-moris.yml
+      - training/import_raw_moris_archive.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/carpet-training-dataset-pipeline
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install image validation dependency
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Verify, extract, commit, push, and read back both BMP files
+        run: python training/import_raw_moris_archive.py --archive Moris.zip --push
