@@ -21,7 +21,7 @@ internal static class CarpetRenderer
         var scale = sourcePixels <= maxPreviewPixels ? 1d : Math.Sqrt(maxPreviewPixels / sourcePixels);
         var previewWidth = Math.Max(1, (int)Math.Floor(sourceWidth * scale));
         var previewHeight = Math.Max(1, (int)Math.Floor(sourceHeight * scale));
-        var palette = document.Palette.ToArray();
+        var palette = document.Palette;
         // Source-image projects may retain more than 256 exact RGBA colors.
         // Store palette references as Int32 rather than truncating to an 8-bit index.
         var indices = new int[checked(previewWidth * previewHeight)];
@@ -53,20 +53,10 @@ internal static class CarpetRenderer
             cancellationToken).ConfigureAwait(true);
     }
 
-    private static BitmapSource RenderSnapshot(int width, int height, int[] indices, PaletteColor[] palette, CancellationToken cancellationToken)
+    private static BitmapSource RenderSnapshot(int width, int height, int[] indices, CarpetPalette palette, CancellationToken cancellationToken)
     {
         var stride = checked(width * 4);
-        var pixels = new byte[checked(stride * height)];
-        for (var offset = 0; offset < indices.Length; offset++)
-        {
-            if ((offset & 0x3FFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-            var color = palette[indices[offset]];
-            var target = offset * 4;
-            pixels[target] = color.Blue;
-            pixels[target + 1] = color.Green;
-            pixels[target + 2] = color.Red;
-            pixels[target + 3] = color.Alpha;
-        }
+        var pixels = PaletteIndexRasterizer.ToBgra32(indices, palette, cancellationToken);
 
         var bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
         bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
