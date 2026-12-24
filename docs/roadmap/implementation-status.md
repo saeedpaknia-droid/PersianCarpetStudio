@@ -53,8 +53,12 @@
 - Code signing, branded application icon, version tagging, and formal release process.
 - Accessibility, localization, and final usability review.
 
-## Current visual verification
-- The desktop WPF visual system includes the navy-and-gold workspace, coordinated secondary windows, a vector-drawn Persian-knot window icon applied across WPF windows, and explicit hover/selection/focus states for data grids and expanders. Recent renderer, importer, ONNX package, and yarn-accounting source changes were read back from GitHub. Multiple recent GitHub Actions jobs (including Linux cross-platform compile/Core-test jobs) ended before reporting any job steps or log blobs. A successful build, Core test run, Windows runtime screenshot, and visual regression check therefore remain outstanding, and the desktop work is not claimed as release-verified.
+## Latest automated verification (2026-12-24)
+- Cross-platform .NET CI completed successfully on commit `80044de68f16367a93876f8b11aeaaf004b17ea3`: restore and Release build succeeded with zero warnings and zero errors; all 354 Core tests passed (354/354, zero failures). The test result is retained in GitHub Actions artifact `dotnet-ci-diagnostics` for run [51640095492](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51640095492).
+- Windows Desktop Package completed successfully on commit `c33ebf440adab0b870735aea87276fba4ef64ac4`: self-contained win-x64 publish, ONNX model bundling, Inno Setup installer, portable ZIP, and SHA-256 manifest all completed. The package artifact is available from run [51639710589](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51639710589).
+- The generated outer package archive was downloaded and inspected: it contains `PersianCarpetStudio-Setup-win-x64.exe`, `PersianCarpetStudio-win-x64.zip`, and `SHA256SUMS.txt`. Both inner package hashes were recomputed and matched the manifest. The portable ZIP contains the desktop executable and the checksum-verified ONNX model plus manifest.
+- The package build commit and the later CI-verification commit differ only in tests and the CI workflow; application source and installer configuration are unchanged between them.
+- These checks establish successful compilation, Core tests, and package creation. They do not establish interactive installation/launch on a physical Windows 10/11 machine, code-signing, UI automation, or visual regression coverage.
 
 ## Important limitations
 - The current experimental ONNX model (run 51335665904) was trained on 3,072 synthetic patches from four hash-verified indexed original designs; Heris was held out for calibration and Derakhti for the independent final test. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
