@@ -65,7 +65,7 @@
 - The current experimental ONNX model (run 51335665904) was trained on 3,072 synthetic patches from four hash-verified indexed original designs; Heris was held out for calibration and Derakhti for the independent final test. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
 - On 2,097,152 independent synthetic test knots, calibrated model accuracy was 80.6146% versus 80.5785% for nearest-neighbor (about 758 additional correct indices, a 0.0361 percentage-point gain). Calibration accuracy was 78.0803% versus 78.0274%. This is a small synthetic benchmark improvement on one held-out design, not proof of meaningful real-carpet generalization.
 - ONNX Runtime CPU export parity passed for two dynamic source/target shapes, with maximum absolute logit errors below 0.000008.
-- The full-frame CPU inference engine enforces a limit of 2,000,000 output knots and 40,000,000 palette logits per run; tiled inference is not implemented yet.
+- The full-frame CPU inference engine enforces a limit of 2,000,000 output knots, 40,000,000 palette logits, and a 128 MiB raw logits buffer per run; tiled inference is not implemented yet.
 - ONNX input preparation also rejects source maps above 8,000,000 knots before allocating its 64 MB int64 index buffer; the boundary and over-limit cases have regression tests.
 - Five user-excluded derivatives remain outside all downstream pair-processing workflows; their raw files are preserved.
 - Nearest-neighbor resizing and median-cut palette reduction are deterministic algorithms, not AI.
@@ -85,9 +85,9 @@
 
 
 ## Branch integration review (2026-12-24)
-- The current development branch head `dce16391428bd65e4c7e088f1aeb32f9a5afae16` passed Cross-platform .NET CI run [51643918621](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51643918621): restore, Release build, Core tests, and diagnostics upload all succeeded.
-- Compared with `main` at `90961f9bcc005c7681c5a78da64c3cb9a1cfaada`, this branch is 443 commits ahead and 13 commits behind. The 13 incoming commits contain additional ONNX inference/package-validation code, WPF AI Resize integration, training/evaluation scripts, and tests.
-- Incoming changes overlap paths already changed on this branch, including `.github/workflows/ci.yml`, `.gitignore`, ONNX inference/service/manifest validation files, `MainWindow.xaml`, ONNX-related tests, and training README/dataset-preparation files. A clean integration cannot be assumed from the commit counts alone.
-- No merge or rebase has been performed. Preserve both lines of work and resolve overlapping files in a dedicated integration branch, then run the full .NET and Python workflows before proposing a merge.
-- The branch also has two older open documentation PRs (#52 and #53) targeting `main`; they are separate from this branch integration and should be deduplicated/reviewed rather than merged blindly.
-- The latest CI run uploaded `dotnet-ci-diagnostics` artifact ID `17792121096` (expires 2026-12-31).
+- Pull request [#55](https://github.com/saeedpaknia-droid/PersianCarpetStudio/pull/55) was merged into `work/carpet-training-dataset-pipeline` as commit `5637a45943133672d52f33b8c4c5e06c60a47945`. It adds the reconstruction evaluator and tests plus the dataset audit, model, training, and evaluation scripts.
+- The development branch history was then joined with `main` at `90961f9bcc005c7681c5a78da64c3cb9a1cfaada` using merge commit `cb8318e9f8e333706065c990c341c17c806009fd`, retaining the validated development tree. The only path present in main but not copied verbatim is the older `MainWindow.AiResize.cs`; its basic handler is superseded by the more complete `OnnxReconstructionCommands.cs` implementation already in the development branch, so copying it would create a duplicate event handler.
+- After history synchronization, the development branch compares as 447 commits ahead and 0 behind `main`. Its working tree retains the development versions of the ONNX inference engine, service, manifest/package validators, WPF UI, workflows, and training documentation.
+- The ONNX CPU output now has an additional 128 MiB raw logits-buffer cap alongside the existing 2,000,000-knot and 40,000,000-logit limits. A regression test covers the 128 MiB boundary.
+- The WPF/AI integration commit passed Cross-platform .NET CI (357/357 tests) and Python Training Pipeline Tests (34/34 tests) before the additional memory-cap regression test. The memory-cap change and merge-history commit are being verified by the latest branch-head CI.
+- The development branch has not been merged into `main`; the production/default branch remains unchanged. Physical Windows 10/11 UI launch, installer execution, signing, and formal release are still outstanding.
