@@ -360,7 +360,7 @@ public sealed class KnotEditHistory
 
         void TileVertical(int x)
         {
-            if (source.Height > _grid.Height || x < 0 || (long)x + source.Height > _grid.Width)
+            if (source.Width > _grid.Height || x < 0 || (long)x + source.Height > _grid.Width)
                 throw new ArgumentException("The requested left/right border rows do not fit inside the carpet; no knots were changed.");
             var count = (_grid.Height + motifGap) / (source.Width + motifGap);
             var used = count * source.Width + (count - 1) * motifGap;
@@ -397,12 +397,10 @@ public sealed class KnotEditHistory
         if (gap < 0 || gap > 100_000) throw new ArgumentOutOfRangeException(nameof(gap));
         var source = selection.CopyFrom(_grid);
         var cells = new Dictionary<int, int>();
-        var placed = 0;
         if ((sides & CarpetBorderSides.Top) != 0) Horizontal(0);
         if ((sides & CarpetBorderSides.Bottom) != 0) Horizontal(_grid.Height - source.Height);
         if ((sides & CarpetBorderSides.Left) != 0) Vertical(0);
         if ((sides & CarpetBorderSides.Right) != 0) Vertical(_grid.Width - source.Height);
-        if (placed > maximumCells) throw new InvalidOperationException("Border repeat exceeds the safety limit.");
         var changes = new List<Change>();
         foreach (var pair in cells)
         {
@@ -421,18 +419,27 @@ public sealed class KnotEditHistory
         }
         void Vertical(int x)
         {
-            if (source.Height > _grid.Height) throw new ArgumentException("Pattern is too tall for the vertical border.");
-            var count = (_grid.Height + gap) / (source.Height + gap);
-            var used = count * source.Height + (count - 1) * gap; var start = (_grid.Height - used) / 2;
-            for (var c=0;c<count;c++) for (var sy=0;sy<source.Height;sy++) for (var sx=0;sx<source.Width;sx++)
-                Add(x+source.Height-1-sy,start+c*(source.Height+gap)+sx,source.GetColorIndex(sx,sy));
+            // A 90-degree rotation swaps the motif's dimensions: its original
+            // width becomes the repeat length, while its height becomes thickness.
+            if (source.Width > _grid.Height || x < 0 || (long)x + source.Height > _grid.Width)
+                throw new ArgumentException("Rotated pattern does not fit along the vertical border.");
+            var count = (_grid.Height + gap) / (source.Width + gap);
+            var used = count * source.Width + (count - 1) * gap;
+            var start = (_grid.Height - used) / 2;
+            for (var c = 0; c < count; c++)
+            for (var sy = 0; sy < source.Height; sy++)
+            for (var sx = 0; sx < source.Width; sx++)
+                Add(x + source.Height - 1 - sy, start + c * (source.Width + gap) + sx,
+                    source.GetColorIndex(sx, sy));
         }
         void Add(int x,int y,int color)
         {
             if ((uint)x >= (uint)_grid.Width || (uint)y >= (uint)_grid.Height) throw new ArgumentException("Border motif falls outside the carpet.");
             var index=y*_grid.Width+x;
             if (cells.TryGetValue(index,out var old)) { if(old!=color) throw new InvalidOperationException("Motifs conflict at a corner; no knots were changed."); return; }
-            cells.Add(index,color); placed++;
+            cells.Add(index,color);
+            if (cells.Count > maximumCells)
+                throw new InvalidOperationException($"Border repeat exceeds the safety limit of {maximumCells:N0} knots.");
         }
     }
 
