@@ -162,4 +162,20 @@ public sealed class CarpetResizeQualityAnalyzerTests
         Assert.Equal(2, report.ReferenceUsedColors);
         Assert.Equal(2, report.CandidateUsedColors);
     }
+
+    [Fact]
+    public void Analyze_UsesSparseFallbackForIndicesOutsideProjectPaletteRange()
+    {
+        var reference = new KnotGrid(2, 1);
+        reference.SetColorIndex(0, 0, int.MaxValue);
+        reference.SetColorIndex(1, 0, 7);
+        var candidate = new KnotGrid(2, 1);
+        candidate.SetColorIndex(0, 0, int.MaxValue);
+        candidate.SetColorIndex(1, 0, 0);
+
+        var report = CarpetResizeQualityAnalyzer.Analyze(reference, candidate);
+
+        Assert.Equal(2, report.ReferenceUsedColors);
+        Assert.Equal(2, report.CandidateUsedColors);
+    }
 }
