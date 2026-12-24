@@ -82,3 +82,12 @@
 - The run uploaded the Derakhti registration diagnostics artifact `derakhti-map-04-registration-review` (artifact ID `17790878794`), visual-review package `carpet-pair-visual-review` (artifact ID `17790744178`), synthetic candidate package `synthetic-index-preserving-candidates` (artifact ID `17791700262`), and complete source archive (artifact ID `17790848732`).
 - Derakhti feature registration used SIFT and RANSAC: 1,026 ratio-test matches, 647 inliers (63.06% inlier ratio), 100% original-canvas overlap, and 96.0331% palette-index agreement after warping. The overlay was generated and visually inspected; this is strong preliminary geometric evidence, but repetitive motifs and feature-match ambiguity mean it is not an independent human approval or production training-pair acceptance.
 - The synthetic candidate report contains 10 resize candidates across the checked-in designs. All remain explicitly marked diagnostic-only / not approved as training pairs; synthetic resize labels are not recovered ground truth from the RGB derivatives.
+
+
+## Branch integration review (2026-12-24)
+- The current development branch head `dce16391428bd65e4c7e088f1aeb32f9a5afae16` passed Cross-platform .NET CI run [51643918621](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51643918621): restore, Release build, Core tests, and diagnostics upload all succeeded.
+- Compared with `main` at `90961f9bcc005c7681c5a78da64c3cb9a1cfaada`, this branch is 443 commits ahead and 13 commits behind. The 13 incoming commits contain additional ONNX inference/package-validation code, WPF AI Resize integration, training/evaluation scripts, and tests.
+- Incoming changes overlap paths already changed on this branch, including `.github/workflows/ci.yml`, `.gitignore`, ONNX inference/service/manifest validation files, `MainWindow.xaml`, ONNX-related tests, and training README/dataset-preparation files. A clean integration cannot be assumed from the commit counts alone.
+- No merge or rebase has been performed. Preserve both lines of work and resolve overlapping files in a dedicated integration branch, then run the full .NET and Python workflows before proposing a merge.
+- The branch also has two older open documentation PRs (#52 and #53) targeting `main`; they are separate from this branch integration and should be deduplicated/reviewed rather than merged blindly.
+- The latest CI run uploaded `dotnet-ci-diagnostics` artifact ID `17792121096` (expires 2026-12-31).
