@@ -54,4 +54,24 @@ public sealed class CarpetGridComparerTests
         Assert.Throws<ArgumentException>(() =>
             CarpetGridComparer.Compare(new KnotGrid(2, 2), new KnotGrid(3, 2)));
     }
+
+    [Fact]
+    public void Compare_HandlesSparseHighPaletteIndicesWithCompactUsageStorage()
+    {
+        var reference = new KnotGrid(3, 1);
+        reference.SetColorIndex(0, 0, 30_000_000);
+        reference.SetColorIndex(1, 0, 20_000_000);
+        reference.SetColorIndex(2, 0, 30_000_000);
+        var candidate = new KnotGrid(3, 1);
+        candidate.SetColorIndex(0, 0, 30_000_000);
+        candidate.SetColorIndex(1, 0, 0);
+        candidate.SetColorIndex(2, 0, 30_000_000);
+
+        var report = CarpetGridComparer.Compare(reference, candidate);
+
+        Assert.Equal(2, report.ReferenceColorCount);
+        Assert.Equal(2, report.CandidateColorCount);
+        Assert.Equal(new[] { 20_000_000 }, report.MissingColorIndices);
+        Assert.Equal(2, report.MismatchedKnots);
+    }
 }
