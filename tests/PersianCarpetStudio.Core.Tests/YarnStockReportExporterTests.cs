@@ -76,9 +76,13 @@ public sealed class YarnStockReportExporterTests
         Assert.Contains("\"-5\"", YarnStockReportExporter.ExportCsv(
             new CarpetDocument("numeric", new KnotGrid(1, 1),
                 new CarpetPalette([new PaletteColor(1, 2, 3)]), new CarpetDensity(7, 7),
+                yarnProfiles: new Dictionary<int, YarnMaterialProfile>
+                {
+                    [0] = new("Wool", 20, 10)
+                },
                 yarnStockMovements:
                 [
-                    YarnStockLedger.Consumption(0, 5, DateTimeOffset.UtcNow)
+                    YarnStockLedger.Adjustment(0, -5, DateTimeOffset.UtcNow)
                 ])));
     }
 }
