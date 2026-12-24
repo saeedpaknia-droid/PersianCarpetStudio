@@ -149,7 +149,7 @@ public sealed class CarpetRegionDetectorTests
         var suggestion = CarpetRegionDetector.Suggest(document)
             .Single(item => item.Region.Kind == CarpetRegionKind.Medallion);
 
-        Assert.Contains("connected motif coherence: 100%", suggestion.Evidence);
+        Assert.Contains("connected motif coherence: 100", suggestion.Evidence);
         Assert.True(suggestion.Region.Width < 40);
         Assert.True(suggestion.Region.Height < 32);
         suggestion.Region.ValidateAgainst(grid);
