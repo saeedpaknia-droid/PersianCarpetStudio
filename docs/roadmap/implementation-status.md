@@ -7,6 +7,11 @@
 - Matching navy/gold styling across 3D, print-preview chrome, AI reconstruction, smart-resize, resize-comparison, yarn-consumption, and stock-ledger windows; printable page surfaces intentionally remain white.
 - Exact RGBA palette and integer knot-grid model; converted weaving palettes are limited to 256 colors while source-image palettes preserve all exact decoded RGBA colors, and yarn profiles are validated for material name, calibration, inventory, price, and package weight.
 - BMP/PNG import with exact decoded RGBA color retention.
+- ONNX model manifests require a sibling `.onnx` filename and reject model symlinks resolving outside the package directory.
+- Yarn stock CSV text fields neutralize spreadsheet formula prefixes (including after invisible Unicode formatting characters) while preserving numeric values as numeric cells.
+- Yarn consumption, purchase planning, and stock summaries reject non-finite arithmetic results instead of emitting infinite estimates or costs.
+- Asynchronous preview snapshots retain 32-bit palette indices, so source-image projects with more than 256 exact RGBA colors render without byte-index overflow.
+- Bounded image import: WPF reads bitmap metadata and rejects source images above 8 million pixels before full decode and grid allocation; the limit is covered by Core/Application tests.
 - Deterministic median-cut conversion into a user-limited weaving palette (1–256 colors).
 - Palette editing: replace selected color, add color, and remove unused colors with index/profile remapping.
 - Knot pencil, flood fill, rectangular selection, selection copy/cut/paste, move, mirror, rotate, and keyboard shortcuts.
@@ -41,7 +46,7 @@
 - Accessibility, localization, and final usability review.
 
 ## Current visual verification
-- The desktop WPF visual system includes the navy-and-gold workspace, coordinated secondary windows, a vector-drawn Persian-knot window icon applied across WPF windows, and explicit hover/selection/focus states for data grids and expanders. The latest visual source commit was read back from GitHub. Earlier Windows-runner jobs ended before any job steps were reported and returned no log blobs; the compile/Core-test workflow has therefore been moved to an Ubuntu runner with Windows targeting enabled to reduce reliance on Windows runner availability. Execution of that revised workflow is still pending. A successful build, Windows runtime screenshot, and visual regression check remain outstanding, and the visual work is not claimed as release-verified.
+- The desktop WPF visual system includes the navy-and-gold workspace, coordinated secondary windows, a vector-drawn Persian-knot window icon applied across WPF windows, and explicit hover/selection/focus states for data grids and expanders. Recent renderer, importer, ONNX package, and yarn-accounting source changes were read back from GitHub. Multiple recent GitHub Actions jobs (including Linux cross-platform compile/Core-test jobs) ended before reporting any job steps or log blobs. A successful build, Core test run, Windows runtime screenshot, and visual regression check therefore remain outstanding, and the desktop work is not claimed as release-verified.
 
 ## Important limitations
 - The current experimental ONNX model (run 51335665904) was trained on 3,072 synthetic patches from four hash-verified indexed original designs; Heris was held out for calibration and Derakhti for the independent final test. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
