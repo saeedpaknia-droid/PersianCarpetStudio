@@ -1,6 +1,13 @@
 name: Train experimental multi-task carpet U-Net
 
 on:
+  push:
+    branches:
+      - "experiment/multitask-unet-restoration"
+    paths:
+      - "training/train_multitask_palette_unet.py"
+      - "training/multitask_palette_unet.py"
+      - ".github/workflows/train-multitask-palette-unet.yml"
   workflow_dispatch:
 
 permissions:
