@@ -68,7 +68,9 @@ public static class YarnStockReportExporter
             if (protectSpreadsheetFormula)
             {
                 var firstSignificant = field.FirstOrDefault(character =>
-                    !char.IsWhiteSpace(character) && !char.IsControl(character));
+                    !char.IsWhiteSpace(character) &&
+                    !char.IsControl(character) &&
+                    CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.Format);
                 if (firstSignificant is '=' or '+' or '-' or '@')
                     field = "'" + field;
             }
