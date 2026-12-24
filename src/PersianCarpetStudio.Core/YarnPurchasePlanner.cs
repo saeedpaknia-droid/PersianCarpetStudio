@@ -59,12 +59,22 @@ public static class YarnPurchasePlanner
             throw new ArgumentOutOfRangeException(nameof(pricePerKilogram),
                 "Price per kilogram must be finite and non-negative.");
 
+        var rawPackageCount = requiredGrams / packageGrams;
+        if (!double.IsFinite(rawPackageCount) || rawPackageCount > int.MaxValue)
+            throw new InvalidOperationException("The required package count exceeds the supported range.");
+
         var packages = requiredGrams == 0
             ? 0
-            : checked((int)Math.Ceiling(requiredGrams / packageGrams));
+            : checked((int)Math.Ceiling(rawPackageCount));
         var purchasedGrams = packages * packageGrams;
         var surplusGrams = Math.Max(0, purchasedGrams - requiredGrams);
         var estimatedCost = purchasedGrams / 1000d * pricePerKilogram;
+        if (!double.IsFinite(purchasedGrams) ||
+            !double.IsFinite(surplusGrams) ||
+            !double.IsFinite(estimatedCost))
+        {
+            throw new InvalidOperationException("The yarn purchase plan exceeds the supported numeric range.");
+        }
 
         return new YarnPurchasePlan(
             requiredGrams,
