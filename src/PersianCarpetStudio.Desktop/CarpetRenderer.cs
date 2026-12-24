@@ -22,7 +22,9 @@ internal static class CarpetRenderer
         var previewWidth = Math.Max(1, (int)Math.Floor(sourceWidth * scale));
         var previewHeight = Math.Max(1, (int)Math.Floor(sourceHeight * scale));
         var palette = document.Palette.ToArray();
-        var indices = new byte[checked(previewWidth * previewHeight)];
+        // Source-image projects may retain more than 256 exact RGBA colors.
+        // Store palette references as Int32 rather than truncating to an 8-bit index.
+        var indices = new int[checked(previewWidth * previewHeight)];
 
         // Capture the mutable grid on the UI thread in short batches. Yielding between
         // batches keeps input responsive and lets a newer edit cancel this stale snapshot.
@@ -38,7 +40,7 @@ internal static class CarpetRenderer
             {
                 var sourceX = Math.Min(sourceWidth - 1,
                     (int)(((2L * x + 1) * sourceWidth) / (2L * previewWidth)));
-                indices[targetRow + x] = checked((byte)grid.GetColorIndex(sourceX, sourceY));
+                indices[targetRow + x] = grid.GetColorIndex(sourceX, sourceY);
             }
 
             if ((y + 1) % snapshotRowsPerBatch == 0 && y + 1 < previewHeight)
@@ -51,7 +53,7 @@ internal static class CarpetRenderer
             cancellationToken).ConfigureAwait(true);
     }
 
-    private static BitmapSource RenderSnapshot(int width, int height, byte[] indices, PaletteColor[] palette, CancellationToken cancellationToken)
+    private static BitmapSource RenderSnapshot(int width, int height, int[] indices, PaletteColor[] palette, CancellationToken cancellationToken)
     {
         var stride = checked(width * 4);
         var pixels = new byte[checked(stride * height)];
