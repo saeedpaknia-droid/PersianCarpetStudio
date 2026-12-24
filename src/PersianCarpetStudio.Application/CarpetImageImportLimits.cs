@@ -1,3 +1,5 @@
+using PersianCarpetStudio.Core;
+
 namespace PersianCarpetStudio.Application;
 
 /// <summary>Memory-safety limits for decoding source images into exact-color knot maps.</summary>
