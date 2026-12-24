@@ -1,4 +1,4 @@
-name: Windows CI
+name: Cross-platform .NET CI (Windows WPF target)
 
 on:
   push:
@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -42,8 +42,8 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Restore
-        run: dotnet restore PersianCarpetStudio.sln
+        run: dotnet restore PersianCarpetStudio.sln -p:EnableWindowsTargeting=true
       - name: Build
-        run: dotnet build PersianCarpetStudio.sln --configuration Release --no-restore
+        run: dotnet build PersianCarpetStudio.sln --configuration Release --no-restore -p:EnableWindowsTargeting=true
       - name: Test
         run: dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.csproj --configuration Release --no-build
