@@ -60,7 +60,7 @@ The script creates or reuses `.venv`, installs the Python, PyTorch CPU, and ONNX
 
 ## Implemented desktop capabilities
 
-- Open BMP and PNG images, retain decoded RGBA colors, then convert photographs into a bounded-color knot map (1–256 palette colors) using deterministic median-cut quantization.
+- Open BMP and PNG images up to 8 million pixels, retain exact decoded RGBA colors, then convert photographs into a bounded-color knot map (1–256 palette colors) using deterministic median-cut quantization. The core knot grid rejects maps above 40 million knots before allocating its backing array.
 - Edit palette colors, add colors, safely remove unused entries, paint individual knots, and flood-fill connected color regions with atomic undo/redo.
 - Select rectangular regions, copy/cut/paste or move them one knot at a time with Alt+Arrow. Ctrl+C/X/V and Ctrl+Z/Y provide shortcuts. These operations preserve palette indices and support Undo/Redo.
 - Undo and redo knot edits.
@@ -82,7 +82,7 @@ The optional **Experimental AI resize (ONNX)** command compares the original map
 
 The Windows package workflow automatically downloads the latest successful training artifact from the same branch, verifies the ONNX SHA-256 against its manifest, and bundles the model under `Models/` in both the installer and portable ZIP when an artifact is available. The application then detects the bundled model automatically. When a package has no bundled model, open the repository's [Actions](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions), select a successful **Train experimental palette-index ONNX model** run, and download the `experimental-carpet-reconstruction-onnx` artifact. Extract the archive without separating the ONNX file from its JSON manifest, then select that manifest in the desktop app. The application validates the model SHA-256 and ONNX tensor contract before CPU inference.
 
-**Quality limitation:** the current baseline was trained from synthetic downsampling of six indexed original designs. Its independent synthetic test improved over nearest-neighbor by only 0.0361 percentage points on one held-out design. No human-approved source/target pair was used. This result is not evidence of reliable reconstruction for arbitrary real carpets. A larger, diverse, visually reviewed and correctly aligned dataset is required before calling the AI feature production-ready. See [model details and metrics](models/README.md).
+**Quality limitation:** the current baseline used synthetic downsampling of six SHA-256-verified indexed originals: four projects for training, one separate calibration project, and one independent held-out test project. Its independent synthetic test improved over nearest-neighbor by only 0.0361 percentage points on one held-out design. No human-approved source/target pair was used. This result is not evidence of reliable reconstruction for arbitrary real carpets. A larger, diverse, visually reviewed and correctly aligned dataset is required before calling the AI feature production-ready. See [model details and metrics](models/README.md).
 
 The current full-frame CPU inference limit is 2,000,000 output knots and 40,000,000 palette logits. Tiled inference is not implemented.
 
