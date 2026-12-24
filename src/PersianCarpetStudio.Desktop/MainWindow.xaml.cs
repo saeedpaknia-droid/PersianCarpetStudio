@@ -159,7 +159,7 @@ public partial class MainWindow : Window
             _currentProjectPath = null;
             StatusText.Text = $"Imported {dialog.SafeFileName}; exact decoded RGBA colors retained.";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
         {
             ShowError("Import failed", ex);
         }
