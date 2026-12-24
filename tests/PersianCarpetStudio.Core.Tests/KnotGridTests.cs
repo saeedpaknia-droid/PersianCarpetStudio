@@ -33,4 +33,18 @@ public sealed class KnotGridTests
 
         Assert.Equal(0, grid.GetColorIndex(0, 0));
     }
+
+    [Fact]
+    public void Grid_RejectsMoreThanTheSharedKnotLimitBeforeAllocation()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new KnotGrid(CarpetGridLimits.MaximumKnotCount + 1, 1));
+    }
+
+    [Fact]
+    public void Grid_RejectsExtremeDimensionProductsBeforeIntegerOverflow()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new KnotGrid(int.MaxValue, int.MaxValue));
+    }
 }
