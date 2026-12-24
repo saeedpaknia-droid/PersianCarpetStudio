@@ -12,6 +12,7 @@ on:
       - "**/*.targets"
       - "global.json"
       - "NuGet.Config"
+      - "docs/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/windows-package.yml"
   pull_request:
@@ -25,6 +26,7 @@ on:
       - "**/*.targets"
       - "global.json"
       - "NuGet.Config"
+      - "docs/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/windows-package.yml"
   workflow_dispatch:
