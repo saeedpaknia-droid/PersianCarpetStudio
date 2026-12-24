@@ -420,4 +420,18 @@ public sealed class CarpetRegionDetectorTests
         Assert.Equal(9, suggestions.Count);
         Assert.All(suggestions, item => item.Region.ValidateAgainst(grid));
     }
+
+    [Fact]
+    public void SuggestGrid_StopsAtTheDistinctColorLimitForRawPhotographs()
+    {
+        var grid = new KnotGrid(30, 30);
+        var index = 0;
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+            grid.SetColorIndex(x, y, index++);
+
+        var suggestions = CarpetRegionDetector.SuggestGrid(grid);
+
+        Assert.Empty(suggestions);
+    }
 }
