@@ -19,9 +19,10 @@ internal static class CarpetRenderer
         var (previewWidth, previewHeight) =
             CarpetPreviewSizer.Calculate(sourceWidth, sourceHeight);
         var palette = document.Palette;
-        // Source-image projects may retain more than 256 exact RGBA colors.
-        // Store palette references as Int32 rather than truncating to an 8-bit index.
-        var indices = new int[checked(previewWidth * previewHeight)];
+        // Snapshot directly to BGRA32. This avoids holding both an Int32 index buffer
+        // and a second full-size BGRA buffer for a 16-million-pixel preview.
+        var stride = checked(previewWidth * 4);
+        var pixels = new byte[checked(stride * previewHeight)];
 
         // Capture the mutable grid on the UI thread in bounded pixel batches. Yielding
         // even inside a single very wide row keeps input responsive for thin carpets.
@@ -32,12 +33,22 @@ internal static class CarpetRenderer
             cancellationToken.ThrowIfCancellationRequested();
             var sourceY = Math.Min(sourceHeight - 1,
                 (int)(((2L * y + 1) * sourceHeight) / (2L * previewHeight)));
-            var targetRow = y * previewWidth;
+            var targetRow = y * stride;
             for (var x = 0; x < previewWidth; x++)
             {
                 var sourceX = Math.Min(sourceWidth - 1,
                     (int)(((2L * x + 1) * sourceWidth) / (2L * previewWidth)));
-                indices[targetRow + x] = grid.GetColorIndex(sourceX, sourceY);
+                var paletteIndex = grid.GetColorIndex(sourceX, sourceY);
+                if ((uint)paletteIndex >= (uint)palette.Count)
+                    throw new InvalidDataException(
+                        $"Preview cell ({sourceX}, {sourceY}) references invalid palette index {paletteIndex}.");
+                var color = palette[paletteIndex];
+                var target = targetRow + x * 4;
+                pixels[target] = color.Blue;
+                pixels[target + 1] = color.Green;
+                pixels[target + 2] = color.Red;
+                pixels[target + 3] = color.Alpha;
+
                 capturedPixels++;
                 if (capturedPixels >= snapshotPixelsPerBatch)
                 {
@@ -51,17 +62,16 @@ internal static class CarpetRenderer
 
         cancellationToken.ThrowIfCancellationRequested();
         return await Task.Run(
-            () => RenderSnapshot(previewWidth, previewHeight, indices, palette, cancellationToken),
+            () => RenderSnapshot(previewWidth, previewHeight, pixels, stride, cancellationToken),
             cancellationToken).ConfigureAwait(true);
     }
 
-    private static BitmapSource RenderSnapshot(int width, int height, int[] indices, CarpetPalette palette, CancellationToken cancellationToken)
+    private static BitmapSource RenderSnapshot(int width, int height, byte[] pixels, int stride, CancellationToken cancellationToken)
     {
-        var stride = checked(width * 4);
-        var pixels = PaletteIndexRasterizer.ToBgra32(indices, palette, cancellationToken);
-
+        cancellationToken.ThrowIfCancellationRequested();
         var bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
         bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
+        cancellationToken.ThrowIfCancellationRequested();
         bitmap.Freeze();
         return bitmap;
     }
