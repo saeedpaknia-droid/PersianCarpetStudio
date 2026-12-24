@@ -6,6 +6,37 @@ namespace PersianCarpetStudio.Core.Tests;
 public sealed class OnnxCarpetReconstructionEngineTests
 {
     [Fact]
+    public void ValidateOutputSize_AcceptsOutputWithinBothCpuLimits()
+    {
+        OnnxCarpetReconstructionEngine.ValidateOutputSize(
+            targetWidth: 1000, targetHeight: 1000, paletteSize: 16);
+    }
+
+    [Fact]
+    public void ValidateOutputSize_RejectsOutputWithTooManyKnots()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            OnnxCarpetReconstructionEngine.ValidateOutputSize(
+                targetWidth: 2001, targetHeight: 1000, paletteSize: 2));
+    }
+
+    [Fact]
+    public void ValidateOutputSize_RejectsOutputAbove128MiBLogitBuffer()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            OnnxCarpetReconstructionEngine.ValidateOutputSize(
+                targetWidth: 1000, targetHeight: 1000, paletteSize: 34));
+    }
+
+    [Fact]
+    public void ValidateOutputSize_RejectsOutputWithTooManyPaletteLogits()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            OnnxCarpetReconstructionEngine.ValidateOutputSize(
+                targetWidth: 500, targetHeight: 400, paletteSize: 256));
+    }
+
+    [Fact]
     public void ConvertLogitsToGrid_SelectsHighestScorePaletteIndexPerKnot()
     {
         var logits = new float[]
@@ -35,6 +66,28 @@ public sealed class OnnxCarpetReconstructionEngineTests
     }
 
     [Fact]
+    public void ConvertLogitsToGrid_RejectsOutputAboveCpuKnotLimitBeforeAllocation()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            OnnxCarpetReconstructionEngine.ConvertLogitsToGrid(
+                ReadOnlySpan<float>.Empty,
+                targetWidth: 2001,
+                targetHeight: 1000,
+                paletteSize: 2));
+    }
+
+    [Fact]
+    public void ConvertLogitsToGrid_RejectsOutputAboveCpuLogitLimitBeforeAllocation()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            OnnxCarpetReconstructionEngine.ConvertLogitsToGrid(
+                ReadOnlySpan<float>.Empty,
+                targetWidth: 500,
+                targetHeight: 400,
+                paletteSize: 256));
+    }
+
+    [Fact]
     public void ConvertLogitsToGrid_RejectsWrongLogitCount()
     {
         Assert.Throws<ArgumentException>(() =>
@@ -48,36 +101,5 @@ public sealed class OnnxCarpetReconstructionEngineTests
         Assert.Throws<InvalidDataException>(() =>
             OnnxCarpetReconstructionEngine.ConvertLogitsToGrid(
                 [1f, float.NaN], targetWidth: 1, targetHeight: 1, paletteSize: 2));
-    }
-
-    [Fact]
-    public void ValidateInferenceBudget_AllowsTypicalMapWithModeratePalette()
-    {
-        var bytes = OnnxCarpetReconstructionEngine.ValidateInferenceBudget(
-            targetWidth: 1000, targetHeight: 1500, paletteSize: 16);
-
-        Assert.Equal(1000L * 1500 * 16 * sizeof(float), bytes);
-        Assert.True(bytes <= OnnxCarpetReconstructionEngine.MaximumLogitBufferBytes);
-    }
-
-    [Fact]
-    public void ValidateInferenceBudget_RejectsLargePaletteTensorBeforeInference()
-    {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            OnnxCarpetReconstructionEngine.ValidateInferenceBudget(
-                targetWidth: 1000, targetHeight: 1500, paletteSize: 256));
-
-        Assert.Contains("safety limit", exception.Message);
-    }
-
-    [Theory]
-    [InlineData(0, 10, 2)]
-    [InlineData(10, 0, 2)]
-    [InlineData(10, 10, 0)]
-    public void ValidateInferenceBudget_RejectsNonPositiveDimensionsOrPalette(
-        int width, int height, int paletteSize)
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            OnnxCarpetReconstructionEngine.ValidateInferenceBudget(width, height, paletteSize));
     }
 }

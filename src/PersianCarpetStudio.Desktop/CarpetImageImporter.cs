@@ -1,25 +1,33 @@
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using PersianCarpetStudio.Application;
 using PersianCarpetStudio.Core;
 
 namespace PersianCarpetStudio.Desktop;
 
 internal static class CarpetImageImporter
 {
-    public static (CarpetDocument Document, BitmapSource Preview) Load(string path)
+    public static CarpetDocument Load(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
             throw new ArgumentException("An image path is required.", nameof(path));
 
         var fullPath = Path.GetFullPath(path);
-        var frame = BitmapFrame.Create(
-            new Uri(fullPath),
-            BitmapCreateOptions.PreservePixelFormat,
-            BitmapCacheOption.OnLoad);
+        using var imageStream = new FileStream(
+            fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan);
 
-        if (frame.PixelWidth <= 0 || frame.PixelHeight <= 0)
-            throw new InvalidDataException("The selected image has invalid dimensions.");
+        // Inspect metadata before pixel decoding. Keep the same stream and decoder for
+        // the pixel read so the checked image cannot be replaced between validation and use.
+        var decoder = BitmapDecoder.Create(
+            imageStream,
+            BitmapCreateOptions.DelayCreation | BitmapCreateOptions.PreservePixelFormat,
+            BitmapCacheOption.None);
+        if (decoder.Frames.Count == 0)
+            throw new InvalidDataException("The selected image does not contain a bitmap frame.");
+
+        var frame = decoder.Frames[0];
+        CarpetImageImportLimits.ValidateDimensions(frame.PixelWidth, frame.PixelHeight);
 
         var bgra = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
         var stride = checked(bgra.PixelWidth * 4);
@@ -57,6 +65,7 @@ internal static class CarpetImageImporter
             new CarpetPalette(colors),
             new CarpetDensity(30, 30));
 
-        return (document, bgra);
+        return document;
     }
 }
+

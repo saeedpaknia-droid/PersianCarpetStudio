@@ -66,15 +66,13 @@ public static class CarpetResizeQualityAnalyzer
 
         long total = (long)reference.Width * reference.Height;
         long exact = 0, borderTotal = 0, borderExact = 0;
-        var referenceColors = new HashSet<int>();
-        var candidateColors = new HashSet<int>();
+        var maximumPaletteIndex = 0;
         for (var y = 0; y < reference.Height; y++)
         for (var x = 0; x < reference.Width; x++)
         {
             var a = reference.GetColorIndex(x, y);
             var b = candidate.GetColorIndex(x, y);
-            referenceColors.Add(a);
-            candidateColors.Add(b);
+            maximumPaletteIndex = Math.Max(maximumPaletteIndex, Math.Max(a, b));
             if (a == b) exact++;
             if (x < borderThickness || y < borderThickness ||
                 x >= reference.Width - borderThickness || y >= reference.Height - borderThickness)
@@ -82,6 +80,15 @@ public static class CarpetResizeQualityAnalyzer
                 borderTotal++;
                 if (a == b) borderExact++;
             }
+        }
+
+        var referenceColorUsage = new PaletteIndexUsage(maximumPaletteIndex);
+        var candidateColorUsage = new PaletteIndexUsage(maximumPaletteIndex);
+        for (var y = 0; y < reference.Height; y++)
+        for (var x = 0; x < reference.Width; x++)
+        {
+            referenceColorUsage.Add(reference.GetColorIndex(x, y));
+            candidateColorUsage.Add(candidate.GetColorIndex(x, y));
         }
 
         var referenceHorizontal = CountHorizontalTransitions(reference, 0, 0, reference.Width, reference.Height);
@@ -95,7 +102,7 @@ public static class CarpetResizeQualityAnalyzer
             referenceHorizontal, candidateHorizontal, referenceVertical, candidateVertical,
             Math.Abs(referenceHorizontal - candidateHorizontal),
             Math.Abs(referenceVertical - candidateVertical),
-            referenceColors.Count, candidateColors.Count)
+            referenceColorUsage.Count, candidateColorUsage.Count)
         {
             ReferenceHorizontalSeamContinuityPercent = MeasureHorizontalSeamContinuity(reference),
             CandidateHorizontalSeamContinuityPercent = MeasureHorizontalSeamContinuity(candidate),

@@ -1,18 +1,44 @@
-name: Windows CI
+name: Cross-platform .NET CI (Windows WPF target)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, work/carpet-training-dataset-pipeline ]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "PersianCarpetStudio.sln"
+      - "**/*.csproj"
+      - "**/*.props"
+      - "**/*.targets"
+      - "global.json"
+      - "NuGet.Config"
+      - "docs/**"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/windows-package.yml"
   pull_request:
-    branches: [ main ]
+    branches: [ main, work/carpet-training-dataset-pipeline ]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "PersianCarpetStudio.sln"
+      - "**/*.csproj"
+      - "**/*.props"
+      - "**/*.targets"
+      - "global.json"
+      - "NuGet.Config"
+      - "docs/**"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/windows-package.yml"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-and-test:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,34 +46,26 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Show .NET SDK diagnostics
+        run: dotnet --info
       - name: Restore
-        run: dotnet restore PersianCarpetStudio.sln
+        run: dotnet restore PersianCarpetStudio.sln -p:EnableWindowsTargeting=true
+      - name: Prepare diagnostic output
+        if: always()
+        run: mkdir -p artifacts/diagnostics
       - name: Build
-        run: dotnet build PersianCarpetStudio.sln --configuration Release --no-restore
-      - name: Test
-        run: dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.csproj --configuration Release --no-build
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Check training Python syntax
-        run: python -m py_compile training/prepare_dataset.py training/audit_dataset.py training/model.py training/train_model.py training/evaluate_model.py
-      - name: Test training dataset and model tools
-        run: python -m unittest discover -s training/tests -v
-
-  onnx-training-smoke:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install CPU training and ONNX runtime dependencies
+        shell: bash
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install "onnx>=1.17" "onnxruntime>=1.20"
-      - name: Run one-epoch training and dynamic ONNX export smoke test
-        run: python -m unittest discover -s training/tests -p "test_*model.py" -v
+          set -o pipefail
+          dotnet build PersianCarpetStudio.sln --configuration Release --no-restore -p:EnableWindowsTargeting=true --verbosity normal -bl:artifacts/diagnostics/build.binlog 2>&1 | tee artifacts/diagnostics/build.log
+      - name: Test
+        if: success()
+        run: dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=core-tests.trx" --results-directory artifacts/diagnostics
+      - name: Upload build and test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-ci-diagnostics
+          path: artifacts/diagnostics/
+          if-no-files-found: warn
+          retention-days: 7

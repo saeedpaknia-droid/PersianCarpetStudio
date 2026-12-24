@@ -92,11 +92,73 @@ public sealed class OnnxModelManifestValidatorTests
             var result = await OnnxModelManifestValidator.ValidateAsync(manifestPath);
 
             Assert.False(result.IsValid);
-            Assert.Contains("stay inside", result.Error);
+            Assert.Contains("single .onnx filename", result.Error);
         }
         finally
         {
             Directory.Delete(directory, true);
+        }
+    }
+
+
+    [Theory]
+    [InlineData("nested/model.onnx")]
+    [InlineData(@"nested\model.onnx")]
+    public async Task ValidateAsync_RejectsModelFileInSubdirectory(string modelFile)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var manifestPath = Path.Combine(directory, "model.manifest.json");
+            var manifest = CreateManifest(new string('A', 64))
+                .Replace("\"model.onnx\"",
+                    System.Text.Json.JsonSerializer.Serialize(modelFile));
+            await File.WriteAllTextAsync(manifestPath, manifest);
+
+            var result = await OnnxModelManifestValidator.ValidateAsync(manifestPath);
+
+            Assert.False(result.IsValid);
+            Assert.Contains("single .onnx filename", result.Error);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+
+    [Fact]
+    public async Task ValidateAsync_RejectsModelSymlinkThatTargetsOutsideManifestDirectory()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var packageDirectory = Path.Combine(root, "package");
+        var outsideDirectory = Path.Combine(root, "outside");
+        Directory.CreateDirectory(packageDirectory);
+        Directory.CreateDirectory(outsideDirectory);
+        try
+        {
+            var modelBytes = new byte[] { 1, 2, 3, 4 };
+            var outsideModelPath = Path.Combine(outsideDirectory, "model.onnx");
+            await File.WriteAllBytesAsync(outsideModelPath, modelBytes);
+            File.CreateSymbolicLink(
+                Path.Combine(packageDirectory, "model.onnx"), outsideModelPath);
+
+            var manifestPath = Path.Combine(packageDirectory, "model.manifest.json");
+            var hash = Convert.ToHexString(SHA256.HashData(modelBytes));
+            await File.WriteAllTextAsync(manifestPath, CreateManifest(hash));
+
+            var result = await OnnxModelManifestValidator.ValidateAsync(manifestPath);
+
+            Assert.False(result.IsValid);
+            Assert.Contains("link target", result.Error);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
         }
     }
 

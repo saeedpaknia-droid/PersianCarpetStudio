@@ -161,6 +161,193 @@ public sealed class CarpetProjectFileTests
         });
     }
 
+    [Fact]
+    public async Task Load_RejectsGridAboveMaximumKnotCount()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "too-large",
+            Width = CarpetProjectFile.MaximumKnotCount + 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = new[] { new PaletteColor(10, 20, 30) },
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d
+        });
+    }
+
+    [Fact]
+    public async Task Load_PreservesSourceImagePaletteAbove256Colors()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        var sourcePalette = Enumerable.Range(0, CarpetPalette.MaximumWeavingColorCount + 1)
+            .Select(index => new PaletteColor((byte)(index % 256), (byte)(index / 256), 0))
+            .ToArray();
+        var project = new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "source-image",
+            Width = 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = sourcePalette,
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d
+        };
+
+        try
+        {
+            await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(project));
+            var loaded = await CarpetProjectFile.LoadAsync(path);
+
+            Assert.Equal(sourcePalette, loaded.Palette.ToArray());
+            Assert.Equal(CarpetPalette.MaximumWeavingColorCount + 1, loaded.Palette.Count);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Load_RejectsOversizedFileBeforeDeserialization()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        try
+        {
+            await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                stream.SetLength(CarpetProjectFile.MaximumProjectFileBytes + 1);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => CarpetProjectFile.LoadAsync(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Save_CancellationPreservesExistingProjectAndCleansTemporaryFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        var original = new CarpetDocument("original", new KnotGrid(2, 2),
+            new CarpetPalette([new PaletteColor(10, 20, 30)]), new CarpetDensity(30, 30));
+        var replacement = new CarpetDocument("replacement", new KnotGrid(3, 3),
+            new CarpetPalette([new PaletteColor(40, 50, 60)]), new CarpetDensity(32, 32));
+
+        try
+        {
+            await CarpetProjectFile.SaveAsync(original, path);
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => CarpetProjectFile.SaveAsync(replacement, path, cancellation.Token));
+
+            var loaded = await CarpetProjectFile.LoadAsync(path);
+            Assert.Equal("original", loaded.Name);
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!,
+                Path.GetFileName(path) + ".tmp-*"));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            foreach (var temporaryFile in Directory.GetFiles(Path.GetDirectoryName(path)!,
+                         Path.GetFileName(path) + ".tmp-*"))
+                File.Delete(temporaryFile);
+        }
+    }
+
+    [Fact]
+    public async Task Save_RejectsGridChangedToInvalidPaletteIndexAndPreservesExistingFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        var original = new CarpetDocument("original", new KnotGrid(2, 2),
+            new CarpetPalette([new PaletteColor(10, 20, 30)]), new CarpetDensity(30, 30));
+        var invalidGrid = new KnotGrid(2, 2);
+        var mutated = new CarpetDocument("mutated", invalidGrid,
+            new CarpetPalette([new PaletteColor(40, 50, 60)]), new CarpetDensity(32, 32));
+        invalidGrid.SetColorIndex(0, 0, 1);
+
+        try
+        {
+            await CarpetProjectFile.SaveAsync(original, path);
+
+            await Assert.ThrowsAsync<InvalidDataException>(
+                () => CarpetProjectFile.SaveAsync(mutated, path));
+
+            var loaded = await CarpetProjectFile.LoadAsync(path);
+            Assert.Equal("original", loaded.Name);
+            Assert.Equal(new[] { 0, 0, 0, 0 }, loaded.Grid.ToArray());
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!,
+                Path.GetFileName(path) + ".tmp-*"));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            foreach (var temporaryFile in Directory.GetFiles(Path.GetDirectoryName(path)!,
+                         Path.GetFileName(path) + ".tmp-*"))
+                File.Delete(temporaryFile);
+        }
+    }
+
+    [Fact]
+    public async Task Save_ConcurrentWritesUseIndependentTemporaryFiles()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        var first = new CarpetDocument("first", new KnotGrid(16, 16),
+            new CarpetPalette([new PaletteColor(10, 20, 30)]), new CarpetDensity(30, 30));
+        var second = new CarpetDocument("second", new KnotGrid(24, 24),
+            new CarpetPalette([new PaletteColor(40, 50, 60)]), new CarpetDensity(32, 32));
+
+        try
+        {
+            await Task.WhenAll(
+                CarpetProjectFile.SaveAsync(first, path),
+                CarpetProjectFile.SaveAsync(second, path));
+
+            var loaded = await CarpetProjectFile.LoadAsync(path);
+            Assert.Contains(loaded.Name, new[] { "first", "second" });
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!,
+                Path.GetFileName(path) + ".tmp-*"));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            foreach (var temporaryFile in Directory.GetFiles(Path.GetDirectoryName(path)!,
+                         Path.GetFileName(path) + ".tmp-*"))
+                File.Delete(temporaryFile);
+        }
+    }
+
+    [Fact]
+    public async Task Load_RejectsInvalidYarnPackageWeight()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "invalid",
+            Width = 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = new[] { new PaletteColor(10, 20, 30) },
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d,
+            YarnProfiles = new Dictionary<int, object>
+            {
+                [0] = new
+                {
+                    MaterialName = "Wool",
+                    GramsPerThousandKnots = 2d,
+                    InventoryGrams = 0d,
+                    PricePerKilogram = 100d,
+                    PackageWeightGrams = -1d
+                }
+            }
+        });
+    }
+
     private static async Task AssertInvalidProject(object project)
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");

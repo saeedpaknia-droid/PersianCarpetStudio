@@ -1,0 +1,19 @@
+{
+  "name": "Persian Carpet Studio",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:1-8.0-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.11"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "ms-python.python"
+      ]
+    }
+  },
+  "postCreateCommand": "python -m venv .venv && .venv/bin/python -m pip install --upgrade pip && .venv/bin/python -m pip install numpy pillow opencv-python-headless && dotnet restore PersianCarpetStudio.sln -p:EnableWindowsTargeting=true",
+  "remoteUser": "vscode"
+}

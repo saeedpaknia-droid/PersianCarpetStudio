@@ -2,8 +2,20 @@ name: Windows Desktop Package
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, work/carpet-training-dataset-pipeline ]
+    paths:
+      - "src/**"
+      - "installer/**"
+      - "PersianCarpetStudio.sln"
+      - "**/*.csproj"
+      - "**/*.props"
+      - "**/*.targets"
+      - ".github/workflows/windows-package.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,6 +24,7 @@ concurrency:
 jobs:
   publish-win-x64:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,8 +37,117 @@ jobs:
       - name: Restore desktop app
         run: dotnet restore src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj
 
+      - name: Prepare publish diagnostics
+        shell: pwsh
+        run: New-Item -ItemType Directory -Path "artifacts/diagnostics" -Force | Out-Null
+
       - name: Publish self-contained Windows x64 app
-        run: dotnet publish src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/publish
+        shell: pwsh
+        run: |
+          dotnet publish src/PersianCarpetStudio.Desktop/PersianCarpetStudio.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/publish --verbosity normal -bl:artifacts/diagnostics/publish.binlog 2>&1 | Tee-Object -FilePath artifacts/diagnostics/publish.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Bundle latest verified experimental ONNX model when available
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repository = $env:GITHUB_REPOSITORY
+          $branch = $env:GITHUB_REF_NAME
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+
+          $encodedBranch = [uri]::EscapeDataString($branch)
+          $runsUrl = "https://api.github.com/repos/$repository/actions/workflows/train-palette-index-model.yml/runs?branch=$encodedBranch&status=success&per_page=20"
+          $runs = Invoke-RestMethod -Uri $runsUrl -Headers $headers -Method Get
+          $modelArtifact = $null
+          $modelRunId = $null
+
+          foreach ($candidateRun in ($runs.workflow_runs | Sort-Object created_at -Descending)) {
+            $artifactsUrl = "https://api.github.com/repos/$repository/actions/runs/$($candidateRun.id)/artifacts?per_page=100"
+            $artifactResponse = Invoke-RestMethod -Uri $artifactsUrl -Headers $headers -Method Get
+            $candidateArtifact = $artifactResponse.artifacts |
+              Where-Object { $_.name -eq "experimental-carpet-reconstruction-onnx" -and -not $_.expired } |
+              Sort-Object created_at -Descending |
+              Select-Object -First 1
+
+            if ($null -ne $candidateArtifact) {
+              $modelArtifact = $candidateArtifact
+              $modelRunId = $candidateRun.id
+              break
+            }
+          }
+
+          if ($null -eq $modelArtifact) {
+            Write-Host "No unexpired successful model artifact is available; packaging the editor without an optional model."
+            exit 0
+          }
+
+          $archivePath = Join-Path $env:RUNNER_TEMP "experimental-carpet-reconstruction-onnx.zip"
+          $extractPath = Join-Path $env:RUNNER_TEMP "experimental-carpet-reconstruction-onnx"
+          Invoke-WebRequest -Uri $modelArtifact.archive_download_url -Headers $headers -OutFile $archivePath
+          Expand-Archive -Path $archivePath -DestinationPath $extractPath -Force
+
+          $manifestPath = Join-Path $extractPath "carpet-reconstruction.manifest.json"
+          if (!(Test-Path $manifestPath)) {
+            throw "The ONNX artifact does not contain its model manifest."
+          }
+
+          $manifest = Get-Content -Raw -Path $manifestPath | ConvertFrom-Json
+          $modelFile = [string]$manifest.modelFile
+          if ([string]::IsNullOrWhiteSpace($modelFile) -or
+              [System.IO.Path]::IsPathRooted($modelFile) -or
+              [System.IO.Path]::GetFileName($modelFile) -ne $modelFile) {
+            throw "The model manifest contains an unsafe model filename."
+          }
+
+          $modelPath = Join-Path $extractPath $modelFile
+          if (!(Test-Path $modelPath)) {
+            throw "The ONNX artifact is missing model file: $modelFile"
+          }
+
+          $expectedHash = ([string]$manifest.sha256).ToLowerInvariant()
+          if ($expectedHash -notmatch '^[0-9a-f]{64}$') {
+            throw "The model manifest contains an invalid SHA-256 value."
+          }
+          $actualHash = (Get-FileHash -Path $modelPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "The ONNX model SHA-256 does not match its manifest."
+          }
+
+          $modelsDirectory = Join-Path $env:GITHUB_WORKSPACE "artifacts/publish/Models"
+          New-Item -ItemType Directory -Path $modelsDirectory -Force | Out-Null
+          Copy-Item -Path $manifestPath -Destination $modelsDirectory
+          Copy-Item -Path $modelPath -Destination $modelsDirectory
+          Write-Host "Bundled checksum-verified ONNX model from training run $modelRunId."
+
+      - name: Smoke-launch the published WPF desktop application
+        shell: pwsh
+        run: |
+          $executable = Join-Path $env:GITHUB_WORKSPACE "artifacts/publish/PersianCarpetStudio.Desktop.exe"
+          if (!(Test-Path $executable)) {
+            throw "Published WPF executable was not found: $executable"
+          }
+
+          $process = Start-Process -FilePath $executable -WorkingDirectory (Split-Path $executable) -PassThru
+          try {
+            Start-Sleep -Seconds 5
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "The WPF desktop application exited during its startup smoke test (exit code $($process.ExitCode))."
+            }
+            Write-Host "WPF desktop process remained alive for the startup smoke-test window."
+          }
+          finally {
+            $process.Refresh()
+            if (!$process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+              Write-Host "Stopped the smoke-test process."
+            }
+          }
 
       - name: Install Inno Setup
         shell: pwsh
@@ -34,9 +156,9 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\\ISCC.exe"
           if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
-          & $compiler "installer\PersianCarpetStudio.iss"
+          & $compiler "installer\\PersianCarpetStudio.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
       - name: Create portable ZIP package
@@ -57,7 +179,16 @@ jobs:
           }
           Set-Content -Path "artifacts/SHA256SUMS.txt" -Value $lines -Encoding ascii
 
-      - name: Upload Windows installer and portable package
+      - name: Upload publish diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-publish-diagnostics
+          path: artifacts/diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload Windows installer, portable package, and checksums
         uses: actions/upload-artifact@v4
         with:
           name: PersianCarpetStudio-Windows-x64

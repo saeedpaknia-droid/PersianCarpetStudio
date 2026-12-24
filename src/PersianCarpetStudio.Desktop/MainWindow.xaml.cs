@@ -9,6 +9,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Rectangle = System.Windows.Shapes.Rectangle;
 
 namespace PersianCarpetStudio.Desktop;
@@ -29,6 +30,8 @@ public partial class MainWindow : Window
     private int _clipboardY;
     private string? _currentProjectPath;
     private readonly ScaleTransform _zoomTransform = new(1, 1);
+    private int _renderRequestId;
+    private CancellationTokenSource? _renderCancellation;
     private readonly List<CarpetRegion> _regions = new();
     private IReadOnlyList<CarpetRegionSuggestion> _regionSuggestions = Array.Empty<CarpetRegionSuggestion>();
     private int _activeRegionDragIndex = -1;
@@ -36,6 +39,7 @@ public partial class MainWindow : Window
     private Point _regionDragStart;
     private CarpetRegion? _regionDragOriginal;
     private readonly Dictionary<int, YarnMaterialProfile> _yarnProfiles = new();
+    private readonly DispatcherTimer _thumbnailRefreshTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
     public MainWindow()
     {
@@ -43,6 +47,12 @@ public partial class MainWindow : Window
         CarpetPreview.LayoutTransform = _zoomTransform;
         SelectionOverlay.LayoutTransform = _zoomTransform;
         RegionOverlay.LayoutTransform = _zoomTransform;
+        _thumbnailRefreshTimer.Tick += (_, _) =>
+        {
+            _thumbnailRefreshTimer.Stop();
+            if (_currentDocument is not null)
+                Carpet3DThumbnailHost.Content = CarpetMini3DPreview.Create(_currentDocument);
+        };
     }
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -57,6 +67,9 @@ public partial class MainWindow : Window
                 case Key.V: PasteSelection_Click(this, new RoutedEventArgs()); e.Handled = true; return;
                 case Key.Z: Undo_Click(this, new RoutedEventArgs()); e.Handled = true; return;
                 case Key.Y: Redo_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.D0: case Key.NumPad0: FitMap_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.OemPlus: case Key.Add: ZoomIn_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+                case Key.OemMinus: case Key.Subtract: ZoomOut_Click(this, new RoutedEventArgs()); e.Handled = true; return;
             }
         }
 
@@ -120,7 +133,7 @@ public partial class MainWindow : Window
                 destinationX + _selection.Width - 1, destinationY + _selection.Height - 1);
             _selectionStart = new Point(_selection.Left, _selection.Top);
             UpdateSelectionPreview(_selection.Right, _selection.Bottom);
-            CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+            RenderPreview();
             StatusText.Text = $"Moved selection by ({dx}, {dy}) knot(s); {changed:N0} knots changed. Ctrl+Z reverses the move.";
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
@@ -142,11 +155,11 @@ public partial class MainWindow : Window
         try
         {
             var imported = CarpetImageImporter.Load(dialog.FileName);
-            SetDocument(imported.Document);
+            SetDocument(imported);
             _currentProjectPath = null;
             StatusText.Text = $"Imported {dialog.SafeFileName}; exact decoded RGBA colors retained.";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException or FormatException or System.Runtime.InteropServices.COMException or OutOfMemoryException)
         {
             ShowError("Import failed", ex);
         }
@@ -181,14 +194,15 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         try
         {
-            _currentDocument = new CarpetDocument(_currentDocument.Name, _currentDocument.Grid,
+            var documentToSave = new CarpetDocument(_currentDocument.Name, _currentDocument.Grid,
                 _currentDocument.Palette, _currentDocument.Density, _regions, _yarnProfiles,
                 _currentDocument.YarnStockMovements);
-            await CarpetProjectFile.SaveAsync(_currentDocument, dialog.FileName);
+            await CarpetProjectFile.SaveAsync(documentToSave, dialog.FileName);
+            _currentDocument = documentToSave;
             _currentProjectPath = dialog.FileName;
             StatusText.Text = $"Saved: {dialog.FileName}";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
         {
             ShowError("Save failed", ex);
         }
@@ -229,6 +243,7 @@ public partial class MainWindow : Window
         if (document.Palette.Count is < 1 or > 256)
             throw new InvalidOperationException("Indexed BMP export requires between 1 and 256 palette colors.");
 
+        CarpetBitmapLimits.ValidateDimensions(document.Grid.Width, document.Grid.Height);
         var colors = document.Palette.ToArray()
             .Select(color => Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue))
             .ToArray();
@@ -236,7 +251,7 @@ public partial class MainWindow : Window
         var bitmap = new WriteableBitmap(
             document.Grid.Width, document.Grid.Height, 96, 96,
             PixelFormats.Indexed8, bitmapPalette);
-        var pixels = document.Grid.ToArray().Select(index => checked((byte)index)).ToArray();
+        var pixels = PaletteIndexRasterizer.ToIndexed8(document.Grid, document.Palette.Count);
         bitmap.WritePixels(new Int32Rect(0, 0, document.Grid.Width, document.Grid.Height),
             pixels, document.Grid.Width, 0);
         bitmap.Freeze();
@@ -429,10 +444,43 @@ public partial class MainWindow : Window
         RefreshPalette();
     }
 
+    private async void RenderPreview()
+    {
+        if (_currentDocument is null) return;
+        var cancellation = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _renderCancellation, cancellation);
+        previous?.Cancel();
+        previous?.Dispose();
+        var requestId = Interlocked.Increment(ref _renderRequestId);
+        try
+        {
+            // Coalesce rapid paint/drag events so only the newest preview is rendered.
+            await Task.Delay(45, cancellation.Token);
+            var bitmap = await CarpetRenderer.RenderAsync(_currentDocument, cancellation.Token);
+            if (requestId != Volatile.Read(ref _renderRequestId)) return;
+            CarpetPreview.Source = bitmap;
+            _thumbnailRefreshTimer.Stop();
+            _thumbnailRefreshTimer.Start();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is ArgumentException or InvalidDataException or InvalidOperationException or OutOfMemoryException)
+        {
+            if (requestId == Volatile.Read(ref _renderRequestId))
+                StatusText.Text = $"Preview rendering failed: {ex.Message}";
+        }
+        finally
+        {
+            if (ReferenceEquals(Interlocked.CompareExchange(ref _renderCancellation, null, cancellation), cancellation))
+                cancellation.Dispose();
+        }
+    }
+
     private void RefreshMap()
     {
         if (_currentDocument is null) return;
-        CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+        RenderPreview();
+        CarpetPreview.Width = _currentDocument.Grid.Width;
+        CarpetPreview.Height = _currentDocument.Grid.Height;
         RegionOverlay.Width = _currentDocument.Grid.Width;
         RegionOverlay.Height = _currentDocument.Grid.Height;
         SelectionOverlay.Width = _currentDocument.Grid.Width;
@@ -443,6 +491,8 @@ public partial class MainWindow : Window
         _selectionStart = null;
         CarpetPreview.Visibility = Visibility.Visible;
         EmptyState.Visibility = Visibility.Collapsed;
+        _thumbnailRefreshTimer.Stop();
+        _thumbnailRefreshTimer.Start();
     }
 
     private void RefreshProperties()
@@ -477,10 +527,17 @@ public partial class MainWindow : Window
     private void RefreshPalette()
     {
         PalettePanel.Children.Clear();
-        if (_currentDocument is null) return;
+        PaletteOverviewPanel.Children.Clear();
+        if (_currentDocument is null)
+        {
+            PaletteOverviewSummary.Text = "Open a map to inspect its colors.";
+            return;
+        }
+
         for (var i = 0; i < _currentDocument.Palette.Count; i++)
         {
             var color = _currentDocument.Palette[i];
+            var brush = new SolidColorBrush(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
             var button = new Button
             {
                 Width = 29,
@@ -488,14 +545,35 @@ public partial class MainWindow : Window
                 Margin = new Thickness(2),
                 Padding = new Thickness(0),
                 BorderThickness = new Thickness(i == _selectedColorIndex ? 3 : 1),
-                BorderBrush = i == _selectedColorIndex ? Brushes.White : Brushes.Gray,
-                Background = new SolidColorBrush(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue)),
-                ToolTip = $"Palette {i}: #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
+                BorderBrush = i == _selectedColorIndex ? new SolidColorBrush(Color.FromRgb(240, 199, 119)) : Brushes.Gray,
+                Background = brush,
+                ToolTip = $"Palette index {i}: #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
                 Tag = i
             };
+            System.Windows.Automation.AutomationProperties.SetName(button, $"Select palette color index {i}, RGB {color.Red}, {color.Green}, {color.Blue}");
             button.Click += PaletteColor_Click;
             PalettePanel.Children.Add(button);
+
+            var overviewSwatch = new Button
+            {
+                Width = 24,
+                Height = 24,
+                Margin = new Thickness(2),
+                Padding = new Thickness(0),
+                BorderThickness = new Thickness(i == _selectedColorIndex ? 2 : 1),
+                BorderBrush = i == _selectedColorIndex ? new SolidColorBrush(Color.FromRgb(240, 199, 119)) : new SolidColorBrush(Color.FromRgb(75, 91, 112)),
+                Background = brush,
+                ToolTip = $"Index {i}  •  #{color.Red:X2}{color.Green:X2}{color.Blue:X2}{color.Alpha:X2}",
+                Tag = i,
+                MinWidth = 24,
+                MinHeight = 24
+            };
+            System.Windows.Automation.AutomationProperties.SetName(overviewSwatch, $"Select palette color index {i}, RGB {color.Red}, {color.Green}, {color.Blue}");
+            overviewSwatch.Click += PaletteColor_Click;
+            PaletteOverviewPanel.Children.Add(overviewSwatch);
         }
+
+        PaletteOverviewSummary.Text = $"{_currentDocument.Palette.Count} palette entries  •  selected index {_selectedColorIndex}";
         var selected = _currentDocument.Palette[_selectedColorIndex];
         SelectedColorText.Text = $"Selected #{selected.Red:X2}{selected.Green:X2}{selected.Blue:X2} (index {_selectedColorIndex})";
         if (PaletteHexBox is not null) PaletteHexBox.Text = $"#{selected.Red:X2}{selected.Green:X2}{selected.Blue:X2}";
@@ -809,7 +887,7 @@ public partial class MainWindow : Window
             _selection = KnotSelection.FromDrag(_currentDocument.Grid, oldSelection.Left, oldSelection.Top,
                 oldSelection.Left + newWidth - 1, oldSelection.Top + newHeight - 1);
             _selectionStart = new Point(_selection.Left, _selection.Top);
-            CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+            RenderPreview();
             SelectionOverlay.Children.Clear();
             UpdateSelectionPreview(_selection.Right, _selection.Bottom);
             StatusText.Text = changed == 0
@@ -932,19 +1010,49 @@ public partial class MainWindow : Window
         var vertical = MirrorVerticalCheckBox.IsChecked == true;
         var changed = _history.PaintSymmetric(x, y, _selectedColorIndex, horizontal, vertical);
         if (changed == 0) return;
-        CarpetPreview.Source = CarpetRenderer.Render(_currentDocument);
+        RenderPreview();
         var symmetry = horizontal && vertical ? "both axes" : horizontal ? "left/right" : vertical ? "top/bottom" : "off";
         StatusText.Text = $"Painted knot ({x}, {y}) with palette index {_selectedColorIndex}; symmetry: {symmetry}; {changed} knots changed. Ctrl+Z reverses the stroke point.";
+    }
+
+    private void FitMap_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        MapScrollViewer.UpdateLayout();
+        var availableWidth = MapScrollViewer.ViewportWidth;
+        var availableHeight = MapScrollViewer.ViewportHeight;
+        if (!double.IsFinite(availableWidth) || !double.IsFinite(availableHeight) ||
+            availableWidth <= 0 || availableHeight <= 0)
+        {
+            StatusText.Text = "The map viewport is not ready yet. Try Fit map again.";
+            return;
+        }
+
+        var widthScale = availableWidth / _currentDocument.Grid.Width;
+        var heightScale = availableHeight / _currentDocument.Grid.Height;
+        var fitScale = Math.Clamp(Math.Min(widthScale, heightScale), 0.01, 16);
+        _zoomTransform.ScaleX = fitScale;
+        _zoomTransform.ScaleY = fitScale;
+        StatusText.Text = $"Map fitted to viewport: {fitScale:P0}. Source knot indices are unchanged.";
+    }
+
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetZoom(_zoomTransform.ScaleX * 1.2);
+
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetZoom(_zoomTransform.ScaleX / 1.2);
+
+    private void SetZoom(double value)
+    {
+        var next = Math.Clamp(value, 0.01, 16);
+        _zoomTransform.ScaleX = next;
+        _zoomTransform.ScaleY = next;
+        StatusText.Text = $"Zoom: {next:P0}";
     }
 
     private void Map_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (_currentDocument is null) return;
         var factor = e.Delta > 0 ? 1.2 : 1 / 1.2;
-        var next = Math.Clamp(_zoomTransform.ScaleX * factor, 0.1, 16);
-        _zoomTransform.ScaleX = next;
-        _zoomTransform.ScaleY = next;
-        StatusText.Text = $"Zoom: {next:P0}";
+        SetZoom(_zoomTransform.ScaleX * factor);
         e.Handled = true;
     }
 
@@ -1014,9 +1122,9 @@ public partial class MainWindow : Window
     {
         if (_currentDocument is null) return;
         if (!int.TryParse(ResizeWidthBox.Text, out var width) || !int.TryParse(ResizeHeightBox.Text, out var height) ||
-            width <= 0 || height <= 0 || (long)width * height > 40_000_000)
+            width <= 0 || height <= 0 || (long)width * height > CarpetGridLimits.MaximumKnotCount)
         {
-            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is 40 million knots.", "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "Enter positive dimensions. The safety limit is 40 million knots.", "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         try
@@ -1044,7 +1152,7 @@ public partial class MainWindow : Window
         if (!int.TryParse(ResizeWidthBox.Text, out var width) ||
             !int.TryParse(ResizeHeightBox.Text, out var height) ||
             !int.TryParse(MaxPaletteColorsBox.Text, out var maximumColors) ||
-            width <= 0 || height <= 0 || (long)width * height > 40_000_000 ||
+            width <= 0 || height <= 0 || (long)width * height > CarpetGridLimits.MaximumKnotCount ||
             maximumColors is < 1 or > 256)
         {
             MessageBox.Show(this, "Enter valid dimensions (up to 40 million knots) and a palette limit from 1 to 256.",
@@ -1069,7 +1177,7 @@ public partial class MainWindow : Window
                 ? $"Knot map created at {width:N0} × {height:N0} with at most {maximumColors} colors. Color consolidation reset per-color yarn profiles; recalibrate them."
                 : $"Knot map created at {width:N0} × {height:N0}; yarn profiles retained.";
         }
-        catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or OverflowException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException or OverflowException)
         {
             ShowError("Knot map conversion failed", ex);
         }
@@ -1080,9 +1188,9 @@ public partial class MainWindow : Window
         if (_currentDocument is null) return;
         if (!int.TryParse(ResizeWidthBox.Text, out var width) ||
             !int.TryParse(ResizeHeightBox.Text, out var height) ||
-            width <= 0 || height <= 0 || (long)width * height > 40_000_000)
+            width <= 0 || height <= 0 || (long)width * height > CarpetGridLimits.MaximumKnotCount)
         {
-            MessageBox.Show(this, "Enter positive dimensions. The current safety limit is 40 million knots.",
+            MessageBox.Show(this, "Enter positive dimensions. The safety limit is 40 million knots.",
                 "Invalid dimensions", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -2017,6 +2125,17 @@ public partial class MainWindow : Window
         }
 
         var analysis = CarpetAnalyzer.Analyze(_currentDocument);
+        if (analysis.OmittedColorCount > 0)
+        {
+            MessageBox.Show(this,
+                $"This project uses {analysis.UsedColorCount:N0} distinct colors, above the interactive yarn-profile limit of {CarpetAnalyzer.MaximumDetailedColorCount:N0}. Convert the image to a 1–256 color weaving palette before assigning yarn profiles.",
+                "Too many colors for yarn profiles",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            StatusText.Text = "Yarn profiles not opened: reduce the source image to a weaving palette first.";
+            return;
+        }
+
         var usedColors = analysis.Colors.Where(color => color.KnotCount > 0).ToArray();
         var dialog = new Window
         {
@@ -2263,7 +2382,7 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK, MessageBoxImage.Information);
             StatusText.Text = $"Yarn estimate: {estimate.TotalGrams:N1} g; packages to buy {totalPackages:N0}; package-based cost {packageCost:N0}.";
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             ShowError("Yarn calculation failed", ex);
         }
@@ -2309,7 +2428,7 @@ public partial class MainWindow : Window
                 estimate = YarnConsumptionEstimator.Estimate(_currentDocument, calibration, wastePercent);
             }
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             ShowError("Yarn report calculation failed", ex);
             return;
@@ -2608,11 +2727,17 @@ public partial class MainWindow : Window
     {
         if (_currentDocument is null) return;
         var report = CarpetAnalyzer.Analyze(_currentDocument);
-        var lines = report.Colors.Where(c => c.KnotCount > 0)
-            .OrderByDescending(c => c.KnotCount)
-            .Select(c => $"#{c.Color.Red:X2}{c.Color.Green:X2}{c.Color.Blue:X2}  {c.KnotCount:N0} knots  ({c.Percentage:0.00}%)");
+        var topColors = report.Colors.Take(20)
+            .Select(c => $"#{c.Color.Red:X2}{c.Color.Green:X2}{c.Color.Blue:X2}  {c.KnotCount:N0} knots  ({c.Percentage:0.00}%)")
+            .ToArray();
+        var colorDetails = report.OmittedColorCount > 0
+            ? $"Detailed color rows omitted for memory safety ({report.OmittedColorCount:N0} distinct colors). Convert to a 1–256 color weaving palette for per-color yarn management."
+            : string.Join("\n", topColors) +
+              (report.Colors.Count > topColors.Length
+                  ? $"\nShowing the 20 most-used colors of {report.UsedColorCount:N0}."
+                  : string.Empty);
         var symmetry = CarpetSymmetryAnalyzer.Analyze(_currentDocument);
-        var message = $"Total knots: {report.TotalKnots:N0}\nGrid: {report.WidthKnots:N0} × {report.HeightKnots:N0} knots\nApprox. physical size: {report.WidthCentimeters:0.0} × {report.HeightCentimeters:0.0} cm\nUsed colors: {report.UsedColorCount}\n\nStructural symmetry (exact palette matches):\nHorizontal: {symmetry.HorizontalPercent:0.0}%\nVertical: {symmetry.VerticalPercent:0.0}%\n\nColor usage:\n" + string.Join("\n", lines);
+        var message = $"Total knots: {report.TotalKnots:N0}\nGrid: {report.WidthKnots:N0} × {report.HeightKnots:N0} knots\nApprox. physical size: {report.WidthCentimeters:0.0} × {report.HeightCentimeters:0.0} cm\nUsed colors: {report.UsedColorCount:N0}\n\nStructural symmetry (exact palette matches):\nHorizontal: {symmetry.HorizontalPercent:0.0}%\nVertical: {symmetry.VerticalPercent:0.0}%\n\nColor usage:\n" + colorDetails;
         MessageBox.Show(this, message, "Carpet analysis", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 

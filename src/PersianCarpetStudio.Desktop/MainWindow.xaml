@@ -1,40 +1,69 @@
 <Window x:Class="PersianCarpetStudio.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Persian Carpet AI Studio" Height="900" Width="1440"
-        MinHeight="600" MinWidth="900" Background="{StaticResource CanvasBackground}"
+        Title="PersianCarpetStudio — Persian Carpet Design Workspace" Height="980" Width="1560"
+        MinHeight="700" MinWidth="1120" WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" Background="{StaticResource CanvasBackground}"
         Foreground="#FFF1EEE8" PreviewKeyDown="MainWindow_PreviewKeyDown">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <DockPanel Margin="0,0,0,12">
-            <StackPanel>
-                <TextBlock Text="✥  PERSIAN CARPET AI STUDIO" FontSize="23" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
-                <TextBlock Text="طراحی، تحلیل و بازسازی نقشه فرش دستباف  •  Pixel-accurate knot editor" Foreground="#FFB8BEC8" Margin="0,4,0,0"/>
-            </StackPanel>
-            <WrapPanel HorizontalAlignment="Right" DockPanel.Dock="Right">
-                <Button Content="Open image" Padding="12,8" Margin="4,0" Click="OpenImage_Click"/>
-                <Button Content="Open project" Padding="12,8" Margin="4,0" Click="OpenProject_Click"/>
-                <Button Content="Save project" Padding="12,8" Margin="4,0" Click="SaveProject_Click"/>
-                <Button Content="Export image" Padding="12,8" Margin="4,0" Click="ExportImage_Click"/>
-                <Button Content="Export AI training pair" Padding="12,8" Margin="4,0" Click="ExportTrainingPair_Click"/>
-                <Button Content="Export selection" Padding="12,8" Margin="4,0" Click="ExportSelection_Click"/>
-                <Button Content="Export all regions" Padding="12,8" Margin="4,0" Click="ExportAllRegions_Click"/>
-                <Button Content="Print preview" Padding="12,8" Margin="4,0" Click="PrintPreview_Click"/>
-                <Button Content="Print / PDF" Padding="12,8" Margin="4,0" Click="Print_Click"/>
-            </WrapPanel>
-        </DockPanel>
+        <StackPanel Margin="0,0,0,12">
+            <DockPanel Margin="4,2,4,10">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="46" Height="46" CornerRadius="10" Background="#FF10243A" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Padding="6" Margin="0,0,12,0">
+                        <Image Source="{StaticResource StudioWindowIcon}" Stretch="Uniform" AutomationProperties.Name="Persian carpet studio emblem"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="PersianCarpetStudio" FontSize="25" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock Text="استودیو طراحی و ویرایش فرش ایرانی  •  Pixel-accurate knot editor" Foreground="{StaticResource TextSecondary}" Margin="2,4,0,0" FontSize="13"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="CARPET DESIGN WORKSPACE" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Right"/>
+                    <TextBlock Text="ویرایش دقیق • حفظ اندیس رنگ • خروجی حرفه‌ای" Foreground="{StaticResource TextSecondary}" FontSize="11" Margin="0,4,0,0"/>
+                </StackPanel>
+            </DockPanel>
+            <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="10" Padding="7" Margin="0,0,0,5">
+                <WrapPanel VerticalAlignment="Center">
+                    <Button Content="New / Open image" Padding="14,8" Click="OpenImage_Click"/>
+                    <Button Content="Open project" Padding="14,8" Click="OpenProject_Click"/>
+                    <Button Content="Save project" Padding="14,8" Click="SaveProject_Click"/>
+                    <Border Width="1" Height="26" Margin="8,3" Background="{StaticResource PanelBorder}"/>
+                    <Button Content="Export image" Click="ExportImage_Click"/>
+                    <Button Content="Export selection" Click="ExportSelection_Click"/>
+                    <Button Content="Export regions" Click="ExportAllRegions_Click"/>
+                    <Button Content="Print preview" Click="PrintPreview_Click"/>
+                    <Button Content="Print / PDF" Click="Print_Click"/>
+                </WrapPanel>
+            </Border>
+            <Border Background="#FF0A1B30" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="5">
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Text="VIEW" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="9,0,8,0"/>
+                    <Button Content="Fit map" ToolTip="Fit the complete carpet map into the viewport (Ctrl+0)" Click="FitMap_Click"/>
+                    <Button Content="Zoom −" ToolTip="Zoom out (Ctrl+-)" Click="ZoomOut_Click"/>
+                    <Button Content="Zoom +" ToolTip="Zoom in (Ctrl++)" Click="ZoomIn_Click"/>
+                    <Button Content="Reset zoom (100%)" Click="ResetZoom_Click"/>
+                    <Border Width="1" Height="24" Margin="8,3" Background="{StaticResource PanelBorder}"/>
+                    <TextBlock Text="EDIT" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="5,0,8,0"/>
+                    <Button Content="Undo" Click="Undo_Click"/>
+                    <Button Content="Redo" Click="Redo_Click"/>
+                    <Button Content="3D preview" Click="Preview3D_Click"/>
+                    <Button Content="Analyze map" Click="Analyze_Click"/>
+                </WrapPanel>
+            </Border>
+        </StackPanel>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="190"/>
+                <ColumnDefinition Width="250"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="230"/>
+                <ColumnDefinition Width="306"/>
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="{StaticResource PanelBackground}" CornerRadius="8" Padding="12" Margin="0,0,10,0">
+            <Border Grid.Column="0" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="0,0,10,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Text="EDIT TOOLS" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
                     <Button Content="Knot pencil" Padding="9" Margin="0,3" Click="Pencil_Click"/>
@@ -100,22 +129,23 @@
                     <Button Content="Add this color to palette" Padding="7" Margin="0,2,0,4" Click="AddPaletteColor_Click"/>
                     <Button Content="Remove selected color (only if unused)" Padding="7" Margin="0,2,0,4" Click="RemoveUnusedPaletteColor_Click"/>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
-            <Border Grid.Column="1" Background="#FF171A20" CornerRadius="8" Padding="8">
-                <ScrollViewer x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="Map_PreviewMouseWheel">
+            <Border Grid.Column="1" Background="#FF07111E" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="11" Padding="9">
+                <ScrollViewer x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PanningMode="Both" PreviewMouseWheel="Map_PreviewMouseWheel">
                     <Grid>
-                        <Image x:Name="CarpetPreview" Stretch="None" SnapsToDevicePixels="True"
+                        <Image x:Name="CarpetPreview" Stretch="Fill" SnapsToDevicePixels="True"
                                RenderOptions.BitmapScalingMode="NearestNeighbor"
                                MouseLeftButtonDown="CarpetPreview_MouseLeftButtonDown" MouseMove="CarpetPreview_MouseMove" MouseLeftButtonUp="CarpetPreview_MouseLeftButtonUp" Visibility="Collapsed"/>
                         <Canvas x:Name="RegionOverlay" IsHitTestVisible="True"/>
                         <Canvas x:Name="SelectionOverlay" IsHitTestVisible="False"/>
-                        <TextBlock x:Name="EmptyState" Text="Open a BMP or PNG image, or a .pcstudio project."
+                        <TextBlock x:Name="EmptyState" Text="✥&#10;PERSIAN CARPET STUDIO&#10;Open a BMP or PNG image, or a .pcstudio project."
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFB8BEC8"
-                                   FontSize="17" TextWrapping="Wrap" MaxWidth="360"/>
+                                   FontSize="17" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" LineHeight="30"/>
                     </Grid>
                 </ScrollViewer>
             </Border>
-            <Border Grid.Column="2" Background="{StaticResource PanelBackground}" CornerRadius="8" Padding="12" Margin="10,0,0,0">
+            <Border Grid.Column="2" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="10,0,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Text="PROJECT" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
@@ -127,6 +157,27 @@
                     <TextBlock x:Name="HeightValue" Text="—" Margin="0,3,0,8"/>
                     <TextBlock Text="Palette colors" Foreground="#FFB8BEC8"/>
                     <TextBlock x:Name="PaletteValue" Text="—" Margin="0,3,0,12"/>
+                    <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="PALETTE OVERVIEW" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <TextBlock x:Name="PaletteOverviewSummary" Text="Open a map to inspect its colors." Foreground="{StaticResource TextSecondary}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                            <WrapPanel x:Name="PaletteOverviewPanel" />
+                            <TextBlock Text="Select a swatch to edit that exact palette index." Foreground="{StaticResource TextSecondary}" FontSize="9" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,10">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,5">
+                                <TextBlock Text="3D RELIEF PREVIEW" Foreground="{StaticResource AccentBrush}" FontWeight="Bold"/>
+                                <TextBlock Text="LIVE" Foreground="#FF9BC9A8" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Border Background="#FF090F19" CornerRadius="6" Padding="4">
+                                <ContentControl x:Name="Carpet3DThumbnailHost" MinHeight="120"/>
+                            </Border>
+                            <TextBlock Text="Lightweight sampled relief view. Original knot map and palette indices remain unchanged." Foreground="{StaticResource TextSecondary}" FontSize="9" TextWrapping="Wrap" Margin="0,6,0,4"/>
+                            <Button Content="Open interactive 3D view" Click="Preview3D_Click"/>
+                        </StackPanel>
+                    </Border>
                     <Separator Margin="0,6"/>
                     <TextBlock Text="CARPET REGIONS" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,6"/>
                     <TextBox x:Name="RegionNameBox" Text="ترنج" Margin="0,2,0,5" Padding="5"/>
@@ -196,20 +247,14 @@
                     <Button Content="Convert image to knot map" Padding="9" Click="ConvertToKnotMap_Click"/>
                     <Button Content="Resize map (nearest neighbor)" Padding="9" Click="Resize_Click"/>
                     <Button Content="Smart resize (preserve motifs)" Padding="9" Margin="0,5,0,0" Click="SmartResize_Click"/>
-                    <Separator Margin="0,10"/>
-                    <TextBlock Text="AI RESIZE (ONNX)" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,2,0,6"/>
-                    <TextBlock Text="Model manifest" FontSize="11" Foreground="#FFB8BEC8"/>
-                    <TextBox x:Name="AiModelManifestPathBox" IsReadOnly="True" Text="No ONNX model selected" Padding="5" Margin="0,3,0,5" TextWrapping="Wrap"/>
-                    <Button Content="Select ONNX model manifest" Padding="9" Click="SelectAiModelManifest_Click"/>
-                    <Button Content="Run AI Resize" Padding="10" Margin="0,5,0,0" Click="AiResize_Click"/>
-                    <TextBlock Text="Requires a trained compatible model package. The output retains the exact source palette and discrete knot indices." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,5,2,2"/>
+                    <Button Content="Experimental AI resize (ONNX)" Padding="9" Margin="0,5,0,0" Click="ReconstructWithAiModel_Click"/>
+                    <TextBlock Text="Experimental model trained on synthetic downsampling of six originals. Validation was effectively tied with nearest-neighbor; inspect results carefully. Select its checksum-verified manifest." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,4,2,5"/>
                     <TextBlock x:Name="ResizePreflightText" Text="Open a carpet map to inspect resize regions." FontSize="10" Foreground="#FFD0D4DC" TextWrapping="Wrap" Margin="2,5,2,2"/>
                     <TextBlock Text="Field regions act as backgrounds; foreground motifs are protected. Region suggestions are heuristic and require review." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,2,2,5"/>
                     <Button Content="Analyze map" Padding="9" Margin="0,6,0,0" Click="Analyze_Click"/>
                     <Button Content="Analyze frame bands and side thickness" Padding="9" Margin="0,5,0,0" Click="AnalyzeFrameBands_Click"/>
                     <TextBlock Text="Detects rectangular frame layers and reports top, bottom, left and right thickness without changing the knot map." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,4,2,2"/>
                     <Button Content="Compare resize quality (two projects)" Padding="9" Margin="0,5,0,0" Click="CompareResizeQuality_Click"/>
-                    <Button Content="Open 3D carpet preview" Padding="9" Margin="0,5,0,0" Click="Preview3D_Click"/>
                     <Separator Margin="0,10"/>
                     <TextBlock Text="YARN CONSUMPTION" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,6"/>
                     <TextBlock Text="Calibration: grams per 1,000 knots" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap"/>
@@ -233,12 +278,17 @@
                 </ScrollViewer>
             </Border>
         </Grid>
-        <Grid Grid.Row="2" Margin="0,10,0,2">
-<Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-<Border Grid.Column="0" Background="#FF182B43" BorderBrush="#FF4A5260" BorderThickness="1" CornerRadius="7" Padding="10" Margin="0,0,5,0"><StackPanel><TextBlock Text="تحلیل هوشمند نقشه" Foreground="{StaticResource AccentBrush}" FontWeight="Bold"/><TextBlock Text="بررسی تقارن، رنگ‌ها و نواحی معنایی فرش" Foreground="#FFD0D4DC" FontSize="11" Margin="0,3,0,5"/><Button Content="اجرای تحلیل نقشه" Click="Analyze_Click" HorizontalAlignment="Left" Padding="12,5"/></StackPanel></Border>
-<Border Grid.Column="1" Background="#FF182B43" BorderBrush="#FF4A5260" BorderThickness="1" CornerRadius="7" Padding="10" Margin="3,0"><StackPanel><TextBlock Text="پیش‌نمایش سه‌بعدی" Foreground="{StaticResource AccentBrush}" FontWeight="Bold"/><TextBlock Text="مشاهده برجستگی و نمای فضایی بافت گره‌ها" Foreground="#FFD0D4DC" FontSize="11" Margin="0,3,0,5"/><Button Content="باز کردن نمای سه‌بعدی" Click="Preview3D_Click" HorizontalAlignment="Left" Padding="12,5"/></StackPanel></Border>
-<Border Grid.Column="2" Background="#FF182B43" BorderBrush="#FF4A5260" BorderThickness="1" CornerRadius="7" Padding="10" Margin="5,0,0,0"><StackPanel><TextBlock Text="نقشه دیجیتال گره‌ها" Foreground="{StaticResource AccentBrush}" FontWeight="Bold"/><TextBlock Text="تبدیل تصویر به نقشه رنگی قابل بافت با حفظ شاخص رنگ‌ها" Foreground="#FFD0D4DC" FontSize="11" Margin="0,3,0,5"/><Button Content="تبدیل تصویر به نقشه گره" Click="ConvertToKnotMap_Click" HorizontalAlignment="Left" Padding="12,5"/></StackPanel></Border>
-</Grid>
-<TextBlock Grid.Row="3" x:Name="StatusText" Text="Ready" Margin="2,10,0,0" Foreground="#FF9EA6B2" FontSize="11"/>
+        <Border Grid.Row="2" Background="#FF0A1B30" BorderBrush="{StaticResource PanelBorder}"
+                BorderThickness="1" CornerRadius="7" Padding="9" Margin="0,10,0,0">
+            <DockPanel LastChildFill="True">
+                <TextBlock DockPanel.Dock="Right" Text="PERSIAN CARPET STUDIO  •  INDEX-PRESERVING WORKSPACE"
+                           Foreground="{StaticResource AccentBrush}" FontSize="9" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="12,0,2,0"/>
+                <TextBlock DockPanel.Dock="Left" Text="●  STUDIO" Foreground="#FF9BC9A8"
+                           FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,12,0"/>
+                <TextBlock x:Name="StatusText" Text="Ready" Foreground="{StaticResource TextSecondary}"
+                           FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>

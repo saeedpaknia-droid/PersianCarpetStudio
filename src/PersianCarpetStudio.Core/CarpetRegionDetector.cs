@@ -13,17 +13,31 @@ public static class CarpetRegionDetector
     public static IReadOnlyList<CarpetRegionSuggestion> Suggest(CarpetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var grid = document.Grid;
+        return SuggestGrid(document.Grid);
+    }
+
+    /// <summary>
+    /// Creates region proposals directly from a knot grid. This overload is useful for
+    /// inspection and analysis tools that do not need project metadata or a palette object.
+    /// </summary>
+    public static IReadOnlyList<CarpetRegionSuggestion> SuggestGrid(KnotGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
         if (grid.Width < 12 || grid.Height < 12) return Array.Empty<CarpetRegionSuggestion>();
 
+        // Region heuristics are designed for bounded weaving palettes, not raw
+        // photographs with millions of exact RGBA colors. Stop after the first
+        // color beyond the cap so both this guard and every sparse histogram remain bounded.
+        const int maximumDistinctColors = 512;
         var observedColors = new HashSet<int>();
-        for (var y = 0; y < grid.Height; y++)
+        for (var y = 0; y < grid.Height && observedColors.Count <= maximumDistinctColors; y++)
         for (var x = 0; x < grid.Width; x++)
         {
             observedColors.Add(grid.GetColorIndex(x, y));
-            if (observedColors.Count > 1) break;
+            if (observedColors.Count > maximumDistinctColors) break;
         }
-        if (observedColors.Count < 2) return Array.Empty<CarpetRegionSuggestion>();
+        if (observedColors.Count < 2 || observedColors.Count > maximumDistinctColors)
+            return Array.Empty<CarpetRegionSuggestion>();
 
         var borderX = Math.Max(1, grid.Width / 20);
         var borderY = Math.Max(1, grid.Height / 20);
@@ -184,31 +198,34 @@ public static class CarpetRegionDetector
         1 - HistogramSimilarity(grid, edgeX, edgeY, edgeWidth, edgeHeight,
             innerX, innerY, innerWidth, innerHeight);
 
-    private static double[] Histogram(KnotGrid grid, int x, int y, int width, int height)
+    private static Dictionary<int, double> Histogram(KnotGrid grid, int x, int y, int width, int height)
     {
-        var maxColor = 0;
+        // Palette indices are identifiers, not dense array offsets. Source images may
+        // contain sparse high indices, so allocate only entries actually present here.
+        var bins = new Dictionary<int, double>();
         for (var py = y; py < y + height; py++)
         for (var px = x; px < x + width; px++)
-            maxColor = Math.Max(maxColor, grid.GetColorIndex(px, py));
-        var bins = new double[maxColor + 1];
-        for (var py = y; py < y + height; py++)
-        for (var px = x; px < x + width; px++)
-            bins[grid.GetColorIndex(px, py)]++;
+        {
+            var color = grid.GetColorIndex(px, py);
+            bins[color] = bins.GetValueOrDefault(color) + 1;
+        }
         return bins;
     }
 
-    private static double Cosine(double[] left, double[] right)
+    private static double Cosine(
+        IReadOnlyDictionary<int, double> left,
+        IReadOnlyDictionary<int, double> right)
     {
-        var length = Math.Max(left.Length, right.Length);
         double dot = 0, leftNorm = 0, rightNorm = 0;
-        for (var i = 0; i < length; i++)
+        foreach (var pair in left)
         {
-            var a = i < left.Length ? left[i] : 0;
-            var b = i < right.Length ? right[i] : 0;
-            dot += a * b;
-            leftNorm += a * a;
-            rightNorm += b * b;
+            leftNorm += pair.Value * pair.Value;
+            if (right.TryGetValue(pair.Key, out var rightValue))
+                dot += pair.Value * rightValue;
         }
+        foreach (var value in right.Values)
+            rightNorm += value * value;
+
         if (leftNorm == 0 || rightNorm == 0) return 1;
         return Math.Clamp(dot / Math.Sqrt(leftNorm * rightNorm), 0, 1);
     }
@@ -221,23 +238,16 @@ public static class CarpetRegionDetector
         var ringTop = Math.Max(0, y - ringThickness);
         var ringRight = Math.Min(grid.Width, x + width + ringThickness);
         var ringBottom = Math.Min(grid.Height, y + height + ringThickness);
-        var maxColor = center.Length - 1;
 
         // Compare the candidate center with its immediate surrounding field, not
         // with the entire carpet (whose borders/corners can distort the score).
+        var surrounding = new Dictionary<int, double>();
         for (var py = ringTop; py < ringBottom; py++)
         for (var px = ringLeft; px < ringRight; px++)
         {
             if (px >= x && px < x + width && py >= y && py < y + height) continue;
-            maxColor = Math.Max(maxColor, grid.GetColorIndex(px, py));
-        }
-
-        var surrounding = new double[maxColor + 1];
-        for (var py = ringTop; py < ringBottom; py++)
-        for (var px = ringLeft; px < ringRight; px++)
-        {
-            if (px >= x && px < x + width && py >= y && py < y + height) continue;
-            surrounding[grid.GetColorIndex(px, py)]++;
+            var color = grid.GetColorIndex(px, py);
+            surrounding[color] = surrounding.GetValueOrDefault(color) + 1;
         }
 
         // Histogram distance is a local separation cue, not semantic shape recognition.
@@ -278,29 +288,33 @@ public static class CarpetRegionDetector
         var visited = new bool[mask.Length];
         var queue = new Queue<int>();
         var largest = 0;
+        var bestStart = -1;
+        var bestCenterX = 0d;
+        var bestCenterY = 0d;
         var bestLeft = 0;
         var bestTop = 0;
         var bestRight = 0;
         var bestBottom = 0;
-        var bestPoints = new List<(int X, int Y)>();
         for (var start = 0; start < mask.Length; start++)
         {
             if (!mask[start] || visited[start]) continue;
             visited[start] = true;
             queue.Enqueue(start);
             var component = 0;
+            long sumX = 0;
+            long sumY = 0;
             var minX = width;
             var minY = height;
             var maxX = -1;
             var maxY = -1;
-            var componentPoints = new List<(int X, int Y)>();
             while (queue.Count > 0)
             {
                 var current = queue.Dequeue();
                 var cx = current % width;
                 var cy = current / width;
                 component++;
-                componentPoints.Add((cx, cy));
+                sumX += cx;
+                sumY += cy;
                 minX = Math.Min(minX, cx);
                 minY = Math.Min(minY, cy);
                 maxX = Math.Max(maxX, cx);
@@ -317,13 +331,15 @@ public static class CarpetRegionDetector
             }
             if (component <= largest) continue;
             largest = component;
+            bestStart = start;
+            bestCenterX = sumX / (double)component;
+            bestCenterY = sumY / (double)component;
             bestLeft = minX;
             bestTop = minY;
             bestRight = maxX;
             bestBottom = maxY;
-            bestPoints = componentPoints;
         }
-        if (largest == 0) return null;
+        if (largest == 0 || bestStart < 0) return null;
         var boundsWidth = bestRight - bestLeft + 1;
         var boundsHeight = bestBottom - bestTop + 1;
         var boundsArea = (long)boundsWidth * boundsHeight;
@@ -332,7 +348,13 @@ public static class CarpetRegionDetector
                           (double)Math.Max(1, Math.Min(boundsWidth, boundsHeight));
         var geometry = aspectRatio >= 1.45 ? "elongated" :
             aspectRatio <= 1.15 ? "near-square" : "oval-or-diamond";
-        var radialPeaks = CountRadialProtrusionPeaks(bestPoints);
+
+        // A second flood fill computes the radial descriptor from the chosen component
+        // using only a fixed-size histogram. No per-knot coordinate list is retained.
+        Array.Clear(visited, 0, visited.Length);
+        queue.Clear();
+        var radialPeaks = CountRadialProtrusionPeaks(
+            mask, visited, queue, width, height, bestStart, bestCenterX, bestCenterY);
         return (x + bestLeft, y + bestTop, boundsWidth,
             boundsHeight, largest / (double)foregroundCount, density, geometry, radialPeaks);
 
@@ -348,23 +370,51 @@ public static class CarpetRegionDetector
 
     // Counts broad radial protrusions in a connected silhouette. This is a geometric
     // descriptor only: it does not identify a motif as a medallion or determine its meaning.
-    private static int CountRadialProtrusionPeaks(IReadOnlyList<(int X, int Y)> points)
+    private static int CountRadialProtrusionPeaks(
+        bool[] mask,
+        bool[] visited,
+        Queue<int> queue,
+        int width,
+        int height,
+        int start,
+        double centerX,
+        double centerY)
     {
         const int binCount = 36;
-        if (points.Count < 8) return 0;
-        var centerX = points.Average(point => point.X);
-        var centerY = points.Average(point => point.Y);
         var radial = new double[binCount];
-        foreach (var point in points)
+        long pointCount = 0;
+        visited[start] = true;
+        queue.Enqueue(start);
+
+        while (queue.Count > 0)
         {
-            var dx = point.X - centerX;
-            var dy = point.Y - centerY;
+            var current = queue.Dequeue();
+            var cx = current % width;
+            var cy = current / width;
+            pointCount++;
+
+            var dx = cx - centerX;
+            var dy = cy - centerY;
             var angle = Math.Atan2(dy, dx);
             if (angle < 0) angle += 2 * Math.PI;
             var bin = Math.Min(binCount - 1, (int)(angle / (2 * Math.PI) * binCount));
             radial[bin] = Math.Max(radial[bin], Math.Sqrt(dx * dx + dy * dy));
+
+            for (var offsetY = -1; offsetY <= 1; offsetY++)
+            for (var offsetX = -1; offsetX <= 1; offsetX++)
+            {
+                if (offsetX == 0 && offsetY == 0) continue;
+                var px = cx + offsetX;
+                var py = cy + offsetY;
+                if (px < 0 || px >= width || py < 0 || py >= height) continue;
+                var index = py * width + px;
+                if (!mask[index] || visited[index]) continue;
+                visited[index] = true;
+                queue.Enqueue(index);
+            }
         }
 
+        if (pointCount < 8) return 0;
         var smoothed = new double[binCount];
         for (var i = 0; i < binCount; i++)
             smoothed[i] = (radial[(i + binCount - 1) % binCount] + radial[i] +

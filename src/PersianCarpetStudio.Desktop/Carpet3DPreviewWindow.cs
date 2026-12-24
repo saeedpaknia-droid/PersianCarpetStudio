@@ -23,7 +23,8 @@ public sealed class Carpet3DPreviewWindow : Window
         Height = 760;
         MinWidth = 640;
         MinHeight = 480;
-        Background = new SolidColorBrush(Color.FromRgb(20, 24, 32));
+        Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         var viewport = new Viewport3D { ClipToBounds = true };
         var scene = new Model3DGroup();
@@ -96,14 +97,15 @@ public sealed class Carpet3DPreviewWindow : Window
         var info = new TextBlock
         {
             Text = $"3D relief preview  •  {grid.Width:N0} × {grid.Height:N0} knots  •  preview sampling: every {step} knot(s)",
-            Foreground = Brushes.White,
+            Foreground = new SolidColorBrush(Color.FromRgb(240, 199, 119)),
             Margin = new Thickness(14),
             FontSize = 13
         };
         var controls = new WrapPanel
         {
             Margin = new Thickness(10, 4, 10, 10),
-            HorizontalAlignment = HorizontalAlignment.Center
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Background = new SolidColorBrush(Color.FromRgb(13, 32, 56))
         };
         controls.Children.Add(CreateButton("Rotate left", (_, _) => ChangeYaw(-15)));
         controls.Children.Add(CreateButton("Rotate right", (_, _) => ChangeYaw(15)));

@@ -38,7 +38,7 @@ public sealed class YarnStockLedgerWindow : Window
         MinWidth = 760;
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.FromRgb(32, 36, 44));
+        Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
         Foreground = Brushes.White;
 
         var root = new DockPanel { Margin = new Thickness(16) };

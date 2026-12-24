@@ -1,3 +1,5 @@
+using System.Collections;
+
 namespace PersianCarpetStudio.Core;
 
 public sealed record CarpetResizeRegionRisk(
@@ -22,7 +24,15 @@ public sealed record CarpetResizePreflightReport(
     IReadOnlyList<int> LostPaletteIndices,
     IReadOnlyList<CarpetResizeRegionRisk> RegionRisks)
 {
-    public bool HasWarnings => LostPaletteIndices.Count > 0 || RegionRisks.Any(item => item.IsAtRisk);
+    /// <summary>Exact number of lost palette colors, including those omitted from the bounded list.</summary>
+    public int LostPaletteColorCount { get; init; } =
+        LostPaletteIndices.Count;
+
+    /// <summary>Number of additional lost colors not listed in the report.</summary>
+    public int OmittedLostPaletteColorCount { get; init; }
+
+    public bool HasWarnings =>
+        LostPaletteColorCount > 0 || RegionRisks.Any(item => item.IsAtRisk);
 
     public static CarpetResizePreflightReport Analyze(CarpetDocument source, CarpetDocument candidate)
     {
@@ -31,9 +41,23 @@ public sealed record CarpetResizePreflightReport(
         if (source.Palette.Count != candidate.Palette.Count)
             throw new ArgumentException("Source and candidate must use the same palette.", nameof(candidate));
 
-        var sourceColors = source.Grid.ToArray().Distinct().ToHashSet();
-        var targetColors = candidate.Grid.ToArray().Distinct().ToHashSet();
-        var lost = sourceColors.Except(targetColors).Order().ToArray();
+        // Avoid cloning both complete knot arrays and building large HashSets for
+        // maps that may contain tens of millions of knots. A bit per palette entry
+        // records usage with predictable memory independent of grid dimensions.
+        var sourceColors = GetUsedPaletteIndices(source.Grid, source.Palette.Count);
+        var targetColors = GetUsedPaletteIndices(candidate.Grid, candidate.Palette.Count);
+        var sourceUsedColorCount = CountSetBits(sourceColors);
+        var targetUsedColorCount = CountSetBits(targetColors);
+        const int maximumListedLostColors = 4096;
+        var lost = new List<int>(Math.Min(sourceUsedColorCount, maximumListedLostColors));
+        var lostColorCount = 0;
+        for (var index = 0; index < sourceColors.Length; index++)
+        {
+            if (!sourceColors[index] || targetColors[index]) continue;
+            lostColorCount++;
+            if (lost.Count < maximumListedLostColors)
+                lost.Add(index);
+        }
         var risks = new List<CarpetResizeRegionRisk>();
 
         var count = Math.Min(source.Regions.Count, candidate.Regions.Count);
@@ -60,7 +84,36 @@ public sealed record CarpetResizePreflightReport(
         return new CarpetResizePreflightReport(
             source.Grid.Width, source.Grid.Height,
             candidate.Grid.Width, candidate.Grid.Height,
-            sourceColors.Count, targetColors.Count,
-            Array.AsReadOnly(lost), Array.AsReadOnly(risks.ToArray()));
+            sourceUsedColorCount, targetUsedColorCount,
+            Array.AsReadOnly(lost.ToArray()), Array.AsReadOnly(risks.ToArray()))
+        {
+            LostPaletteColorCount = lostColorCount,
+            OmittedLostPaletteColorCount = lostColorCount - lost.Count
+        };
     }
+
+    private static BitArray GetUsedPaletteIndices(KnotGrid grid, int paletteCount)
+    {
+        var used = new BitArray(paletteCount);
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+        {
+            var paletteIndex = grid.GetColorIndex(x, y);
+            if ((uint)paletteIndex >= (uint)paletteCount)
+                throw new InvalidDataException(
+                    $"Grid cell ({x}, {y}) references palette index {paletteIndex}, " +
+                    $"but the palette contains {paletteCount} colors.");
+            used[paletteIndex] = true;
+        }
+        return used;
+    }
+
+    private static int CountSetBits(BitArray bits)
+    {
+        var count = 0;
+        foreach (bool isSet in bits)
+            if (isSet) count++;
+        return count;
+    }
+
 }

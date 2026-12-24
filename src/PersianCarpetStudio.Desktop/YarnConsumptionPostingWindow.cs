@@ -25,7 +25,7 @@ public sealed class YarnConsumptionPostingWindow : Window
         MinWidth = 620;
         MinHeight = 450;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.FromRgb(32, 36, 44));
+        Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
         Foreground = Brushes.White;
 
         var root = new DockPanel { Margin = new Thickness(16) };
@@ -63,7 +63,7 @@ public sealed class YarnConsumptionPostingWindow : Window
             var panel = new StackPanel
             {
                 Margin = new Thickness(0, 0, 12, 14),
-                Background = new SolidColorBrush(Color.FromRgb(43, 48, 58))
+                Background = new SolidColorBrush(Color.FromRgb(13, 32, 56))
             };
             panel.Children.Add(new TextBlock
             {

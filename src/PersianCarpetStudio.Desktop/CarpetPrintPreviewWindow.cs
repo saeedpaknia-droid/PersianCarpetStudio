@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -21,7 +22,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         MinWidth = 760;
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brushes.DimGray;
+        Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
 
         _document = BuildDocument(carpet);
         var viewer = new FlowDocumentReader
@@ -33,7 +34,7 @@ public sealed class CarpetPrintPreviewWindow : Window
             IsTwoPageViewEnabled = true,
             IsPageViewEnabled = true,
             Zoom = 85,
-            Background = Brushes.DimGray
+            Background = new SolidColorBrush(Color.FromRgb(7, 20, 38))
         };
 
         var printButton = new Button
@@ -52,7 +53,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         };
         closeButton.Click += (_, _) => Close();
 
-        var toolbar = new DockPanel { LastChildFill = false, Background = Brushes.WhiteSmoke };
+        var toolbar = new DockPanel { LastChildFill = false, Background = new SolidColorBrush(Color.FromRgb(13, 32, 56)) };
         DockPanel.SetDock(closeButton, Dock.Right);
         toolbar.Children.Add(closeButton);
         toolbar.Children.Add(printButton);
@@ -149,9 +150,13 @@ public sealed class CarpetPrintPreviewWindow : Window
         {
             dialog.PrintDocument(((IDocumentPaginatorSource)_document).DocumentPaginator, Title);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or
+                                   IOException or UnauthorizedAccessException or
+                                   System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show(this, ex.Message, "Print failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this,
+                $"The carpet pages could not be sent to the selected printer or PDF device.\n\n{ex.Message}",
+                "Print failed", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

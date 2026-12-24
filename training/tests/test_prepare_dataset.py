@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -46,14 +47,34 @@ class DatasetPreparationTests(unittest.TestCase):
 
             self.assertEqual(3, result["sampleCount"])
             self.assertEqual(2, result["projectCount"])
-            self.assertEqual(result["sampleCount"], result["trainCount"] + result["validationCount"])
+            self.assertEqual(3, result["trainCount"] + result["validationCount"])
             project_splits = {}
             for item in result["samples"]:
                 project_splits.setdefault(item["projectName"], set()).add(item["split"])
+            self.assertEqual({"project-a", "project-b"}, set(project_splits))
             self.assertTrue(all(len(splits) == 1 for splits in project_splits.values()))
-            self.assertEqual(1, sum("validation" in splits for splits in project_splits.values()))
-            self.assertEqual(1, sum("train" in splits for splits in project_splits.values()))
+            self.assertEqual({"train", "validation"}, {next(iter(splits)) for splits in project_splits.values()})
+            self.assertEqual(
+                result["trainCount"],
+                sum(item["split"] == "train" for item in result["samples"]),
+            )
+            self.assertEqual(
+                result["validationCount"],
+                sum(item["split"] == "validation" for item in result["samples"]),
+            )
             self.assertTrue((output / "dataset-index.json").exists())
+            for item in result["samples"]:
+                source_bytes = (samples / item["file"]).read_bytes()
+                self.assertEqual(hashlib.sha256(source_bytes).hexdigest(), item["sha256"])
+
+    def test_rejects_boolean_schema_version(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bad.json"
+            sample = make_sample("project-a")
+            sample["schemaVersion"] = True
+            path.write_text(json.dumps(sample), encoding="utf-8")
+            with self.assertRaises(DatasetError):
+                validate_sample(path)
 
     def test_rejects_palette_order_mismatch(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -73,6 +94,37 @@ class DatasetPreparationTests(unittest.TestCase):
                 encoding="utf-8")
             with self.assertRaises(DatasetError):
                 validate_sample(path)
+
+    def test_single_project_never_creates_a_validation_leak(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            samples = root / "samples"
+            samples.mkdir()
+            for name in ("a.json", "b.json"):
+                (samples / name).write_text(
+                    json.dumps(make_sample("same-carpet-project")),
+                    encoding="utf-8",
+                )
+
+            result = prepare(samples, root / "prepared", 0.2)
+
+            self.assertEqual(2, result["trainCount"])
+            self.assertEqual(0, result["validationCount"])
+            self.assertIn("at least two distinct projects", result["warning"])
+            self.assertEqual({"train"}, {item["split"] for item in result["samples"]})
+
+    def test_rejects_invalid_validation_ratios(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            samples = root / "samples"
+            samples.mkdir()
+            (samples / "a.json").write_text(
+                json.dumps(make_sample("project-a")), encoding="utf-8"
+            )
+            for ratio in (-0.01, 1.0, float("nan"), float("inf")):
+                with self.subTest(ratio=ratio):
+                    with self.assertRaises(DatasetError):
+                        prepare(samples, root / "prepared", ratio)
 
 
 if __name__ == "__main__":

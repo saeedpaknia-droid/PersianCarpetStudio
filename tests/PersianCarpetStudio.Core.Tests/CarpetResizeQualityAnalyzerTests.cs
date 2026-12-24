@@ -144,4 +144,38 @@ public sealed class CarpetResizeQualityAnalyzerTests
         Assert.Equal(0, field.VerticalTransitionDifference);
     }
 
+
+    [Fact]
+    public void Analyze_CountsSparseHighPaletteIndicesWithoutHashSetPerColor()
+    {
+        var reference = new KnotGrid(3, 1);
+        reference.SetColorIndex(0, 0, 30_000_000);
+        reference.SetColorIndex(1, 0, 20_000_000);
+        reference.SetColorIndex(2, 0, 30_000_000);
+        var candidate = new KnotGrid(3, 1);
+        candidate.SetColorIndex(0, 0, 30_000_000);
+        candidate.SetColorIndex(1, 0, 0);
+        candidate.SetColorIndex(2, 0, 30_000_000);
+
+        var report = CarpetResizeQualityAnalyzer.Analyze(reference, candidate);
+
+        Assert.Equal(2, report.ReferenceUsedColors);
+        Assert.Equal(2, report.CandidateUsedColors);
+    }
+
+    [Fact]
+    public void Analyze_UsesSparseFallbackForIndicesOutsideProjectPaletteRange()
+    {
+        var reference = new KnotGrid(2, 1);
+        reference.SetColorIndex(0, 0, int.MaxValue);
+        reference.SetColorIndex(1, 0, 7);
+        var candidate = new KnotGrid(2, 1);
+        candidate.SetColorIndex(0, 0, int.MaxValue);
+        candidate.SetColorIndex(1, 0, 0);
+
+        var report = CarpetResizeQualityAnalyzer.Analyze(reference, candidate);
+
+        Assert.Equal(2, report.ReferenceUsedColors);
+        Assert.Equal(2, report.CandidateUsedColors);
+    }
 }

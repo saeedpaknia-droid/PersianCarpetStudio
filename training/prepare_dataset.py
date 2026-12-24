@@ -60,13 +60,16 @@ def _validate_map(value: Any, label: str) -> tuple[int, int, int]:
 
 def validate_sample(path: Path) -> dict[str, Any]:
     try:
-        sample = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        raw = path.read_bytes()
+        sample = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise DatasetError(f"{path}: cannot read JSON: {exc}") from exc
 
     if not isinstance(sample, dict):
         raise DatasetError(f"{path}: root must be an object")
-    if sample.get("schemaVersion") != SCHEMA_VERSION:
+    schema_version = sample.get("schemaVersion")
+    if (not isinstance(schema_version, int) or isinstance(schema_version, bool)
+            or schema_version != SCHEMA_VERSION):
         raise DatasetError(f"{path}: unsupported schemaVersion")
     if sample.get("task") != TASK:
         raise DatasetError(f"{path}: unsupported task")
@@ -83,6 +86,7 @@ def validate_sample(path: Path) -> dict[str, Any]:
 
     return {
         "file": path.name,
+        "sha256": hashlib.sha256(raw).hexdigest(),
         "projectName": project.strip(),
         "sourceWidth": source_width,
         "sourceHeight": source_height,

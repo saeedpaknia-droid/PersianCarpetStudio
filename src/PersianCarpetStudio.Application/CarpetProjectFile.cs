@@ -8,6 +8,9 @@ namespace PersianCarpetStudio.Application;
 public static class CarpetProjectFile
 {
     public const int CurrentSchemaVersion = 4;
+    public const int MaximumKnotCount = CarpetGridLimits.MaximumKnotCount;
+    public const int MaximumPaletteEntries = MaximumKnotCount;
+    public const long MaximumProjectFileBytes = 512L * 1024 * 1024;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -20,26 +23,47 @@ public static class CarpetProjectFile
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var fullPath = Path.GetFullPath(path);
-        var directory = Path.GetDirectoryName(fullPath)!;
-        Directory.CreateDirectory(directory);
-        var temporaryPath = fullPath + ".tmp";
+
+        var cellCount = (long)document.Grid.Width * document.Grid.Height;
+        if (cellCount > MaximumKnotCount)
+            throw new InvalidDataException($"The project exceeds the {MaximumKnotCount:N0}-knot project limit.");
+        if (document.Palette.Count > MaximumPaletteEntries)
+            throw new InvalidDataException($"A project cannot contain more than {MaximumPaletteEntries:N0} palette entries.");
+
+        var cells = document.Grid.ToArray();
+        var palette = document.Palette.ToArray();
+        if (cells.Any(index => index < 0 || index >= palette.Length))
+            throw new InvalidDataException("The carpet grid contains a knot that references an invalid palette index.");
+
         var data = new ProjectData(
             CurrentSchemaVersion,
             document.Name,
             document.Grid.Width,
             document.Grid.Height,
-            document.Grid.ToArray(),
-            document.Palette.ToArray(),
+            cells,
+            palette,
             document.Density.Horizontal,
             document.Density.Vertical,
             document.Regions.ToArray(),
             document.YarnProfiles.ToDictionary(pair => pair.Key, pair => pair.Value),
             document.YarnStockMovements.ToArray());
+
+        var fullPath = Path.GetFullPath(path);
+        var directory = Path.GetDirectoryName(fullPath)!;
+        Directory.CreateDirectory(directory);
+        var temporaryPath = fullPath + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
-            await using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
+            await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536,
+                    FileOptions.Asynchronous | FileOptions.WriteThrough))
+            {
                 await JsonSerializer.SerializeAsync(stream, data, Options, cancellationToken).ConfigureAwait(false);
+                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                stream.Flush(flushToDisk: true);
+                if (stream.Length > MaximumProjectFileBytes)
+                    throw new InvalidDataException($"A project file cannot exceed {MaximumProjectFileBytes / (1024 * 1024)} MiB.");
+            }
+            cancellationToken.ThrowIfCancellationRequested();
             File.Move(temporaryPath, fullPath, true);
         }
         finally
@@ -52,6 +76,9 @@ public static class CarpetProjectFile
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         await using var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
+        if (stream.Length > MaximumProjectFileBytes)
+            throw new InvalidDataException($"A project file cannot exceed {MaximumProjectFileBytes / (1024 * 1024)} MiB.");
+
         var data = await JsonSerializer.DeserializeAsync<ProjectData>(stream, Options, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidDataException("The project file is empty or invalid.");
         if (data.SchemaVersion is < 1 or > CurrentSchemaVersion)
@@ -60,18 +87,13 @@ public static class CarpetProjectFile
             data.Width <= 0 || data.Height <= 0 ||
             data.Cells is null || data.Palette is null || data.Palette.Length == 0)
             throw new InvalidDataException("The project file is missing required name, grid, or palette data.");
+        if (data.Palette.Length > MaximumPaletteEntries)
+            throw new InvalidDataException($"The project contains more than {MaximumPaletteEntries:N0} palette entries.");
 
-        int expectedCellCount;
-        try
-        {
-            expectedCellCount = checked(data.Width * data.Height);
-        }
-        catch (OverflowException exception)
-        {
-            throw new InvalidDataException("The project grid dimensions are too large.", exception);
-        }
-
-        if (data.Cells.Length != expectedCellCount)
+        var expectedCellCount = (long)data.Width * data.Height;
+        if (expectedCellCount > MaximumKnotCount)
+            throw new InvalidDataException($"The project exceeds the {MaximumKnotCount:N0}-knot project limit.");
+        if (data.Cells.LongLength != expectedCellCount)
             throw new InvalidDataException("The knot data length does not match the grid dimensions.");
         if (data.Cells.Any(index => index < 0 || index >= data.Palette.Length))
             throw new InvalidDataException("The project contains a knot that references an invalid palette index.");
@@ -106,7 +128,8 @@ public static class CarpetProjectFile
                     string.IsNullOrWhiteSpace(profile.MaterialName) ||
                     !double.IsFinite(profile.GramsPerThousandKnots) || profile.GramsPerThousandKnots <= 0 ||
                     !double.IsFinite(profile.InventoryGrams) || profile.InventoryGrams < 0 ||
-                    !double.IsFinite(profile.PricePerKilogram) || profile.PricePerKilogram < 0)
+                    !double.IsFinite(profile.PricePerKilogram) || profile.PricePerKilogram < 0 ||
+                    !double.IsFinite(profile.PackageWeightGrams) || profile.PackageWeightGrams < 0)
                     throw new InvalidDataException($"The project contains an invalid yarn profile for palette index {pair.Key}.");
             }
         }

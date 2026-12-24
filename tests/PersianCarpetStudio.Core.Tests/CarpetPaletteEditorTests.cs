@@ -27,6 +27,19 @@ public sealed class CarpetPaletteEditorTests
         Assert.Equal(1, added.Index); Assert.Equal(2, added.Document.Palette.Count);
     }
     [Fact]
+    public void AddColor_RejectsColorsBeyondMaximumPaletteSize()
+    {
+        var colors = Enumerable.Range(0, CarpetPalette.MaximumWeavingColorCount)
+            .Select(index => new PaletteColor((byte)index, (byte)index, (byte)index));
+        var source = new CarpetDocument("full palette", new KnotGrid(1, 1),
+            new CarpetPalette(colors), new CarpetDensity(30, 30));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            CarpetPaletteEditor.AddColor(source, new PaletteColor(255, 0, 0)));
+        Assert.Equal(CarpetPalette.MaximumWeavingColorCount, source.Palette.Count);
+    }
+
+    [Fact]
     public void RemoveUnusedColor_ShiftsIndicesAndYarnProfiles()
     {
         var grid = new KnotGrid(2, 1); grid.SetColorIndex(1, 0, 2);

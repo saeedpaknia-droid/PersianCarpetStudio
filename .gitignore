@@ -21,8 +21,8 @@ models/**/*.ort
 # OS
 .DS_Store
 Thumbs.db
+.venv/
 
-# Local carpet training data, prepared indexes, and generated model packages
-training/samples/
-training/prepared/
-training/output/
+# Locally generated training outputs (keep large model artifacts out of Git).
+/codespaces-trained-model/
+/trained-model/

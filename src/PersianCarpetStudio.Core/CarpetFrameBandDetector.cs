@@ -47,15 +47,20 @@ public static class CarpetFrameBandDetector
         if (grid.Width < 18 || grid.Height < 18 || maxInset < 2)
             return Array.Empty<CarpetFrameBandSuggestion>();
 
-        var colorCount = GetColorCount(grid);
         var candidates = new List<CarpetFrameBandSuggestion>();
         var maxThickness = Math.Min(6, Math.Max(1, Math.Min(grid.Width, grid.Height) / 24));
 
         for (var thickness = 1; thickness <= maxThickness; thickness++)
         for (var inset = 1; inset + thickness * 2 < maxInset; inset++)
         {
-            var outer = RingHistogram(grid, inset, thickness, colorCount);
-            var inner = RingHistogram(grid, inset + thickness, thickness, colorCount);
+            if (!TryRingHistogram(grid, inset, thickness, out var outer) ||
+                !TryRingHistogram(grid, inset + thickness, thickness, out var inner))
+            {
+                // Raw photographs can have a unique RGBA value at nearly every knot.
+                // This heuristic is intended for weaving palettes, so stop rather
+                // than allocating a histogram with millions of distinct keys.
+                return Array.Empty<CarpetFrameBandSuggestion>();
+            }
             var contrast = 1 - Similarity(outer.All, inner.All);
             if (contrast < 0.12) continue;
 
@@ -108,14 +113,25 @@ public static class CarpetFrameBandDetector
         }).ToArray();
     }
 
-    private static (double[] All, double[] Top, double[] Bottom, double[] Left, double[] Right)
-        RingHistogram(KnotGrid grid, int inset, int thickness, int colorCount)
+    private sealed record RingHistograms(
+        Dictionary<int, double> All,
+        Dictionary<int, double> Top,
+        Dictionary<int, double> Bottom,
+        Dictionary<int, double> Left,
+        Dictionary<int, double> Right);
+
+    private static bool TryRingHistogram(
+        KnotGrid grid,
+        int inset,
+        int thickness,
+        out RingHistograms histograms)
     {
-        var bins = new double[colorCount];
-        var top = new double[bins.Length];
-        var bottom = new double[bins.Length];
-        var left = new double[bins.Length];
-        var right = new double[bins.Length];
+        const int maximumDistinctColors = 512;
+        var bins = new Dictionary<int, double>();
+        var top = new Dictionary<int, double>();
+        var bottom = new Dictionary<int, double>();
+        var left = new Dictionary<int, double>();
+        var right = new Dictionary<int, double>();
         var x0 = inset;
         var y0 = inset;
         var x1 = grid.Width - inset;
@@ -125,16 +141,26 @@ public static class CarpetFrameBandDetector
         {
             for (var x = x0; x < x1; x++)
             {
-                Add(grid.GetColorIndex(x, y0 + offset), top, bins);
-                Add(grid.GetColorIndex(x, y1 - 1 - offset), bottom, bins);
+                if (!Add(grid.GetColorIndex(x, y0 + offset), top, bins, maximumDistinctColors) ||
+                    !Add(grid.GetColorIndex(x, y1 - 1 - offset), bottom, bins, maximumDistinctColors))
+                {
+                    histograms = null!;
+                    return false;
+                }
             }
             for (var y = y0 + thickness; y < y1 - thickness; y++)
             {
-                Add(grid.GetColorIndex(x0 + offset, y), left, bins);
-                Add(grid.GetColorIndex(x1 - 1 - offset, y), right, bins);
+                if (!Add(grid.GetColorIndex(x0 + offset, y), left, bins, maximumDistinctColors) ||
+                    !Add(grid.GetColorIndex(x1 - 1 - offset, y), right, bins, maximumDistinctColors))
+                {
+                    histograms = null!;
+                    return false;
+                }
             }
         }
-        return (bins, top, bottom, left, right);
+
+        histograms = new RingHistograms(bins, top, bottom, left, right);
+        return true;
     }
 
     private static (int Period, double Confidence, int SupportingSides, CarpetFrameBandRepeatSides Sides) MeasureRepeatPattern(
@@ -209,33 +235,34 @@ public static class CarpetFrameBandDetector
         return (selected.Period, selected.Score, selected.SupportingSides, selected.Sides);
     }
 
-    private static int GetColorCount(KnotGrid grid)
+    private static bool Add(
+        int color,
+        Dictionary<int, double> side,
+        Dictionary<int, double> all,
+        int maximumDistinctColors)
     {
-        var maxColor = 0;
-        for (var y = 0; y < grid.Height; y++)
-        for (var x = 0; x < grid.Width; x++)
-            maxColor = Math.Max(maxColor, grid.GetColorIndex(x, y));
-        return maxColor + 1;
+        if (!all.ContainsKey(color) && all.Count >= maximumDistinctColors)
+            return false;
+
+        side[color] = side.GetValueOrDefault(color) + 1;
+        all[color] = all.GetValueOrDefault(color) + 1;
+        return true;
     }
 
-    private static void Add(int color, double[] side, double[] all)
+    private static double Similarity(
+        IReadOnlyDictionary<int, double> left,
+        IReadOnlyDictionary<int, double> right)
     {
-        side[color]++;
-        all[color]++;
-    }
-
-    private static double Similarity(double[] left, double[] right)
-    {
-        var length = Math.Max(left.Length, right.Length);
         double dot = 0, aNorm = 0, bNorm = 0;
-        for (var i = 0; i < length; i++)
+        foreach (var pair in left)
         {
-            var a = i < left.Length ? left[i] : 0;
-            var b = i < right.Length ? right[i] : 0;
-            dot += a * b;
-            aNorm += a * a;
-            bNorm += b * b;
+            aNorm += pair.Value * pair.Value;
+            if (right.TryGetValue(pair.Key, out var rightValue))
+                dot += pair.Value * rightValue;
         }
+        foreach (var value in right.Values)
+            bNorm += value * value;
+
         if (aNorm == 0 || bNorm == 0) return 1;
         return Math.Clamp(dot / Math.Sqrt(aNorm * bNorm), 0, 1);
     }

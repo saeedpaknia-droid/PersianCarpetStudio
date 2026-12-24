@@ -3,6 +3,8 @@ namespace PersianCarpetStudio.Core;
 /// <summary>Ordered palette. Knot cells store stable zero-based palette indices.</summary>
 public sealed class CarpetPalette
 {
+    public const int MaximumWeavingColorCount = 256;
+
     private readonly PaletteColor[] _colors;
 
     public CarpetPalette(IEnumerable<PaletteColor> colors)

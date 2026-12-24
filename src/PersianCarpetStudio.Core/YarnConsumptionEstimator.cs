@@ -49,6 +49,7 @@ public static class YarnConsumptionEstimator
         ValidateCalibration(gramsPerThousandKnots, nameof(gramsPerThousandKnots));
 
         var analysis = CarpetAnalyzer.Analyze(document);
+        EnsureCompleteColorDetails(analysis);
         var profiles = analysis.Colors.ToDictionary(
             usage => usage.PaletteIndex,
             usage => document.YarnProfiles.TryGetValue(usage.PaletteIndex, out var existing)
@@ -71,6 +72,7 @@ public static class YarnConsumptionEstimator
         ValidateWaste(wastePercent);
 
         var analysis = CarpetAnalyzer.Analyze(document);
+        EnsureCompleteColorDetails(analysis);
         var colors = new List<YarnColorEstimate>(analysis.UsedColorCount);
         foreach (var usage in analysis.Colors)
         {
@@ -97,6 +99,17 @@ public static class YarnConsumptionEstimator
                 profile.InventoryGrams, document.YarnStockMovements, usage.PaletteIndex);
             var baseGrams = usage.KnotCount * (profile.GramsPerThousandKnots / 1000d);
             var requiredWithWaste = baseGrams * (1d + wastePercent / 100d);
+            var purchaseGrams = Math.Max(0, requiredWithWaste - availableStock);
+            var estimatedCost = purchaseGrams / 1000d * profile.PricePerKilogram;
+            if (!double.IsFinite(baseGrams) ||
+                !double.IsFinite(requiredWithWaste) ||
+                !double.IsFinite(purchaseGrams) ||
+                !double.IsFinite(estimatedCost))
+            {
+                throw new InvalidOperationException(
+                    $"Yarn calculation for palette index {usage.PaletteIndex} exceeds the supported numeric range.");
+            }
+
             colors.Add(new YarnColorEstimate(
                 usage.PaletteIndex,
                 usage.Color,
@@ -104,18 +117,38 @@ public static class YarnConsumptionEstimator
                 baseGrams,
                 profile.MaterialName.Trim(),
                 availableStock,
-                Math.Max(0, requiredWithWaste - availableStock),
-                Math.Max(0, requiredWithWaste - availableStock) / 1000d * profile.PricePerKilogram));
+                purchaseGrams,
+                estimatedCost));
         }
 
         var totalBase = colors.Sum(color => color.Grams);
         var totalWithWaste = totalBase * (1d + wastePercent / 100d);
+        var totalInventory = colors.Sum(color => color.InventoryGrams);
+        var totalPurchase = colors.Sum(color => color.PurchaseGrams);
+        var totalCost = colors.Sum(color => color.EstimatedPurchaseCost);
+        if (!double.IsFinite(totalBase) ||
+            !double.IsFinite(totalWithWaste) ||
+            !double.IsFinite(totalInventory) ||
+            !double.IsFinite(totalPurchase) ||
+            !double.IsFinite(totalCost))
+        {
+            throw new InvalidOperationException("The combined yarn estimate exceeds the supported numeric range.");
+        }
+
         return new YarnConsumptionEstimate(
             analysis.TotalKnots,
             totalBase,
             totalWithWaste - totalBase,
             totalWithWaste,
             Array.AsReadOnly(colors.ToArray()));
+    }
+
+
+    private static void EnsureCompleteColorDetails(CarpetAnalysisResult analysis)
+    {
+        if (analysis.OmittedColorCount > 0)
+            throw new InvalidOperationException(
+                $"Yarn estimation requires complete per-color profiles. This map uses {analysis.UsedColorCount:N0} colors, above the interactive limit of {CarpetAnalyzer.MaximumDetailedColorCount:N0}. Convert it to a 1–256 color weaving palette first.");
     }
 
     private static void ValidateCalibration(double value, string parameterName)

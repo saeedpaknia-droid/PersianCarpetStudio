@@ -12,8 +12,8 @@ public sealed record OnnxModelManifestValidationResult(
 
 /// <summary>
 /// Validates the versioned model contract and verifies the referenced ONNX file's SHA-256.
-/// This validates the manifest and file integrity only. The separate package validator
-/// loads the graph and checks runtime tensor metadata before inference.
+/// This deliberately does not load or execute ONNX graphs; runtime tensor metadata is checked
+/// when a compatible inference runtime is integrated.
 /// </summary>
 public static class OnnxModelManifestValidator
 {
@@ -59,13 +59,20 @@ public static class OnnxModelManifestValidator
 
             if (!TryReadString(root, "modelFile", out var modelFile) ||
                 Path.IsPathRooted(modelFile) ||
+                modelFile.Contains('/') ||
+                modelFile.Contains('\\') ||
                 !modelFile.EndsWith(".onnx", StringComparison.OrdinalIgnoreCase))
-                return Invalid("modelFile must be a relative path to an .onnx file.");
+                return Invalid("modelFile must be a single .onnx filename located inside the manifest directory.");
 
             var manifestDirectory = Path.GetDirectoryName(fullManifestPath)!;
             var modelPath = Path.GetFullPath(Path.Combine(manifestDirectory, modelFile));
-            var directoryPrefix = Path.TrimEndingDirectorySeparator(manifestDirectory) + Path.DirectorySeparatorChar;
-            if (!modelPath.StartsWith(directoryPrefix, StringComparison.Ordinal))
+            var directoryPrefix = Path.TrimEndingDirectorySeparator(manifestDirectory);
+            if (!Path.EndsInDirectorySeparator(directoryPrefix))
+                directoryPrefix += Path.DirectorySeparatorChar;
+            var pathComparison = OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+            if (!modelPath.StartsWith(directoryPrefix, pathComparison))
                 return Invalid("modelFile must stay inside the manifest directory.");
 
             if (!TryReadString(root, "sha256", out var expectedHash) ||
@@ -79,6 +86,14 @@ public static class OnnxModelManifestValidator
 
             if (!File.Exists(modelPath))
                 return Invalid("The ONNX model file referenced by the manifest was not found.");
+
+            var linkTarget = new FileInfo(modelPath).ResolveLinkTarget(returnFinalTarget: true);
+            if (linkTarget is not null)
+            {
+                modelPath = Path.GetFullPath(linkTarget.FullName);
+                if (!modelPath.StartsWith(directoryPrefix, pathComparison))
+                    return Invalid("The ONNX model link target must stay inside the manifest directory.");
+            }
 
             await using var modelStream = new FileStream(
                 modelPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);

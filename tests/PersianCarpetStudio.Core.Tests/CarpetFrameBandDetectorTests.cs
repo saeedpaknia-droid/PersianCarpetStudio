@@ -263,4 +263,37 @@ public sealed class CarpetFrameBandDetectorTests
             suggestion.RepeatSides);
     }
 
+
+    [Fact]
+    public void Suggest_HandlesSparseHighPaletteIndicesWithoutDenseHistograms()
+    {
+        var grid = new KnotGrid(24, 24);
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+        {
+            var edgeDistance = Math.Min(Math.Min(x, grid.Width - 1 - x),
+                Math.Min(y, grid.Height - 1 - y));
+            grid.SetColorIndex(x, y, edgeDistance < 2
+                ? ((x + y) % 2 == 0 ? 8_000_000 : 7_000_000)
+                : 6_000_000);
+        }
+
+        var suggestions = CarpetFrameBandDetector.Suggest(grid);
+
+        Assert.NotNull(suggestions);
+    }
+
+    [Fact]
+    public void Suggest_StopsBeforeBuildingLargeHistogramsForRawPhotographs()
+    {
+        var grid = new KnotGrid(100, 100);
+        var index = 0;
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+            grid.SetColorIndex(x, y, index++);
+
+        var suggestions = CarpetFrameBandDetector.Suggest(grid);
+
+        Assert.Empty(suggestions);
+    }
 }
