@@ -47,6 +47,7 @@
 - On 2,097,152 independent synthetic test knots, calibrated model accuracy was 80.6146% versus 80.5785% for nearest-neighbor (about 758 additional correct indices, a 0.0361 percentage-point gain). Calibration accuracy was 78.0803% versus 78.0274%. This is a small synthetic benchmark improvement on one held-out design, not proof of meaningful real-carpet generalization.
 - ONNX Runtime CPU export parity passed for two dynamic source/target shapes, with maximum absolute logit errors below 0.000008.
 - The full-frame CPU inference engine enforces a limit of 2,000,000 output knots and 40,000,000 palette logits per run; tiled inference is not implemented yet.
+- ONNX input preparation also rejects source maps above 8,000,000 knots before allocating its 64 MB int64 index buffer; the boundary and over-limit cases have regression tests.
 - Five user-excluded derivatives remain outside all downstream pair-processing workflows; their raw files are preserved.
 - Nearest-neighbor resizing and median-cut palette reduction are deterministic algorithms, not AI.
 - Palette reduction may merge distinct source colors; per-color yarn profiles are reset when this happens and should be recalibrated.
