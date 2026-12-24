@@ -24,7 +24,15 @@ public sealed record CarpetResizePreflightReport(
     IReadOnlyList<int> LostPaletteIndices,
     IReadOnlyList<CarpetResizeRegionRisk> RegionRisks)
 {
-    public bool HasWarnings => LostPaletteIndices.Count > 0 || RegionRisks.Any(item => item.IsAtRisk);
+    /// <summary>Exact number of lost palette colors, including those omitted from the bounded list.</summary>
+    public int LostPaletteColorCount { get; init; } =
+        LostPaletteIndices.Count;
+
+    /// <summary>Number of additional lost colors not listed in the report.</summary>
+    public int OmittedLostPaletteColorCount { get; init; }
+
+    public bool HasWarnings =>
+        LostPaletteColorCount > 0 || RegionRisks.Any(item => item.IsAtRisk);
 
     public static CarpetResizePreflightReport Analyze(CarpetDocument source, CarpetDocument candidate)
     {
@@ -40,10 +48,16 @@ public sealed record CarpetResizePreflightReport(
         var targetColors = GetUsedPaletteIndices(candidate.Grid, candidate.Palette.Count);
         var sourceUsedColorCount = CountSetBits(sourceColors);
         var targetUsedColorCount = CountSetBits(targetColors);
-        var lost = new List<int>();
+        const int maximumListedLostColors = 4096;
+        var lost = new List<int>(Math.Min(sourceUsedColorCount, maximumListedLostColors));
+        var lostColorCount = 0;
         for (var index = 0; index < sourceColors.Length; index++)
-            if (sourceColors[index] && !targetColors[index])
+        {
+            if (!sourceColors[index] || targetColors[index]) continue;
+            lostColorCount++;
+            if (lost.Count < maximumListedLostColors)
                 lost.Add(index);
+        }
         var risks = new List<CarpetResizeRegionRisk>();
 
         var count = Math.Min(source.Regions.Count, candidate.Regions.Count);
@@ -71,7 +85,11 @@ public sealed record CarpetResizePreflightReport(
             source.Grid.Width, source.Grid.Height,
             candidate.Grid.Width, candidate.Grid.Height,
             sourceUsedColorCount, targetUsedColorCount,
-            Array.AsReadOnly(lost.ToArray()), Array.AsReadOnly(risks.ToArray()));
+            Array.AsReadOnly(lost.ToArray()), Array.AsReadOnly(risks.ToArray()))
+        {
+            LostPaletteColorCount = lostColorCount,
+            OmittedLostPaletteColorCount = lostColorCount - lost.Count
+        };
     }
 
     private static BitArray GetUsedPaletteIndices(KnotGrid grid, int paletteCount)
