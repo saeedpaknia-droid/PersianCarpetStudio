@@ -46,6 +46,36 @@ public sealed class CarpetDocumentTests
     }
 
     [Fact]
+    public void Palette_RejectsMoreThanMaximumColorCount()
+    {
+        var colors = Enumerable.Range(0, CarpetPalette.MaximumColorCount + 1)
+            .Select(index => new PaletteColor((byte)(index % 256), (byte)(index / 256), 0));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CarpetPalette(colors));
+    }
+
+    [Fact]
+    public void Document_RejectsInvalidYarnProfileCalibrationAndPackageWeight()
+    {
+        var grid = new KnotGrid(1, 1);
+        var palette = new CarpetPalette(new[] { new PaletteColor(10, 20, 30) });
+
+        Assert.Throws<ArgumentException>(() => new CarpetDocument(
+            "Invalid calibration", grid, palette, new CarpetDensity(30, 30),
+            yarnProfiles: new Dictionary<int, YarnMaterialProfile>
+            {
+                [0] = new("Wool", -1, 0, 0, 0)
+            }));
+
+        Assert.Throws<ArgumentException>(() => new CarpetDocument(
+            "Invalid package weight", grid, palette, new CarpetDensity(30, 30),
+            yarnProfiles: new Dictionary<int, YarnMaterialProfile>
+            {
+                [0] = new("Wool", 2, 0, 0, -1)
+            }));
+    }
+
+    [Fact]
     public void PaletteColor_RoundTripsArgbExactly()
     {
         var original = new PaletteColor(12, 34, 56, 78);
