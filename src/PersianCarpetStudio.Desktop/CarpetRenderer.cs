@@ -10,6 +10,67 @@ internal static class CarpetRenderer
     // Preview pixels are captured from the live grid in bounded, yielding UI-thread
     // batches. WPF bitmap creation/copying is then done on a worker and frozen before
     // the bitmap crosses back to the UI thread.
+    /// <summary>
+    /// Creates a compact, nearest-neighbour preview for secondary windows and
+    /// comparison panels. It never materializes a full-resolution bitmap of the source.
+    /// </summary>
+    public static BitmapSource RenderForUi(CarpetDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        const int maximumPreviewPixels = 1_000_000;
+        const int maximumPreviewDimension = 2_048;
+        const int maximumTileWidth = 1_024;
+        const int maximumTileHeight = 256;
+
+        var grid = document.Grid;
+        var sourceWidth = grid.Width;
+        var sourceHeight = grid.Height;
+        var (width, height) = CarpetPreviewSizer.Calculate(
+            sourceWidth, sourceHeight, maximumPreviewPixels, maximumPreviewDimension);
+        var palette = document.Palette;
+        var bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+        var bufferWidth = Math.Min(width, maximumTileWidth);
+        var bufferHeight = Math.Min(height, maximumTileHeight);
+        var pixels = new byte[checked(bufferWidth * bufferHeight * 4)];
+
+        for (var tileY = 0; tileY < height; tileY += maximumTileHeight)
+        {
+            var tileHeight = Math.Min(maximumTileHeight, height - tileY);
+            for (var tileX = 0; tileX < width; tileX += maximumTileWidth)
+            {
+                var tileWidth = Math.Min(maximumTileWidth, width - tileX);
+                var stride = checked(tileWidth * 4);
+                for (var y = 0; y < tileHeight; y++)
+                {
+                    var previewY = tileY + y;
+                    var sourceY = Math.Min(sourceHeight - 1,
+                        (int)(((2L * previewY + 1) * sourceHeight) / (2L * height)));
+                    for (var x = 0; x < tileWidth; x++)
+                    {
+                        var previewX = tileX + x;
+                        var sourceX = Math.Min(sourceWidth - 1,
+                            (int)(((2L * previewX + 1) * sourceWidth) / (2L * width)));
+                        var color = palette[grid.GetColorIndex(sourceX, sourceY)];
+                        var offset = (y * stride) + (x * 4);
+                        pixels[offset] = color.Blue;
+                        pixels[offset + 1] = color.Green;
+                        pixels[offset + 2] = color.Red;
+                        pixels[offset + 3] = color.Alpha;
+                    }
+                }
+
+                bitmap.WritePixels(
+                    new Int32Rect(tileX, tileY, tileWidth, tileHeight),
+                    pixels,
+                    stride,
+                    0);
+            }
+        }
+
+        bitmap.Freeze();
+        return bitmap;
+    }
+
     public static async Task<BitmapSource> RenderAsync(CarpetDocument document, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(document);
