@@ -3,6 +3,7 @@
 ## 1. Start a project
 1. Open a BMP or PNG image, or open an existing .pcstudio project. Source-image import is limited to 8,000,000 pixels to protect memory; resize larger images before importing.
 - Display previews are downsampled to no more than 16 million pixels and 16,384 pixels on either side; the saved grid and full-resolution print/export data are not downsampled.
+- Full-resolution bitmap exports are limited to 65,535 pixels per side and are rasterized in small tiles; oversized single-axis maps should use the paginated print workflow or be resized.
 2. If the source is a photograph or contains too many colors, enter the desired knot-map width and height, choose a palette limit (usually 16–64 for a first pass), and select Convert image to knot map.
 3. Save the project as .pcstudio before making extensive edits.
 
