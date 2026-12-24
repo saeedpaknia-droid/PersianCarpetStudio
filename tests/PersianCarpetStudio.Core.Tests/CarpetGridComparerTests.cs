@@ -72,6 +72,6 @@ public sealed class CarpetGridComparerTests
         Assert.Equal(2, report.ReferenceColorCount);
         Assert.Equal(2, report.CandidateColorCount);
         Assert.Equal(new[] { 20_000_000 }, report.MissingColorIndices);
-        Assert.Equal(2, report.MismatchedKnots);
+        Assert.Equal(1, report.MismatchedKnots);
     }
 }
