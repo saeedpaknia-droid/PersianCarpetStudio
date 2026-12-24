@@ -8,7 +8,7 @@ namespace PersianCarpetStudio.Desktop;
 
 internal static class CarpetImageImporter
 {
-    public static (CarpetDocument Document, BitmapSource Preview) Load(string path)
+    public static CarpetDocument Load(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
             throw new ArgumentException("An image path is required.", nameof(path));
@@ -69,7 +69,7 @@ internal static class CarpetImageImporter
             new CarpetPalette(colors),
             new CarpetDensity(30, 30));
 
-        return (document, bgra);
+        return document;
     }
 }
 
