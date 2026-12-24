@@ -290,4 +290,5 @@
                            FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
-    </Window>
+    </Grid>
+</Window>
