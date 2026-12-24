@@ -47,4 +47,38 @@ public sealed class YarnStockReportExporterTests
         Assert.Contains("\"Received, checked\"", csv);
         Assert.Contains("\"Current stock (g)\"", csv);
     }
+
+    [Fact]
+    public void ExportCsv_PrefixesFormulaLikeUserTextButKeepsNumericFieldsNumeric()
+    {
+        var grid = new KnotGrid(1, 1);
+        var profiles = new Dictionary<int, YarnMaterialProfile>
+        {
+            [0] = new("=HYPERLINK(\"https://example.invalid\")", 20, 0, 1000)
+        };
+        var movement = YarnStockLedger.Purchase(
+            0, 5, 1000, DateTimeOffset.UtcNow,
+            note: "\t=1+1", supplierName: "@SUM(1,1)", referenceNumber: "+CMD");
+        var document = new CarpetDocument(
+            "=2+2", grid,
+            new CarpetPalette([new PaletteColor(10, 20, 30)]),
+            new CarpetDensity(7, 7),
+            yarnProfiles: profiles,
+            yarnStockMovements: [movement]);
+
+        var csv = YarnStockReportExporter.ExportCsv(document);
+
+        Assert.Contains("\"'=2+2\"", csv);
+        Assert.Contains("\"'=HYPERLINK", csv);
+        Assert.Contains("\"'\t=1+1\"", csv);
+        Assert.Contains("\"'@SUM(1,1)\"", csv);
+        Assert.Contains("\"'+CMD\"", csv);
+        Assert.Contains("\"-5\"", YarnStockReportExporter.ExportCsv(
+            new CarpetDocument("numeric", new KnotGrid(1, 1),
+                new CarpetPalette([new PaletteColor(1, 2, 3)]), new CarpetDensity(7, 7),
+                yarnStockMovements:
+                [
+                    YarnStockLedger.Consumption(0, 5, DateTimeOffset.UtcNow)
+                ])));
+    }
 }
