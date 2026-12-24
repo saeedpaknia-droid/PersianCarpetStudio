@@ -50,7 +50,7 @@ def run(root: Path, archive: Path, push: bool):
     if any(line[3:].strip().strip('"')!=archive_rel for line in dirty):
         raise RuntimeError("Working tree contains unrelated changes; refusing to commit.")
     for name,data in payload.items():
-        dest=root/"data/raw"/name.split("/",1)[1]
+        dest=root/"data/raw"/name
         dest.parent.mkdir(parents=True,exist_ok=True)
         if dest.exists() and dest.read_bytes()!=data: raise RuntimeError(f"Refusing to overwrite {dest}")
         dest.write_bytes(data)
