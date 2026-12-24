@@ -112,7 +112,7 @@ public sealed class OnnxModelManifestValidatorTests
         {
             var manifestPath = Path.Combine(directory, "model.manifest.json");
             var manifest = CreateManifest(new string('A', 64))
-                .Replace("\\"model.onnx\\"",
+                .Replace("\"model.onnx\"",
                     System.Text.Json.JsonSerializer.Serialize(modelFile));
             await File.WriteAllTextAsync(manifestPath, manifest);
 
