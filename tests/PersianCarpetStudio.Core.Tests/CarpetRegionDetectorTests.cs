@@ -415,7 +415,7 @@ public sealed class CarpetRegionDetectorTests
 
         // Region detection needs only the knot indices; no 30-million-entry palette
         // needs to be allocated just to inspect an imported source image.
-        var suggestions = CarpetRegionDetector.Suggest(grid);
+        var suggestions = CarpetRegionDetector.SuggestGrid(grid);
 
         Assert.Equal(9, suggestions.Count);
         Assert.All(suggestions, item => item.Region.ValidateAgainst(grid));
