@@ -162,6 +162,57 @@ public sealed class CarpetProjectFileTests
     }
 
     [Fact]
+    public async Task Load_RejectsGridAboveMaximumKnotCount()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "too-large",
+            Width = CarpetProjectFile.MaximumKnotCount + 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = new[] { new PaletteColor(10, 20, 30) },
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d
+        });
+    }
+
+    [Fact]
+    public async Task Load_RejectsPaletteAboveMaximumColorCount()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "too-many-colors",
+            Width = 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = Enumerable.Range(0, CarpetProjectFile.MaximumPaletteColors + 1)
+                .Select(index => new PaletteColor((byte)(index % 256), (byte)(index / 256), 0))
+                .ToArray(),
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d
+        });
+    }
+
+    [Fact]
+    public async Task Load_RejectsOversizedFileBeforeDeserialization()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        try
+        {
+            await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                stream.SetLength(CarpetProjectFile.MaximumProjectFileBytes + 1);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => CarpetProjectFile.LoadAsync(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task Save_CancellationPreservesExistingProjectAndCleansTemporaryFile()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
