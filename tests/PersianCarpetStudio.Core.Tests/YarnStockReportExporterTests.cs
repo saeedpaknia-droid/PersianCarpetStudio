@@ -85,4 +85,21 @@ public sealed class YarnStockReportExporterTests
                     YarnStockLedger.Adjustment(0, -5, DateTimeOffset.UtcNow)
                 ])));
     }
+
+    [Fact]
+    public void BalanceSummary_RejectsOverflowingExpectedConsumption()
+    {
+        var document = new CarpetDocument(
+            "overflow",
+            new KnotGrid(2000, 1),
+            new CarpetPalette([new PaletteColor(0, 0, 0)]),
+            new CarpetDensity(7, 7),
+            yarnProfiles: new Dictionary<int, YarnMaterialProfile>
+            {
+                [0] = new("Wool", double.MaxValue)
+            });
+
+        Assert.Throws<InvalidOperationException>(() =>
+            YarnStockReportExporter.GetBalanceSummary(document));
+    }
 }
