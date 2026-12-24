@@ -9,7 +9,7 @@
 - Exact RGBA palette and integer knot-grid model; converted weaving palettes are limited to 256 colors while source-image palettes preserve all exact decoded RGBA colors, and yarn profiles are validated for material name, calibration, inventory, price, and package weight.
 - BMP/PNG import with exact decoded RGBA color retention.
 - Bounded image import: WPF reads bitmap metadata and rejects source images above 8 million pixels before full decode and grid allocation; the validated image stream is reused for pixel extraction.
-- Asynchronous preview snapshots retain 32-bit palette indices, so source-image projects with more than 256 exact RGBA colors render without byte-index overflow.
+- Asynchronous preview snapshots resolve full-range palette indices directly to BGRA pixels, so source-image projects with more than 256 exact RGBA colors render without byte-index overflow or a second full-size index buffer.
 - Display-only previews are bounded to 16 million pixels and 16,384 pixels per side, with UI-thread snapshot copying yielded and cancellation-checked every 1,048,576 pixels, including very wide single-row maps.
 - Yarn consumption, purchase planning, and stock summaries reject non-finite arithmetic results instead of emitting infinite estimates or costs.
 - Yarn stock CSV text fields neutralize spreadsheet formula prefixes (including after invisible Unicode formatting characters) while preserving numeric values as numeric cells.
