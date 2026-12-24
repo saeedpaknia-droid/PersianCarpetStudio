@@ -13,6 +13,7 @@ on:
       - "global.json"
       - "NuGet.Config"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/windows-package.yml"
   pull_request:
     branches: [ main, work/carpet-training-dataset-pipeline ]
     paths:
@@ -25,6 +26,7 @@ on:
       - "global.json"
       - "NuGet.Config"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/windows-package.yml"
   workflow_dispatch:
 
 concurrency:
