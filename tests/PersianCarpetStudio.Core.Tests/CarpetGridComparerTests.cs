@@ -74,4 +74,22 @@ public sealed class CarpetGridComparerTests
         Assert.Equal(new[] { 20_000_000 }, report.MissingColorIndices);
         Assert.Equal(1, report.MismatchedKnots);
     }
+
+    [Fact]
+    public void Compare_UsesSparseFallbackForIndicesOutsideProjectPaletteRange()
+    {
+        var reference = new KnotGrid(2, 1);
+        reference.SetColorIndex(0, 0, int.MaxValue);
+        reference.SetColorIndex(1, 0, 7);
+        var candidate = new KnotGrid(2, 1);
+        candidate.SetColorIndex(0, 0, int.MaxValue);
+        candidate.SetColorIndex(1, 0, 0);
+
+        var report = CarpetGridComparer.Compare(reference, candidate);
+
+        Assert.Equal(2, report.ReferenceColorCount);
+        Assert.Equal(2, report.CandidateColorCount);
+        Assert.Equal(new[] { 7 }, report.MissingColorIndices);
+        Assert.Equal(1, report.MismatchedKnots);
+    }
 }
