@@ -12,24 +12,21 @@ internal static class CarpetRenderer
     public static async Task<BitmapSource> RenderAsync(CarpetDocument document, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(document);
-        const int maxPreviewPixels = 16_000_000;
-        const int snapshotRowsPerBatch = 24;
+        const int snapshotPixelsPerBatch = 1_048_576;
         var grid = document.Grid;
         var sourceWidth = grid.Width;
         var sourceHeight = grid.Height;
-        var sourcePixels = (double)sourceWidth * sourceHeight;
-        var scale = sourcePixels <= maxPreviewPixels ? 1d : Math.Sqrt(maxPreviewPixels / sourcePixels);
-        var previewWidth = Math.Max(1, (int)Math.Floor(sourceWidth * scale));
-        var previewHeight = Math.Max(1, (int)Math.Floor(sourceHeight * scale));
+        var (previewWidth, previewHeight) =
+            CarpetPreviewSizer.Calculate(sourceWidth, sourceHeight);
         var palette = document.Palette;
         // Source-image projects may retain more than 256 exact RGBA colors.
         // Store palette references as Int32 rather than truncating to an 8-bit index.
         var indices = new int[checked(previewWidth * previewHeight)];
 
-        // Capture the mutable grid on the UI thread in short batches. Yielding between
-        // batches keeps input responsive and lets a newer edit cancel this stale snapshot.
-        // The worker thread never reads the live KnotGrid, so it cannot observe a
-        // half-written row while the user is painting.
+        // Capture the mutable grid on the UI thread in bounded pixel batches. Yielding
+        // even inside a single very wide row keeps input responsive for thin carpets.
+        // A newer edit can cancel this stale snapshot; the worker never reads the live grid.
+        var capturedPixels = 0;
         for (var y = 0; y < previewHeight; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -41,10 +38,14 @@ internal static class CarpetRenderer
                 var sourceX = Math.Min(sourceWidth - 1,
                     (int)(((2L * x + 1) * sourceWidth) / (2L * previewWidth)));
                 indices[targetRow + x] = grid.GetColorIndex(sourceX, sourceY);
+                capturedPixels++;
+                if (capturedPixels >= snapshotPixelsPerBatch)
+                {
+                    capturedPixels = 0;
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await Task.Yield();
+                }
             }
-
-            if ((y + 1) % snapshotRowsPerBatch == 0 && y + 1 < previewHeight)
-                await Task.Yield();
         }
 
         cancellationToken.ThrowIfCancellationRequested();
