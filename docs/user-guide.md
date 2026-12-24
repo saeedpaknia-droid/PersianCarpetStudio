@@ -1,7 +1,8 @@
 # Persian Carpet Studio — Quick user guide
 
 ## 1. Start a project
-1. Open a BMP or PNG image, or open an existing .pcstudio project. Source-image import is limited to 8,000,000 pixels to protect memory; resize larger images before importing. - Display previews are downsampled to no more than 16 million pixels and 16,384 pixels on either side; the saved grid and full-resolution print/export data are not downsampled.
+1. Open a BMP or PNG image, or open an existing .pcstudio project. Source-image import is limited to 8,000,000 pixels to protect memory; resize larger images before importing.
+- Display previews are downsampled to no more than 16 million pixels and 16,384 pixels on either side; the saved grid and full-resolution print/export data are not downsampled.
 2. If the source is a photograph or contains too many colors, enter the desired knot-map width and height, choose a palette limit (usually 16–64 for a first pass), and select Convert image to knot map.
 3. Save the project as .pcstudio before making extensive edits.
 
@@ -51,7 +52,9 @@
 - The original knot grid is not resized or modified by print tiling; the tiles are only a page layout for output.
 
 ## 9. Project-file limits and recovery
-- A saved .pcstudio project supports up to 40,000,000 knots, up to 40,000,000 exact RGBA palette entries (bounded in practice by the 512 MiB file limit), and a file size of up to 512 MiB. The in-memory knot grid enforces the same 40-million-knot ceiling before allocation; the separate BMP/PNG import limit is 8 million source pixels. The 256-color limit applies to the converted weaving palette, not to an imported source image. - Color analysis keeps the exact number of used colors, while detailed color rows are limited to 512 at a time. Yarn-profile editing and yarn estimates require complete per-color details; reduce imported photographs to a 1–256 color weaving palette when more colors are present.
+- A saved .pcstudio project supports up to 40,000,000 knots, up to 40,000,000 exact RGBA palette entries (bounded in practice by the 512 MiB file limit), and a file size of up to 512 MiB. The in-memory knot grid enforces the same 40-million-knot ceiling before allocation; the separate BMP/PNG import limit is 8 million source pixels. The 256-color limit applies to the converted weaving palette, not to an imported source image.
+- Color analysis keeps the exact number of used colors, while detailed color rows are limited to 512 at a time. Yarn-profile editing and yarn estimates require complete per-color details; reduce imported photographs to a 1–256 color weaving palette when more colors are present.
+- Frame-band and side-thickness analysis use bounded sparse histograms; they support at most 512 distinct colors in the sampled areas. Convert a raw photograph to a weaving palette before asking the app to infer frame geometry.
 - When a project exceeds one of these limits, saving or opening is rejected with a clear validation error. Saving writes to a separate temporary file and only replaces the previous project after serialization and disk flush succeed.
 - Keep a separate backup before major design changes. The application does not silently reduce grid resolution or merge palette colors to fit these limits.
 
