@@ -1,0 +1,58 @@
+name: Compare experimental palette-index model with 64px patches
+
+on:
+  push:
+    branches:
+      - "experiment/palette-patch-64"
+    paths:
+      - ".github/workflows/compare-patch-size-64.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: palette-index-patch-64-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  train-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install model training and ONNX dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pillow onnx onnxruntime
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run palette-index model unit tests
+        run: python -m unittest training.tests.model_engine_tests -v
+      - name: Train 200,000 examples using 64x64 patches
+        run: |
+          python -m training.train_palette_index_model \
+            --manifest data/raw/manifest.json \
+            --repository-root . \
+            --output-dir trained-model-64 \
+            --epochs 1000 \
+            --steps-per-epoch 200 \
+            --calibration-steps 64 \
+            --final-test-steps 128 \
+            --patch-size 64 \
+            --channels 16 \
+            --learning-rate 0.001 \
+            --minimum-learning-rate 0.00005 \
+            --seed 20261226 \
+            --cpu-threads 2
+      - name: Upload 64px ONNX model and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: experimental-carpet-reconstruction-onnx-patch64
+          path: trained-model-64/
+          if-no-files-found: error
+          retention-days: 90
