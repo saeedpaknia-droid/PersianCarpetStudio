@@ -7,6 +7,34 @@ namespace PersianCarpetStudio.Core.Tests;
 public sealed class OnnxCarpetInferenceInputTests
 {
     [Fact]
+    public void ValidateSourceSize_AcceptsInputAtMemoryLimit()
+    {
+        OnnxCarpetInferenceInput.ValidateSourceSize(
+            sourceWidth: 4000, sourceHeight: 2000, paletteSize: 256);
+    }
+
+    [Fact]
+    public void ValidateSourceSize_RejectsInputAboveMemoryLimitBeforeAllocation()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            OnnxCarpetInferenceInput.ValidateSourceSize(
+                sourceWidth: 4001, sourceHeight: 2000, paletteSize: 16));
+
+        Assert.Contains("8,000,000", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(0, 10, 4)]
+    [InlineData(10, 0, 4)]
+    [InlineData(10, 10, 0)]
+    public void ValidateSourceSize_RejectsNonPositiveDimensionsOrPalette(
+        int width, int height, int paletteSize)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            OnnxCarpetInferenceInput.ValidateSourceSize(width, height, paletteSize));
+    }
+
+    [Fact]
     public void Create_PreservesKnotIndicesAndNormalizesPaletteRgba()
     {
         var grid = new KnotGrid(2, 1);
