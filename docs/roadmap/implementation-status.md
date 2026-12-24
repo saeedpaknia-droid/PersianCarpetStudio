@@ -91,3 +91,14 @@
 - The ONNX CPU output now has an additional 128 MiB raw logits-buffer cap alongside the existing 2,000,000-knot and 40,000,000-logit limits. A regression test covers the 128 MiB boundary.
 - The WPF/AI integration commit passed Cross-platform .NET CI (357/357 tests) and Python Training Pipeline Tests (34/34 tests) before the additional memory-cap regression test. The memory-cap change and merge-history commit are being verified by the latest branch-head CI.
 - The development branch has not been merged into `main`; the production/default branch remains unchanged. Physical Windows 10/11 UI launch, installer execution, signing, and formal release are still outstanding.
+
+
+## Latest Windows package and startup verification (2026-12-24)
+- Cross-platform .NET CI run [51647610552](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51647610552) passed on commit `7f7d55c9f4338b28a267291919891d13666110f2`: Release build succeeded and all 358 Core tests passed (358/358, zero failures).
+- Windows Desktop Package run [51647610511](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51647610511) completed successfully on the same commit. It published the self-contained win-x64 app, bundled the checksum-verified ONNX model, smoke-launched the WPF executable on a GitHub-hosted Windows runner, built the Inno Setup installer, created the portable ZIP, generated checksums, and uploaded the artifacts.
+- The smoke-launch step passed: the published WPF process remained alive during the startup test window and was then stopped by the workflow. This verifies hosted-runner startup only; it is not an interactive Windows 10/11 user-machine test.
+- Package artifact `PersianCarpetStudio-Windows-x64` ID `17792947657` (129,562,603 bytes; 30-day retention) was downloaded and inspected. It contains the installer, portable ZIP, and checksum manifest.
+- Verified installer SHA-256: `23dba118332d8e16758b1eb5c5f655ac118158bc301e1ad8a6d2e2288199b9db`.
+- Verified portable ZIP SHA-256: `2803de78e3291cd278f8e438407f31f9d55dff7edd072b5eae1402676072172b`.
+- The portable ZIP contains six entries, including `PersianCarpetStudio.Desktop.exe`, `Models/carpet-reconstruction.onnx`, and its manifest. The model SHA-256 `dcbc3ceff0450a29420253e0b49b681f00adce337c79b726c63ff8877e1fad1d` matches the manifest exactly.
+- The package is unsigned. Physical Windows 10/11 installation, interactive UI automation, accessibility, and code signing remain outstanding.
