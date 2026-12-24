@@ -34,6 +34,15 @@ public static class YarnStockReportExporter
             var current = YarnStockLedger.GetBalance(opening, document.YarnStockMovements, index);
             var knots = colorUsage?.KnotCount ?? 0;
             var expected = profile is null ? 0 : knots * profile.GramsPerThousandKnots / 1000d;
+            if (!double.IsFinite(expected))
+                throw new InvalidOperationException(
+                    $"Expected yarn consumption for palette index {index} exceeds the supported numeric range.");
+
+            var shortfall = Math.Max(0, expected - current);
+            if (!double.IsFinite(shortfall))
+                throw new InvalidOperationException(
+                    $"Yarn stock shortfall for palette index {index} exceeds the supported numeric range.");
+
             var color = document.Palette[index];
             rows.Add(new YarnStockBalanceSummary(
                 index,
@@ -43,7 +52,7 @@ public static class YarnStockReportExporter
                 opening,
                 current,
                 expected,
-                Math.Max(0, expected - current),
+                shortfall,
                 profile?.PricePerKilogram ?? 0));
         }
 
