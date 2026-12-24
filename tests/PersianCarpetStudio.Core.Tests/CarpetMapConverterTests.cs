@@ -24,6 +24,25 @@ public sealed class CarpetMapConverterTests
     }
 
     [Fact]
+    public void Convert_ReducesSourceImagePaletteAbove256ColorsWithoutRejectingImport()
+    {
+        var colors = Enumerable.Range(0, 300)
+            .Select(index => new PaletteColor((byte)(index % 256), (byte)(index / 256), 17))
+            .ToArray();
+        var grid = new KnotGrid(300, 1);
+        for (var x = 0; x < 300; x++) grid.SetColorIndex(x, 0, x);
+        var source = new CarpetDocument("high-color source image", grid,
+            new CarpetPalette(colors), new CarpetDensity(30, 30));
+
+        var result = CarpetMapConverter.Convert(source, 300, 1, 16);
+
+        Assert.Equal(300, source.Palette.Count);
+        Assert.InRange(result.Palette.Count, 1, 16);
+        Assert.All(result.Grid.ToArray(),
+            index => Assert.InRange(index, 0, result.Palette.Count - 1));
+    }
+
+    [Fact]
     public void Convert_PreservesExactColorsWhenAlreadyWithinLimit()
     {
         var palette = new CarpetPalette([new PaletteColor(10,20,30), new PaletteColor(200,210,220)]);
