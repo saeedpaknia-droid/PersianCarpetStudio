@@ -194,14 +194,15 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         try
         {
-            _currentDocument = new CarpetDocument(_currentDocument.Name, _currentDocument.Grid,
+            var documentToSave = new CarpetDocument(_currentDocument.Name, _currentDocument.Grid,
                 _currentDocument.Palette, _currentDocument.Density, _regions, _yarnProfiles,
                 _currentDocument.YarnStockMovements);
-            await CarpetProjectFile.SaveAsync(_currentDocument, dialog.FileName);
+            await CarpetProjectFile.SaveAsync(documentToSave, dialog.FileName);
+            _currentDocument = documentToSave;
             _currentProjectPath = dialog.FileName;
             StatusText.Text = $"Saved: {dialog.FileName}";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
         {
             ShowError("Save failed", ex);
         }
