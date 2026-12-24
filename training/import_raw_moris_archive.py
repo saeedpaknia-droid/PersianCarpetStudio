@@ -58,6 +58,8 @@ def run(root: Path, archive: Path, push: bool):
     paths=[str(Path("data/raw/Moris")/Path(name).name) for name in payload]
     git(root,"add","--",*paths)
     if git(root,"diff","--cached","--quiet",check=False).returncode:
+        git(root,"config","user.name","github-actions[bot]")
+        git(root,"config","user.email","41898282+github-actions[bot]@users.noreply.github.com")
         git(root,"commit","-m","data(raw): add verified Moris original and modified BMP pair")
     git(root,"fetch","origin",BRANCH)
     remote=f"refs/remotes/origin/{BRANCH}"
