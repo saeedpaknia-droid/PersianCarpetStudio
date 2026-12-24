@@ -13,6 +13,8 @@ public sealed class OnnxCarpetReconstructionEngine
     /// <summary>Conservative CPU inference limits for the current full-frame ONNX graph.</summary>
     public const long MaximumOutputKnotCount = 2_000_000;
     public const long MaximumOutputLogitCount = 40_000_000;
+    /// <summary>Maximum raw float logits buffer (128 MiB) for CPU inference.</summary>
+    public const long MaximumOutputLogitBufferBytes = 128L * 1024 * 1024;
 
     public static void ValidateOutputSize(int targetWidth, int targetHeight, int paletteSize)
     {
@@ -33,6 +35,12 @@ public sealed class OnnxCarpetReconstructionEngine
             throw new InvalidOperationException(
                 $"The requested output exceeds the {MaximumOutputLogitCount:N0}-logit CPU safety limit. " +
                 "Reduce the target dimensions or palette size.");
+
+        var maximumLogitsByMemory = MaximumOutputLogitBufferBytes / sizeof(float);
+        if (knotCount > maximumLogitsByMemory / paletteSize)
+            throw new InvalidOperationException(
+                $"The requested output exceeds the {MaximumOutputLogitBufferBytes / (1024 * 1024):N0} MiB " +
+                "CPU logits-buffer limit. Reduce the target dimensions or palette size.");
     }
 
     public KnotGrid Reconstruct(

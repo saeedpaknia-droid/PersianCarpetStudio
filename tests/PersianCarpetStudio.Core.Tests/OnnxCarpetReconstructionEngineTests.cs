@@ -21,6 +21,14 @@ public sealed class OnnxCarpetReconstructionEngineTests
     }
 
     [Fact]
+    public void ValidateOutputSize_RejectsOutputAbove128MiBLogitBuffer()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            OnnxCarpetReconstructionEngine.ValidateOutputSize(
+                targetWidth: 1000, targetHeight: 1000, paletteSize: 34));
+    }
+
+    [Fact]
     public void ValidateOutputSize_RejectsOutputWithTooManyPaletteLogits()
     {
         Assert.Throws<InvalidOperationException>(() =>
