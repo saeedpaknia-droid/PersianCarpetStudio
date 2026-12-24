@@ -48,6 +48,16 @@ dotnet test tests/PersianCarpetStudio.Core.Tests/PersianCarpetStudio.Core.Tests.
 dotnet run --project src/PersianCarpetStudio.Desktop
 ```
 
+## Run checks in GitHub Codespaces
+
+Open a Codespace from the `work/carpet-training-dataset-pipeline` branch, then run this from the repository root:
+
+```bash
+bash training/run_codespaces_checks.sh
+```
+
+The script creates or reuses `.venv`, installs the Python, PyTorch CPU, and ONNX test dependencies, compiles all training Python modules, runs the complete Python unit-test suite, restores and builds the .NET solution with Windows targeting enabled, and runs the .NET Core tests. It does not launch the WPF desktop UI: runtime, printing, installer, and visual checks still require Windows. A successful Linux cross-build is not a substitute for a Windows release verification.
+
 ## Implemented desktop capabilities
 
 - Open BMP and PNG images, retain decoded RGBA colors, then convert photographs into a bounded-color knot map (1–256 palette colors) using deterministic median-cut quantization.
