@@ -52,4 +52,27 @@ public sealed class CarpetPreviewSizerTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             CarpetPreviewSizer.Calculate(width, height));
     }
+
+    [Fact]
+    public void Calculate_HonorsSmallerSecondaryWindowLimits()
+    {
+        var result = CarpetPreviewSizer.Calculate(8_000, 4_000, 1_000_000, 2_048);
+
+        Assert.Equal(2_000, result.Width);
+        Assert.Equal(1_000, result.Height);
+        Assert.True((long)result.Width * result.Height <= 1_000_000);
+    }
+
+    [Fact]
+    public void Calculate_RejectsCustomLimitsAboveGlobalSafetyBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetPreviewSizer.Calculate(100, 100,
+                CarpetPreviewSizer.MaximumPreviewPixels + 1,
+                CarpetPreviewSizer.MaximumPreviewDimension));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetPreviewSizer.Calculate(100, 100,
+                CarpetPreviewSizer.MaximumPreviewPixels,
+                CarpetPreviewSizer.MaximumPreviewDimension + 1));
+    }
 }
