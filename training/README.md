@@ -241,3 +241,7 @@ select `carpet-reconstruction.manifest.json`. The app checks the manifest,
 SHA-256, and actual graph metadata before inference. It then displays the
 original, nearest-neighbor, and AI result side by side; the active document is
 updated only after **Apply AI result**.
+
+## User-approved candidate review scope
+
+The user approved reviewing the 10 non-excluded RGB derivatives listed in `data/raw/manifest.json` as candidate source maps for possible paired reconstruction training. This approval authorizes diagnostic review only; it does not automatically approve any pair or establish ground-truth palette indices. The five paths listed in `EXCLUDED_DERIVATIVE_PATHS` in `training/build_visual_pair_review.py` remain excluded. Before supervised training, inspect each full-resolution registered pair, record an explicit human decision with `training/record_pair_decision.py`, and export only approved pairs through the lossless desktop pair exporter. Nearest-palette reconstruction from RGB derivatives is provisional pseudo-labeling, not recovered original knot labels. Keep whole carpet projects separated across training, validation, and final test sets.
