@@ -86,9 +86,22 @@ def load_and_validate(root: Path, archive: Path) -> tuple[dict[str, Any], list[t
             f"Archive size mismatch: expected {expected_archive_bytes}, got {archive.stat().st_size}"
         )
 
-    records = manifest.get("files")
-    if not isinstance(records, list) or len(records) != source.get("expectedBmpCount"):
-        raise ImportErrorSafe("Manifest file inventory is missing or has an unexpected length.")
+    all_records = manifest.get("files")
+    if not isinstance(all_records, list):
+        raise ImportErrorSafe("Manifest file inventory is missing or invalid.")
+    # The shared raw manifest may also contain assets from later archives.
+    # Validate only records owned by Gali.zip.
+    records = [
+        item for item in all_records
+        if isinstance(item, dict)
+        and isinstance(item.get("sourceArchivePath"), str)
+        and item["sourceArchivePath"].startswith("Gali/")
+    ]
+    if len(records) != source.get("expectedBmpCount"):
+        raise ImportErrorSafe(
+            "Gali manifest inventory has an unexpected length: "
+            f"expected {source.get('expectedBmpCount')}, found {len(records)}."
+        )
 
     try:
         with zipfile.ZipFile(archive, "r") as zipped:
@@ -281,8 +294,16 @@ def run_import(root: Path, archive: Path, push: bool) -> dict[str, Any]:
     remote_manifest = json.loads(remote_manifest_bytes.decode("utf-8"))
     if remote_manifest.get("datasetStatus") != "raw_assets_ingested_verified":
         raise ImportErrorSafe("Remote manifest did not retain the verified ingestion status.")
-    if not all(item.get("payloadStoredInRepository") is True for item in remote_manifest["files"]):
-        raise ImportErrorSafe("Remote manifest does not confirm all 21 binary files.")
+    remote_gali_records = [
+        item for item in remote_manifest["files"]
+        if isinstance(item, dict)
+        and isinstance(item.get("sourceArchivePath"), str)
+        and item["sourceArchivePath"].startswith("Gali/")
+    ]
+    if len(remote_gali_records) != manifest["sourceArchive"]["expectedBmpCount"] or not all(
+        item.get("payloadStoredInRepository") is True for item in remote_gali_records
+    ):
+        raise ImportErrorSafe("Remote manifest does not confirm every Gali archive file.")
 
     return {
         **summary,
@@ -300,7 +321,7 @@ def main() -> int:
     parser.add_argument(
         "--push",
         action="store_true",
-        help="extract, commit, push, read all 21 files back from origin, and verify SHA-256",
+        help="extract, commit, push, read all Gali archive files back from origin, and verify SHA-256",
     )
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
@@ -316,7 +337,7 @@ def main() -> int:
     if result["status"] == "verified_only":
         print("\nArchive checks passed. No files were written or committed.")
     else:
-        print("\nAll 21 BMP files were read back from origin and their SHA-256 hashes matched.")
+        print(f"\nAll {result['imageCount']} Gali BMP files were read back from origin and their SHA-256 hashes matched.")
     return 0
 
 
