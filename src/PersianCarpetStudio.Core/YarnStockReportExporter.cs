@@ -98,7 +98,7 @@ public static class YarnStockReportExporter
                 CsvNumber(row.ExpectedConsumptionGrams),
                 CsvNumber(row.ShortfallGrams),
                 CsvNumber(row.PricePerKilogram)
-            }.Select(value => Csv(value))));
+            }));
         }
 
         lines.Add("");
@@ -121,7 +121,7 @@ public static class YarnStockReportExporter
                 Csv(movement.SupplierName),
                 Csv(movement.ReferenceNumber),
                 Csv(movement.Note)
-            }.Select(value => Csv(value))));
+            }));
         }
 
         lines.Add("");
