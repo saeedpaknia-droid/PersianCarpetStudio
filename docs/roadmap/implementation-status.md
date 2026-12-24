@@ -28,7 +28,7 @@
 - Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview with interactive orbit, tilt, zoom, and reset controls.
 - Responsive large-map preview pipeline: cancellable/coalesced rendering, background-thread sampling and rasterization, and display-only nearest-neighbor previews capped at 16 million preview pixels. The full-resolution knot grid, palette indices, and export data remain unchanged.
 - GitHub Codespaces verification script installs the complete Python/PyTorch/ONNX test dependencies, syntax-checks the training package, runs its unit tests, then restores/builds the .NET solution with Windows targeting and runs Core tests. Linux does not execute WPF UI or Windows packaging.
-- GitHub Actions for Windows CI and a self-contained win-x64 ZIP package.
+- GitHub Actions cross-platform .NET CI: Ubuntu restores/builds the Windows WPF solution with `EnableWindowsTargeting` and runs Core unit tests; a separate Windows workflow builds the self-contained win-x64 installer and portable ZIP.
 
 - Experimental palette-index restoration CNN with a nearest-neighbor categorical prior, target-space subpixel phase decoder, and class-balanced training loss. It trains from SHA-256-verified indexed originals, exports a checksum-bound ONNX package, validates dynamic source/target/palette dimensions and PyTorch/ONNX parity with ONNX Runtime CPU, and runs from the WPF AI preview / Apply-Cancel workflow.
 
@@ -41,7 +41,7 @@
 - Accessibility, localization, and final usability review.
 
 ## Current visual verification
-- The desktop WPF visual system includes the navy-and-gold workspace, coordinated secondary windows, a vector-drawn Persian-knot window icon applied across WPF windows, and explicit hover/selection/focus states for data grids and expanders. The latest visual source commit was read back from GitHub. Windows CI and packaging jobs for recent commits are still failing before any job steps are reported; GitHub returns no step summaries or log blobs. A successful Windows compile, runtime screenshot, and visual regression check therefore remain outstanding, and the visual work is not claimed as release-verified.
+- The desktop WPF visual system includes the navy-and-gold workspace, coordinated secondary windows, a vector-drawn Persian-knot window icon applied across WPF windows, and explicit hover/selection/focus states for data grids and expanders. The latest visual source commit was read back from GitHub. Earlier Windows-runner jobs ended before any job steps were reported and returned no log blobs; the compile/Core-test workflow has therefore been moved to an Ubuntu runner with Windows targeting enabled to reduce reliance on Windows runner availability. Execution of that revised workflow is still pending. A successful build, Windows runtime screenshot, and visual regression check remain outstanding, and the visual work is not claimed as release-verified.
 
 ## Important limitations
 - The current experimental ONNX model (run 51335665904) was trained on 3,072 synthetic patches from four hash-verified indexed original designs; Heris was held out for calibration and Derakhti for the independent final test. No RGB derivative or human-approved pair was used; approved pair decisions remain zero.
