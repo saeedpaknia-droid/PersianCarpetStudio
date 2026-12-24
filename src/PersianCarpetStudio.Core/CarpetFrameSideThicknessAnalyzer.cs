@@ -34,14 +34,14 @@ public static class CarpetFrameSideThicknessAnalyzer
             MeasureDepth(maxThickness, depth =>
                 Histogram(horizontalLength,
                     index => grid.GetColorIndex(inset + trim + index, inset + depth)), similarityThreshold),
-            MeasureDepth(maxThickness, colorCount, depth =>
-                Histogram(horizontalLength, colorCount,
+            MeasureDepth(maxThickness, depth =>
+                Histogram(horizontalLength,
                     index => grid.GetColorIndex(inset + trim + index, grid.Height - inset - 1 - depth)), similarityThreshold),
             MeasureDepth(maxThickness, depth =>
                 Histogram(verticalLength,
                     index => grid.GetColorIndex(inset + depth, inset + trim + index)), similarityThreshold),
-            MeasureDepth(maxThickness, colorCount, depth =>
-                Histogram(verticalLength, colorCount,
+            MeasureDepth(maxThickness, depth =>
+                Histogram(verticalLength,
                     index => grid.GetColorIndex(grid.Width - inset - 1 - depth, inset + trim + index)), similarityThreshold));
     }
 
