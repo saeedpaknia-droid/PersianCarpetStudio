@@ -39,15 +39,9 @@ internal static class CarpetRenderer
                 var sourceX = Math.Min(sourceWidth - 1,
                     (int)(((2L * x + 1) * sourceWidth) / (2L * previewWidth)));
                 var paletteIndex = grid.GetColorIndex(sourceX, sourceY);
-                if ((uint)paletteIndex >= (uint)palette.Count)
-                    throw new InvalidDataException(
-                        $"Preview cell ({sourceX}, {sourceY}) references invalid palette index {paletteIndex}.");
-                var color = palette[paletteIndex];
                 var target = targetRow + x * 4;
-                pixels[target] = color.Blue;
-                pixels[target + 1] = color.Green;
-                pixels[target + 2] = color.Red;
-                pixels[target + 3] = color.Alpha;
+                PaletteIndexRasterizer.WriteBgra32(
+                    paletteIndex, palette, pixels.AsSpan(target, 4));
 
                 capturedPixels++;
                 if (capturedPixels >= snapshotPixelsPerBatch)
