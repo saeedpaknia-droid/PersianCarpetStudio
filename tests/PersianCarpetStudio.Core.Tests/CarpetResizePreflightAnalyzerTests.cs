@@ -58,4 +58,29 @@ public sealed class CarpetResizePreflightAnalyzerTests
         Assert.False(report.HasWarnings);
         Assert.False(Assert.Single(report.RegionRisks).IsAtRisk);
     }
+
+    [Fact]
+    public void Analyze_BoundsLostColorDetailsButRetainsExactCount()
+    {
+        const int colorCount = 5_000;
+        var colors = Enumerable.Range(0, colorCount)
+            .Select(index => new PaletteColor((byte)index, (byte)(index >> 8), (byte)(index >> 16)))
+            .ToArray();
+        var palette = new CarpetPalette(colors);
+        var sourceGrid = new KnotGrid(colorCount, 1);
+        for (var index = 0; index < colorCount; index++)
+            sourceGrid.SetColorIndex(index, 0, index);
+        var candidateGrid = new KnotGrid(1, 1);
+        var source = new CarpetDocument("many-colors", sourceGrid, palette, new CarpetDensity(30, 30));
+        var candidate = new CarpetDocument("reduced", candidateGrid, palette, new CarpetDensity(30, 30));
+
+        var report = CarpetResizePreflightReport.Analyze(source, candidate);
+
+        Assert.True(report.HasWarnings);
+        Assert.Equal(colorCount, report.SourceUsedColors);
+        Assert.Equal(1, report.TargetUsedColors);
+        Assert.Equal(colorCount - 1, report.LostPaletteColorCount);
+        Assert.Equal(4_096, report.LostPaletteIndices.Count);
+        Assert.Equal(903, report.OmittedLostPaletteColorCount);
+    }
 }
