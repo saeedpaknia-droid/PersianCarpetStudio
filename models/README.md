@@ -7,7 +7,7 @@ Optional ONNX model files belong in this directory. Model weights are not commit
 A model must be accompanied by a JSON manifest (for example, `carpet-reconstruction.manifest.json`) beside the ONNX file. The application validator currently verifies:
 
 - Manifest schema version `1` and task `paired-knot-map-reconstruction`.
-- A relative `.onnx` model path that stays inside the manifest directory.
+- A single sibling `.onnx` filename (subdirectory paths are rejected), with symbolic links rejected when they resolve outside the manifest directory.
 - SHA-256 checksum of the exact model file.
 - Exact input/output tensor names, element types, and symbolic dimensions.
 
