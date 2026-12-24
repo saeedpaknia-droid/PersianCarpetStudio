@@ -244,7 +244,7 @@ public partial class MainWindow : Window
             throw new InvalidOperationException("Indexed BMP export requires between 1 and 256 palette colors.");
 
         CarpetBitmapLimits.ValidateDimensions(document.Grid.Width, document.Grid.Height);
-        var colors = document.Palette
+        var colors = document.Palette.ToArray()
             .Select(color => Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue))
             .ToArray();
         var bitmapPalette = new BitmapPalette(colors);
