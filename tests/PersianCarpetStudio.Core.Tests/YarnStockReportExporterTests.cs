@@ -102,4 +102,18 @@ public sealed class YarnStockReportExporterTests
         Assert.Throws<InvalidOperationException>(() =>
             YarnStockReportExporter.GetBalanceSummary(document));
     }
+
+    [Fact]
+    public void ExportCsv_ProtectsFormulaAfterInvisibleUnicodePrefix()
+    {
+        var document = new CarpetDocument(
+            "\uFEFF=3+3",
+            new KnotGrid(1, 1),
+            new CarpetPalette([new PaletteColor(10, 20, 30)]),
+            new CarpetDensity(7, 7));
+
+        var csv = YarnStockReportExporter.ExportCsv(document);
+
+        Assert.Contains("\"'\uFEFF=3+3\"", csv);
+    }
 }
