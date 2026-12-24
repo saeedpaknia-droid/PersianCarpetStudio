@@ -236,4 +236,31 @@ public sealed class YarnConsumptionEstimatorTests
         Assert.Throws<InvalidOperationException>(() =>
             YarnPurchasePlanner.Plan(1_000_000, 1_000_000, double.MaxValue));
     }
+
+    [Fact]
+    public void Estimate_RejectsIncompletePerColorDetailsForHighColorSourceMaps()
+    {
+        const int colorCount = 513;
+        var colors = Enumerable.Range(0, colorCount)
+            .Select(index => new PaletteColor(
+                (byte)index,
+                (byte)(index >> 8),
+                (byte)(index >> 16)))
+            .ToArray();
+        var palette = new CarpetPalette(colors);
+        var grid = new KnotGrid(colorCount, 1);
+        for (var index = 0; index < colorCount; index++)
+            grid.SetColorIndex(index, 0, index);
+        var document = new CarpetDocument("many-colors", grid, palette, new CarpetDensity(30, 30));
+        var profiles = Enumerable.Range(0, colorCount)
+            .ToDictionary(index => index, _ => new YarnMaterialProfile("Wool", 20));
+
+        var perColorException = Assert.Throws<InvalidOperationException>(() =>
+            YarnConsumptionEstimator.Estimate(document, profiles));
+        var sharedException = Assert.Throws<InvalidOperationException>(() =>
+            YarnConsumptionEstimator.Estimate(document, gramsPerThousandKnots: 20));
+
+        Assert.Contains("complete per-color profiles", perColorException.Message);
+        Assert.Contains("complete per-color profiles", sharedException.Message);
+    }
 }
