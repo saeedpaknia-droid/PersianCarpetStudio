@@ -9,7 +9,11 @@ public sealed record CarpetGridComparisonReport(
     double ExactMatchPercent,
     int ReferenceColorCount,
     int CandidateColorCount,
-    IReadOnlyList<int> MissingColorIndices);
+    IReadOnlyList<int> MissingColorIndices)
+{
+    /// <summary>Number of additional missing colors not listed to keep reports bounded.</summary>
+    public int OmittedMissingColorCount { get; init; }
+}
 
 /// <summary>
 /// Compares knot maps without color blending. Palette indices are treated as stable
@@ -46,9 +50,18 @@ public static class CarpetGridComparer
         }
 
         var total = (long)reference.Width * reference.Height;
-        var missing = referenceColors.Indices
-            .Where(index => !candidateColors.Contains(index))
-            .ToArray();
+        const int maximumListedMissingColors = 4096;
+        var missing = new List<int>(Math.Min(referenceColors.Count, maximumListedMissingColors));
+        var omittedMissingColorCount = 0;
+        foreach (var index in referenceColors.Indices)
+        {
+            if (candidateColors.Contains(index)) continue;
+            if (missing.Count < maximumListedMissingColors)
+                missing.Add(index);
+            else
+                omittedMissingColorCount++;
+        }
+
         return new CarpetGridComparisonReport(
             reference.Width,
             reference.Height,
@@ -57,6 +70,9 @@ public static class CarpetGridComparer
             total == 0 ? 100d : (total - mismatches) * 100d / total,
             referenceColors.Count,
             candidateColors.Count,
-            Array.AsReadOnly(missing));
+            Array.AsReadOnly(missing.ToArray()))
+        {
+            OmittedMissingColorCount = omittedMissingColorCount
+        };
     }
 }
