@@ -401,4 +401,23 @@ public sealed class CarpetRegionDetectorTests
         for (var j = i + 1; j < first.Count; j++)
             Assert.False(first[i].Region.Intersects(first[j].Region));
     }
+
+    [Fact]
+    public void Suggest_HandlesSparseHighPaletteIndicesWithoutDenseAllocation()
+    {
+        var grid = new KnotGrid(100, 80);
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+        {
+            var isBorder = x < 5 || x >= grid.Width - 5 || y < 4 || y >= grid.Height - 4;
+            grid.SetColorIndex(x, y, isBorder ? 30_000_000 : 20_000_000);
+        }
+
+        // Region detection needs only the knot indices; no 30-million-entry palette
+        // needs to be allocated just to inspect an imported source image.
+        var suggestions = CarpetRegionDetector.Suggest(grid);
+
+        Assert.Equal(9, suggestions.Count);
+        Assert.All(suggestions, item => item.Region.ValidateAgainst(grid));
+    }
 }
