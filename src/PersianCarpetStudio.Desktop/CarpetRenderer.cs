@@ -74,7 +74,7 @@ internal static class CarpetRenderer
         var height = document.Grid.Height;
         var stride = checked(width * 4);
         var pixels = new byte[checked(stride * height)];
-        var palette = document.Palette.ToArray();
+        var palette = document.Palette;
 
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
