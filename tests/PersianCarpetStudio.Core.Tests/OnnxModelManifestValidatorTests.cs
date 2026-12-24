@@ -127,6 +127,41 @@ public sealed class OnnxModelManifestValidatorTests
         }
     }
 
+
+    [Fact]
+    public async Task ValidateAsync_RejectsModelSymlinkThatTargetsOutsideManifestDirectory()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var packageDirectory = Path.Combine(root, "package");
+        var outsideDirectory = Path.Combine(root, "outside");
+        Directory.CreateDirectory(packageDirectory);
+        Directory.CreateDirectory(outsideDirectory);
+        try
+        {
+            var modelBytes = new byte[] { 1, 2, 3, 4 };
+            var outsideModelPath = Path.Combine(outsideDirectory, "model.onnx");
+            await File.WriteAllBytesAsync(outsideModelPath, modelBytes);
+            File.CreateSymbolicLink(
+                Path.Combine(packageDirectory, "model.onnx"), outsideModelPath);
+
+            var manifestPath = Path.Combine(packageDirectory, "model.manifest.json");
+            var hash = Convert.ToHexString(SHA256.HashData(modelBytes));
+            await File.WriteAllTextAsync(manifestPath, CreateManifest(hash));
+
+            var result = await OnnxModelManifestValidator.ValidateAsync(manifestPath);
+
+            Assert.False(result.IsValid);
+            Assert.Contains("link target", result.Error);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static string CreateManifest(string hash) => $$"""
     {
       "schemaVersion": 1,
