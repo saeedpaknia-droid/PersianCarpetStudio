@@ -306,6 +306,33 @@ public sealed class CarpetProjectFileTests
         }
     }
 
+    [Fact]
+    public async Task Load_RejectsInvalidYarnPackageWeight()
+    {
+        await AssertInvalidProject(new
+        {
+            SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
+            Name = "invalid",
+            Width = 1,
+            Height = 1,
+            Cells = new[] { 0 },
+            Palette = new[] { new PaletteColor(10, 20, 30) },
+            HorizontalDensity = 30d,
+            VerticalDensity = 30d,
+            YarnProfiles = new Dictionary<int, object>
+            {
+                [0] = new
+                {
+                    MaterialName = "Wool",
+                    GramsPerThousandKnots = 2d,
+                    InventoryGrams = 0d,
+                    PricePerKilogram = 100d,
+                    PackageWeightGrams = -1d
+                }
+            }
+        });
+    }
+
     private static async Task AssertInvalidProject(object project)
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
