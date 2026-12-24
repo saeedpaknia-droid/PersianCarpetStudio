@@ -1,0 +1,49 @@
+name: Compare palette model visual outputs
+
+on:
+  push:
+    branches:
+      - "experiment/palette-model-visual-review"
+    paths:
+      - "training/compare_palette_models_visual.py"
+      - ".github/workflows/compare-palette-models-visual.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  visual-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout comparison branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install inference dependencies
+        run: python -m pip install --upgrade pip && python -m pip install numpy pillow onnxruntime
+
+      - name: Download the three completed model artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51659101645 --repo "${{ github.repository }}" --name experimental-carpet-reconstruction-onnx --dir artifacts/32
+          gh run download 51662028820 --repo "${{ github.repository }}" --name experimental-carpet-reconstruction-onnx-patch64 --dir artifacts/64
+          gh run download 51665684636 --repo "${{ github.repository }}" --name experimental-carpet-reconstruction-onnx-patch96 --dir artifacts/96
+
+      - name: Generate same-input visual comparison
+        run: python training/compare_palette_models_visual.py
+
+      - name: Upload visual comparison package
+        uses: actions/upload-artifact@v4
+        with:
+          name: palette-model-visual-comparison-derakhti
+          path: visual-model-review/
+          if-no-files-found: error
+          retention-days: 30
