@@ -92,4 +92,22 @@ public sealed class CarpetGridComparerTests
         Assert.Equal(new[] { 7 }, report.MissingColorIndices);
         Assert.Equal(1, report.MismatchedKnots);
     }
+
+    [Fact]
+    public void Compare_BoundsMissingColorDetailsButRetainsExactOmittedCount()
+    {
+        const int colorCount = 5_000;
+        var reference = new KnotGrid(colorCount, 1);
+        for (var index = 0; index < colorCount; index++)
+            reference.SetColorIndex(index, 0, index);
+        var candidate = new KnotGrid(1, 1);
+
+        var report = CarpetGridComparer.Compare(reference, candidate);
+
+        Assert.Equal(colorCount, report.ReferenceColorCount);
+        Assert.Equal(1, report.CandidateColorCount);
+        Assert.Equal(4_999, report.MissingColorIndices.Count + report.OmittedMissingColorCount);
+        Assert.Equal(4_096, report.MissingColorIndices.Count);
+        Assert.Equal(903, report.OmittedMissingColorCount);
+    }
 }
