@@ -397,4 +397,43 @@ public sealed class KnotEditHistoryTests
         Assert.True(history.Redo());
         Assert.Equal(after, grid.ToArray());
     }
+
+    [Fact]
+    public void MultiRowBorderPattern_RightRowsUseRotatedMotifThicknessAndSupportUndoRedo()
+    {
+        var grid = new KnotGrid(10, 12);
+        grid.SetColorIndex(7, 0, 1);
+        grid.SetColorIndex(8, 0, 2);
+        grid.SetColorIndex(7, 1, 3);
+        grid.SetColorIndex(8, 1, 4);
+        grid.SetColorIndex(7, 2, 5);
+        grid.SetColorIndex(8, 2, 6);
+        var before = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 7, 0, 8, 2);
+
+        var changed = history.RepeatMultiRowBorderPattern(
+            selection, CarpetBorderSides.Right, rows: 2, motifGap: 1, rowGap: 1);
+
+        Assert.True(changed > 0);
+        Assert.Equal(1, grid.GetColorIndex(9, 0));
+        Assert.Equal(3, grid.GetColorIndex(8, 0));
+        Assert.Equal(5, grid.GetColorIndex(7, 0));
+        Assert.Equal(2, grid.GetColorIndex(9, 1));
+        Assert.Equal(4, grid.GetColorIndex(8, 1));
+        Assert.Equal(6, grid.GetColorIndex(7, 1));
+        Assert.Equal(1, grid.GetColorIndex(5, 0));
+        Assert.Equal(3, grid.GetColorIndex(4, 0));
+        Assert.Equal(5, grid.GetColorIndex(3, 0));
+        Assert.Equal(2, grid.GetColorIndex(5, 1));
+        Assert.Equal(4, grid.GetColorIndex(4, 1));
+        Assert.Equal(6, grid.GetColorIndex(3, 1));
+        Assert.Equal(0, grid.GetColorIndex(6, 0));
+
+        var after = grid.ToArray();
+        Assert.True(history.Undo());
+        Assert.Equal(before, grid.ToArray());
+        Assert.True(history.Redo());
+        Assert.Equal(after, grid.ToArray());
+    }
 }
