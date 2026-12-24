@@ -8,8 +8,7 @@ public static class CarpetMapConverter
     public static CarpetDocument Convert(CarpetDocument source, int width, int height, int maximumColors = 32)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (width <= 0 || height <= 0 || (long)width * height > 40_000_000)
-            throw new ArgumentOutOfRangeException(nameof(width), "Output dimensions must be positive and no larger than 40 million knots.");
+        CarpetGridLimits.ValidateDimensions(width, height);
         if (maximumColors is < 1 or > CarpetPalette.MaximumWeavingColorCount)
             throw new ArgumentOutOfRangeException(nameof(maximumColors), $"Maximum weaving palette colors must be between 1 and {CarpetPalette.MaximumWeavingColorCount}.");
 
