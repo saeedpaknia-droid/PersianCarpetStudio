@@ -9,7 +9,7 @@ public static class CarpetProjectFile
 {
     public const int CurrentSchemaVersion = 4;
     public const int MaximumKnotCount = 40_000_000;
-    public const int MaximumPaletteColors = CarpetPalette.MaximumColorCount;
+    public const int MaximumPaletteEntries = MaximumKnotCount;
     public const long MaximumProjectFileBytes = 512L * 1024 * 1024;
 
     private static readonly JsonSerializerOptions Options = new()
@@ -27,8 +27,8 @@ public static class CarpetProjectFile
         var cellCount = (long)document.Grid.Width * document.Grid.Height;
         if (cellCount > MaximumKnotCount)
             throw new InvalidDataException($"The project exceeds the {MaximumKnotCount:N0}-knot project limit.");
-        if (document.Palette.Count > MaximumPaletteColors)
-            throw new InvalidDataException($"A project palette cannot exceed {MaximumPaletteColors} colors.");
+        if (document.Palette.Count > MaximumPaletteEntries)
+            throw new InvalidDataException($"A project cannot contain more than {MaximumPaletteEntries:N0} palette entries.");
 
         var cells = document.Grid.ToArray();
         var palette = document.Palette.ToArray();
@@ -87,8 +87,8 @@ public static class CarpetProjectFile
             data.Width <= 0 || data.Height <= 0 ||
             data.Cells is null || data.Palette is null || data.Palette.Length == 0)
             throw new InvalidDataException("The project file is missing required name, grid, or palette data.");
-        if (data.Palette.Length > MaximumPaletteColors)
-            throw new InvalidDataException($"The project palette exceeds the {MaximumPaletteColors}-color limit.");
+        if (data.Palette.Length > MaximumPaletteEntries)
+            throw new InvalidDataException($"The project contains more than {MaximumPaletteEntries:N0} palette entries.");
 
         var expectedCellCount = (long)data.Width * data.Height;
         if (expectedCellCount > MaximumKnotCount)
