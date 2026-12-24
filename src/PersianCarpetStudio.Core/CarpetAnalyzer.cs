@@ -12,9 +12,14 @@ public sealed record CarpetAnalysisResult(
     double HeightCentimeters,
     IReadOnlyList<CarpetColorUsage> Colors)
 {
+    private int? _usedColorCount;
+
     /// <summary>Total number of distinct palette colors actually used by the knot map.</summary>
-    public int UsedColorCount { get; init; } =
-        Colors.Count(color => color.KnotCount > 0);
+    public int UsedColorCount
+    {
+        get => _usedColorCount ?? Colors.Count(color => color.KnotCount > 0);
+        init => _usedColorCount = value;
+    }
 
     /// <summary>Number of used colors whose individual usage rows were omitted to protect UI memory.</summary>
     public int OmittedColorCount { get; init; }
