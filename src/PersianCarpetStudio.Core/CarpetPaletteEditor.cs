@@ -15,8 +15,8 @@ public static class CarpetPaletteEditor
         ArgumentNullException.ThrowIfNull(source);
         var existing = source.Palette.Find(color);
         if (existing >= 0) return (source, existing);
-        if (source.Palette.Count >= CarpetPalette.MaximumColorCount)
-            throw new InvalidOperationException($"The palette already contains the maximum of {CarpetPalette.MaximumColorCount} colors.");
+        if (source.Palette.Count >= CarpetPalette.MaximumWeavingColorCount)
+            throw new InvalidOperationException($"The palette already contains the maximum of {CarpetPalette.MaximumWeavingColorCount} colors.");
         var colors = source.Palette.ToArray().Append(color).ToArray();
         return (new CarpetDocument(source.Name, source.Grid, new CarpetPalette(colors), source.Density, source.Regions, source.YarnProfiles, source.YarnStockMovements), colors.Length - 1);
     }
