@@ -288,29 +288,33 @@ public static class CarpetRegionDetector
         var visited = new bool[mask.Length];
         var queue = new Queue<int>();
         var largest = 0;
+        var bestStart = -1;
+        var bestCenterX = 0d;
+        var bestCenterY = 0d;
         var bestLeft = 0;
         var bestTop = 0;
         var bestRight = 0;
         var bestBottom = 0;
-        var bestPoints = new List<(int X, int Y)>();
         for (var start = 0; start < mask.Length; start++)
         {
             if (!mask[start] || visited[start]) continue;
             visited[start] = true;
             queue.Enqueue(start);
             var component = 0;
+            long sumX = 0;
+            long sumY = 0;
             var minX = width;
             var minY = height;
             var maxX = -1;
             var maxY = -1;
-            var componentPoints = new List<(int X, int Y)>();
             while (queue.Count > 0)
             {
                 var current = queue.Dequeue();
                 var cx = current % width;
                 var cy = current / width;
                 component++;
-                componentPoints.Add((cx, cy));
+                sumX += cx;
+                sumY += cy;
                 minX = Math.Min(minX, cx);
                 minY = Math.Min(minY, cy);
                 maxX = Math.Max(maxX, cx);
@@ -327,13 +331,15 @@ public static class CarpetRegionDetector
             }
             if (component <= largest) continue;
             largest = component;
+            bestStart = start;
+            bestCenterX = sumX / (double)component;
+            bestCenterY = sumY / (double)component;
             bestLeft = minX;
             bestTop = minY;
             bestRight = maxX;
             bestBottom = maxY;
-            bestPoints = componentPoints;
         }
-        if (largest == 0) return null;
+        if (largest == 0 || bestStart < 0) return null;
         var boundsWidth = bestRight - bestLeft + 1;
         var boundsHeight = bestBottom - bestTop + 1;
         var boundsArea = (long)boundsWidth * boundsHeight;
@@ -342,7 +348,13 @@ public static class CarpetRegionDetector
                           (double)Math.Max(1, Math.Min(boundsWidth, boundsHeight));
         var geometry = aspectRatio >= 1.45 ? "elongated" :
             aspectRatio <= 1.15 ? "near-square" : "oval-or-diamond";
-        var radialPeaks = CountRadialProtrusionPeaks(bestPoints);
+
+        // A second flood fill computes the radial descriptor from the chosen component
+        // using only a fixed-size histogram. No per-knot coordinate list is retained.
+        Array.Clear(visited);
+        queue.Clear();
+        var radialPeaks = CountRadialProtrusionPeaks(
+            mask, visited, queue, width, height, bestStart, bestCenterX, bestCenterY);
         return (x + bestLeft, y + bestTop, boundsWidth,
             boundsHeight, largest / (double)foregroundCount, density, geometry, radialPeaks);
 
@@ -358,23 +370,51 @@ public static class CarpetRegionDetector
 
     // Counts broad radial protrusions in a connected silhouette. This is a geometric
     // descriptor only: it does not identify a motif as a medallion or determine its meaning.
-    private static int CountRadialProtrusionPeaks(IReadOnlyList<(int X, int Y)> points)
+    private static int CountRadialProtrusionPeaks(
+        bool[] mask,
+        bool[] visited,
+        Queue<int> queue,
+        int width,
+        int height,
+        int start,
+        double centerX,
+        double centerY)
     {
         const int binCount = 36;
-        if (points.Count < 8) return 0;
-        var centerX = points.Average(point => point.X);
-        var centerY = points.Average(point => point.Y);
         var radial = new double[binCount];
-        foreach (var point in points)
+        long pointCount = 0;
+        visited[start] = true;
+        queue.Enqueue(start);
+
+        while (queue.Count > 0)
         {
-            var dx = point.X - centerX;
-            var dy = point.Y - centerY;
+            var current = queue.Dequeue();
+            var cx = current % width;
+            var cy = current / width;
+            pointCount++;
+
+            var dx = cx - centerX;
+            var dy = cy - centerY;
             var angle = Math.Atan2(dy, dx);
             if (angle < 0) angle += 2 * Math.PI;
             var bin = Math.Min(binCount - 1, (int)(angle / (2 * Math.PI) * binCount));
             radial[bin] = Math.Max(radial[bin], Math.Sqrt(dx * dx + dy * dy));
+
+            for (var offsetY = -1; offsetY <= 1; offsetY++)
+            for (var offsetX = -1; offsetX <= 1; offsetX++)
+            {
+                if (offsetX == 0 && offsetY == 0) continue;
+                var px = cx + offsetX;
+                var py = cy + offsetY;
+                if (px < 0 || px >= width || py < 0 || py >= height) continue;
+                var index = py * width + px;
+                if (!mask[index] || visited[index]) continue;
+                visited[index] = true;
+                queue.Enqueue(index);
+            }
         }
 
+        if (pointCount < 8) return 0;
         var smoothed = new double[binCount];
         for (var i = 0; i < binCount; i++)
             smoothed[i] = (radial[(i + binCount - 1) % binCount] + radial[i] +
