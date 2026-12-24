@@ -155,7 +155,7 @@ public partial class MainWindow : Window
         try
         {
             var imported = CarpetImageImporter.Load(dialog.FileName);
-            SetDocument(imported.Document);
+            SetDocument(imported);
             _currentProjectPath = null;
             StatusText.Text = $"Imported {dialog.SafeFileName}; exact decoded RGBA colors retained.";
         }
