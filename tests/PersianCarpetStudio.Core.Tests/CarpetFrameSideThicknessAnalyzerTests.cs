@@ -97,4 +97,19 @@ public sealed class CarpetFrameSideThicknessAnalyzerTests
 
         Assert.Equal(new CarpetFrameSideThickness(2, 4, 3, 5), result);
     }
+
+    [Fact]
+    public void Analyze_RejectsSampledEdgesWithMoreThan512DistinctColors()
+    {
+        var grid = new KnotGrid(1200, 40);
+        const int inset = 4;
+        const int trim = 6;
+        for (var x = inset + trim; x < grid.Width - inset - trim; x++)
+            grid.SetColorIndex(x, inset, 1_000_000 + x);
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            CarpetFrameSideThicknessAnalyzer.Analyze(grid, inset, maxThickness: 6));
+
+        Assert.Contains("at most 512 distinct colors", exception.Message);
+    }
 }
