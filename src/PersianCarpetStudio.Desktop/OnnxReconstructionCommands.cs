@@ -59,7 +59,16 @@ public partial class MainWindow
             manifestPath = dialog.FileName;
         }
 
-        var source = _currentDocument;
+        // Snapshot the live editor state, including region and yarn-profile edits that may not
+        // yet have been serialized back into the current document instance.
+        var source = new CarpetDocument(
+            _currentDocument.Name,
+            _currentDocument.Grid,
+            _currentDocument.Palette,
+            _currentDocument.Density,
+            _regions,
+            _yarnProfiles,
+            _currentDocument.YarnStockMovements);
         var preservePhysicalSize = PreservePhysicalSizeCheckBox.IsChecked == true;
         try
         {
@@ -121,6 +130,7 @@ public partial class MainWindow
             }
 
             SetDocument(result.Document);
+            _currentProjectPath = null;
             var changedVsBaseline = CountGridDifferences(
                 result.Document.Grid, nearestNeighborBaseline.Grid);
             StatusText.Text =
