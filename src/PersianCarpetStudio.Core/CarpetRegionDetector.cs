@@ -25,14 +25,19 @@ public static class CarpetRegionDetector
         ArgumentNullException.ThrowIfNull(grid);
         if (grid.Width < 12 || grid.Height < 12) return Array.Empty<CarpetRegionSuggestion>();
 
+        // Region heuristics are designed for bounded weaving palettes, not raw
+        // photographs with millions of exact RGBA colors. Stop after the first
+        // color beyond the cap so both this guard and every sparse histogram remain bounded.
+        const int maximumDistinctColors = 512;
         var observedColors = new HashSet<int>();
-        for (var y = 0; y < grid.Height; y++)
+        for (var y = 0; y < grid.Height && observedColors.Count <= maximumDistinctColors; y++)
         for (var x = 0; x < grid.Width; x++)
         {
             observedColors.Add(grid.GetColorIndex(x, y));
-            if (observedColors.Count > 1) break;
+            if (observedColors.Count > maximumDistinctColors) break;
         }
-        if (observedColors.Count < 2) return Array.Empty<CarpetRegionSuggestion>();
+        if (observedColors.Count < 2 || observedColors.Count > maximumDistinctColors)
+            return Array.Empty<CarpetRegionSuggestion>();
 
         var borderX = Math.Max(1, grid.Width / 20);
         var borderY = Math.Max(1, grid.Height / 20);
