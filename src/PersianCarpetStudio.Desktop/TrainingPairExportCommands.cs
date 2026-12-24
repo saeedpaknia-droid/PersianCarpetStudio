@@ -34,7 +34,7 @@ public partial class MainWindow
             CarpetDocument target = extension.Equals(".pcstudio", StringComparison.OrdinalIgnoreCase) ||
                                     extension.Equals(".json", StringComparison.OrdinalIgnoreCase)
                 ? await CarpetProjectFile.LoadAsync(targetDialog.FileName)
-                : CarpetImageImporter.Load(targetDialog.FileName).Document;
+                : CarpetImageImporter.Load(targetDialog.FileName);
 
             var saveDialog = new SaveFileDialog
             {
