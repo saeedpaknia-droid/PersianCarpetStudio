@@ -5,7 +5,7 @@
 - Consistent Persian navy-and-gold desktop visual system with shared button, textbox, combo-box, list, tooltip, and focus/hover styling; coordinated project panels, scrollable tool groups, and a compact workspace status bar.
 - Main workspace visual refresh: branded Persian/English header, grouped file/export/print and view/edit toolbars, wider editor side panels, dedicated palette overview with clickable exact-index swatches, and an embedded live sampled 3D relief thumbnail that refreshes after knot-map rendering.
 - Matching navy/gold styling across 3D, print-preview chrome, AI reconstruction, smart-resize, resize-comparison, yarn-consumption, and stock-ledger windows; printable page surfaces intentionally remain white.
-- Exact RGBA palette and integer knot-grid model.
+- Exact RGBA palette and integer knot-grid model; the shared palette domain limit is 256 colors, and yarn profiles are validated for material name, calibration, inventory, price, and package weight.
 - BMP/PNG import with exact decoded RGBA color retention.
 - Deterministic median-cut conversion into a user-limited weaving palette (1–256 colors).
 - Palette editing: replace selected color, add color, and remove unused colors with index/profile remapping.
@@ -24,9 +24,10 @@
 - Yarn material profiles, calibration, inventory, waste, purchase amount, and cost estimation.
 - Printable yarn/cost report and CSV export for Excel.
 - Multi-page poster-style carpet print preview with tiled pages, page numbering, and direct print / Microsoft Print to PDF handoff.
-- Project save/load, PNG/BMP export, selection/region export, and print/PDF workflow.
+- Project save/load, PNG/BMP export, selection/region export, and print/PDF workflow. Versioned `.pcstudio` persistence rejects files above 512 MiB, grids above 40 million knots, and palettes above 256 colors before constructing the grid; temporary-file replacement preserves the previous project until serialization and disk flush succeed.
 - Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview with interactive orbit, tilt, zoom, and reset controls.
 - Responsive large-map preview pipeline: cancellable/coalesced rendering, background-thread sampling and rasterization, and display-only nearest-neighbor previews capped at 16 million preview pixels. The full-resolution knot grid, palette indices, and export data remain unchanged.
+- GitHub Codespaces verification script installs the complete Python/PyTorch/ONNX test dependencies, syntax-checks the training package, runs its unit tests, then restores/builds the .NET solution with Windows targeting and runs Core tests. Linux does not execute WPF UI or Windows packaging.
 - GitHub Actions for Windows CI and a self-contained win-x64 ZIP package.
 
 - Experimental palette-index restoration CNN with a nearest-neighbor categorical prior, target-space subpixel phase decoder, and class-balanced training loss. It trains from SHA-256-verified indexed originals, exports a checksum-bound ONNX package, validates dynamic source/target/palette dimensions and PyTorch/ONNX parity with ONNX Runtime CPU, and runs from the WPF AI preview / Apply-Cancel workflow.
