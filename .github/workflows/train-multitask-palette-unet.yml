@@ -1,0 +1,49 @@
+name: Train experimental multi-task carpet U-Net
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: multitask-palette-unet-training
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pillow onnx onnxruntime
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run shared two-task U-Net experiment
+        run: |
+          python -m training.train_multitask_palette_unet \
+            --manifest data/raw/manifest.json \
+            --repository-root . \
+            --output-dir multitask-trained-model \
+            --epochs 80 \
+            --steps-per-epoch 100 \
+            --eval-steps 32 \
+            --final-steps 64 \
+            --eval-every 2 \
+            --patch-size 64 \
+            --channels 16 \
+            --learning-rate 0.0005 \
+            --seed 20261227 \
+            --cpu-threads 2
+      - name: Upload experimental checkpoint and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: experimental-multitask-palette-unet
+          path: multitask-trained-model/
+          if-no-files-found: error
+          retention-days: 30
