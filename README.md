@@ -76,6 +76,8 @@ The script creates or reuses `.venv`, installs the Python, PyTorch CPU, and ONNX
 
 See [implementation status](docs/roadmap/implementation-status.md) and the [user guide](docs/user-guide.md) for what is and is not complete.
 
+Before a stable Windows release, complete the [Windows release validation checklist](docs/qa/windows-release-validation-checklist.md), including physical-device installation, UI, printing, and security sign-off.
+
 ## Experimental AI reconstruction
 
 The optional **Experimental AI resize (ONNX)** command compares the original map, a nearest-neighbor baseline, and the model result before the user chooses Apply or Cancel. It preserves the exact source palette order and RGBA values; it does not blend colors.
