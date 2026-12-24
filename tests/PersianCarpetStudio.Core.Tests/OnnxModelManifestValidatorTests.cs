@@ -92,7 +92,34 @@ public sealed class OnnxModelManifestValidatorTests
             var result = await OnnxModelManifestValidator.ValidateAsync(manifestPath);
 
             Assert.False(result.IsValid);
-            Assert.Contains("stay inside", result.Error);
+            Assert.Contains("single .onnx filename", result.Error);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+
+    [Theory]
+    [InlineData("nested/model.onnx")]
+    [InlineData(@"nested\\model.onnx")]
+    public async Task ValidateAsync_RejectsModelFileInSubdirectory(string modelFile)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var manifestPath = Path.Combine(directory, "model.manifest.json");
+            var manifest = CreateManifest(new string('A', 64))
+                .Replace("\\"model.onnx\\"",
+                    System.Text.Json.JsonSerializer.Serialize(modelFile));
+            await File.WriteAllTextAsync(manifestPath, manifest);
+
+            var result = await OnnxModelManifestValidator.ValidateAsync(manifestPath);
+
+            Assert.False(result.IsValid);
+            Assert.Contains("single .onnx filename", result.Error);
         }
         finally
         {
