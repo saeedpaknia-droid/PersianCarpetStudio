@@ -204,4 +204,36 @@ public sealed class YarnConsumptionEstimatorTests
             YarnPurchasePlanner.Plan(required, package, price));
     }
 
+
+    [Fact]
+    public void Estimate_RejectsOverflowingPerColorConsumptionAndPurchaseCost()
+    {
+        var grid = new KnotGrid(2000, 1);
+        var palette = new CarpetPalette([new PaletteColor(0, 0, 0)]);
+        var document = new CarpetDocument("overflow", grid, palette, new CarpetDensity(7, 7));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            YarnConsumptionEstimator.Estimate(document,
+                new Dictionary<int, YarnMaterialProfile>
+                {
+                    [0] = new("Wool", double.MaxValue)
+                }));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            YarnConsumptionEstimator.Estimate(document,
+                new Dictionary<int, YarnMaterialProfile>
+                {
+                    [0] = new("Wool", 1_000_000, 0, double.MaxValue)
+                }));
+    }
+
+    [Fact]
+    public void PurchasePlanner_RejectsOverflowingPackageCountAndCost()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            YarnPurchasePlanner.Plan(double.MaxValue, double.Epsilon, 1));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            YarnPurchasePlanner.Plan(1_000_000, 1_000_000, double.MaxValue));
+    }
 }
