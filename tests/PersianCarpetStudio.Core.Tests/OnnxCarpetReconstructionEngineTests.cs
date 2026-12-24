@@ -69,6 +69,17 @@ public sealed class OnnxCarpetReconstructionEngineTests
     }
 
     [Fact]
+    public void ConvertLogitsToGrid_RejectsOutputAboveCpuLogitLimitBeforeAllocation()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            OnnxCarpetReconstructionEngine.ConvertLogitsToGrid(
+                ReadOnlySpan<float>.Empty,
+                targetWidth: 500,
+                targetHeight: 400,
+                paletteSize: 256));
+    }
+
+    [Fact]
     public void ConvertLogitsToGrid_RejectsWrongLogitCount()
     {
         Assert.Throws<ArgumentException>(() =>
