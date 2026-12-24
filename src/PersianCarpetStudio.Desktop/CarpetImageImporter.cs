@@ -71,4 +71,5 @@ internal static class CarpetImageImporter
 
         return (document, bgra);
     }
+}
 
