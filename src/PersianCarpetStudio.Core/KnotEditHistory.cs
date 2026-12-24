@@ -332,7 +332,7 @@ public sealed class KnotEditHistory
                 TileHorizontal(_grid.Height - source.Height - row * (source.Height + rowGap));
         if ((sides & CarpetBorderSides.Left) != 0)
             for (var row = 0; row < rows; row++)
-                TileVertical(row * (source.Width + rowGap));
+                TileVertical(row * (source.Height + rowGap));
         if ((sides & CarpetBorderSides.Right) != 0)
             for (var row = 0; row < rows; row++)
                 TileVertical(_grid.Width - source.Height - row * (source.Height + rowGap));
