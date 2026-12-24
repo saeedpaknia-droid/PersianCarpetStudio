@@ -63,7 +63,7 @@ public static class CarpetAnalyzer
                 // interactive detail budget is exceeded, stop retaining per-color
                 // counts; the exact distinct-color total is still available in the bitset.
                 detailsComplete = false;
-                counts.Clear();
+                counts!.Clear();
                 counts = null;
             }
         }
