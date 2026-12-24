@@ -85,6 +85,14 @@ public static class OnnxModelManifestValidator
             if (!File.Exists(modelPath))
                 return Invalid("The ONNX model file referenced by the manifest was not found.");
 
+            var linkTarget = new FileInfo(modelPath).ResolveLinkTarget(returnFinalTarget: true);
+            if (linkTarget is not null)
+            {
+                modelPath = Path.GetFullPath(linkTarget.FullName);
+                if (!modelPath.StartsWith(directoryPrefix, pathComparison))
+                    return Invalid("The ONNX model link target must stay inside the manifest directory.");
+            }
+
             await using var modelStream = new FileStream(
                 modelPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
             var actualHash = Convert.ToHexString(
