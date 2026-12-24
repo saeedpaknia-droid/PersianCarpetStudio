@@ -6,8 +6,7 @@ public sealed class KnotGrid
 
     public KnotGrid(int width, int height, int initialColorIndex = 0)
     {
-        if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
-        if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
+        CarpetGridLimits.ValidateDimensions(width, height);
         if (initialColorIndex < 0) throw new ArgumentOutOfRangeException(nameof(initialColorIndex));
 
         Width = width;
