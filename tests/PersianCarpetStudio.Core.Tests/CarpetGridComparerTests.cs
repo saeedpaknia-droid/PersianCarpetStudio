@@ -100,7 +100,7 @@ public sealed class CarpetGridComparerTests
         var reference = new KnotGrid(colorCount, 1);
         for (var index = 0; index < colorCount; index++)
             reference.SetColorIndex(index, 0, index);
-        var candidate = new KnotGrid(1, 1);
+        var candidate = new KnotGrid(colorCount, 1);
 
         var report = CarpetGridComparer.Compare(reference, candidate);
 
