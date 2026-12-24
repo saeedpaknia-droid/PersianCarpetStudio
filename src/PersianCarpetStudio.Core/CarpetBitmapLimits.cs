@@ -13,9 +13,14 @@ public static class CarpetBitmapLimits
             throw new ArgumentOutOfRangeException(nameof(width));
         if (height <= 0)
             throw new ArgumentOutOfRangeException(nameof(height));
-        if (width > MaximumDimension || height > MaximumDimension)
+        if (width > MaximumDimension)
             throw new ArgumentOutOfRangeException(
                 nameof(width),
+                $"Bitmap dimensions cannot exceed {MaximumDimension:N0} pixels per side. " +
+                "Use the paginated print workflow or resize the output.");
+        if (height > MaximumDimension)
+            throw new ArgumentOutOfRangeException(
+                nameof(height),
                 $"Bitmap dimensions cannot exceed {MaximumDimension:N0} pixels per side. " +
                 "Use the paginated print workflow or resize the output.");
     }
