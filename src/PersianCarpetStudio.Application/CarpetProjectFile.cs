@@ -8,7 +8,7 @@ namespace PersianCarpetStudio.Application;
 public static class CarpetProjectFile
 {
     public const int CurrentSchemaVersion = 4;
-    public const int MaximumKnotCount = 40_000_000;
+    public const int MaximumKnotCount = CarpetGridLimits.MaximumKnotCount;
     public const int MaximumPaletteEntries = MaximumKnotCount;
     public const long MaximumProjectFileBytes = 512L * 1024 * 1024;
 
