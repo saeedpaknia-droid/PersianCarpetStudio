@@ -14,9 +14,6 @@
 - Yarn consumption, purchase planning, and stock summaries reject non-finite arithmetic results instead of emitting infinite estimates or costs.
 - Yarn stock CSV text fields neutralize spreadsheet formula prefixes (including after invisible Unicode formatting characters) while preserving numeric values as numeric cells.
 - ONNX model manifests require a sibling `.onnx` filename and reject model symlinks resolving outside the package directory.
-- ONNX model manifests require a sibling `.onnx` filename and reject model symlinks resolving outside the package directory.
-- Yarn stock CSV text fields neutralize spreadsheet formula prefixes (including after invisible Unicode formatting characters) while preserving numeric values as numeric cells.
-- Yarn consumption, purchase planning, and stock summaries reject non-finite arithmetic results instead of emitting infinite estimates or costs.
 - Bounded image import: WPF reads bitmap metadata and rejects source images above 8 million pixels before full decode and grid allocation; the limit is covered by Core/Application tests.
 - Deterministic median-cut conversion into a user-limited weaving palette (1–256 colors).
 - Palette editing: replace selected color, add color, and remove unused colors with index/profile remapping.
