@@ -22,12 +22,14 @@ public sealed record CarpetAnalysisResult(
 
 public static class CarpetAnalyzer
 {
+    public const int MaximumDetailedColorCount = 512;
+
     /// <summary>
     /// Analyzes a carpet and returns complete per-color details only when the number of
     /// used colors fits the requested interactive limit. The used-color count stays exact
     /// even when the detailed breakdown is omitted.
     /// </summary>
-    public static CarpetAnalysisResult Analyze(CarpetDocument document, int maximumColorDetails = 512)
+    public static CarpetAnalysisResult Analyze(CarpetDocument document, int maximumColorDetails = MaximumDetailedColorCount)
     {
         ArgumentNullException.ThrowIfNull(document);
         if (maximumColorDetails < 1 || maximumColorDetails > 4096)
