@@ -7,6 +7,9 @@ namespace PersianCarpetStudio.Application;
 /// <summary>Prepared, lossless model inputs for one carpet reconstruction request.</summary>
 public sealed class OnnxCarpetInferenceInput
 {
+    /// <summary>Maximum source knots copied into the ONNX int64 input buffer (64 MB).</summary>
+    public const long MaximumSourceKnotCount = 8_000_000;
+
     private readonly long[] _paletteIndices;
     private readonly float[] _paletteRgba;
     private readonly long[] _targetSize;
@@ -34,6 +37,23 @@ public sealed class OnnxCarpetInferenceInput
     public ReadOnlyMemory<float> PaletteRgba => _paletteRgba;
     public ReadOnlyMemory<long> TargetSize => _targetSize;
 
+    /// <summary>Checks source tensor dimensions before any large input buffer is allocated.</summary>
+    public static void ValidateSourceSize(int sourceWidth, int sourceHeight, int paletteSize)
+    {
+        if (sourceWidth <= 0)
+            throw new ArgumentOutOfRangeException(nameof(sourceWidth));
+        if (sourceHeight <= 0)
+            throw new ArgumentOutOfRangeException(nameof(sourceHeight));
+        if (paletteSize <= 0)
+            throw new ArgumentOutOfRangeException(nameof(paletteSize));
+
+        var knotCount = (long)sourceWidth * sourceHeight;
+        if (knotCount > MaximumSourceKnotCount)
+            throw new InvalidOperationException(
+                $"The ONNX source input is limited to {MaximumSourceKnotCount:N0} knots " +
+                "to protect CPU memory. Use a smaller source map before AI reconstruction.");
+    }
+
     /// <summary>
     /// Converts a validated document into model tensors. Knot indices remain exact integers;
     /// palette channels are normalized from their original 8-bit RGBA values.
@@ -53,7 +73,10 @@ public sealed class OnnxCarpetInferenceInput
 
         var sourceWidth = source.Grid.Width;
         var sourceHeight = source.Grid.Height;
-        var indices = new long[checked(sourceWidth * sourceHeight)];
+        var paletteSize = source.Palette.Count;
+        ValidateSourceSize(sourceWidth, sourceHeight, paletteSize);
+
+        var indices = new long[checked((int)((long)sourceWidth * sourceHeight))];
         for (var y = 0; y < sourceHeight; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -62,7 +85,6 @@ public sealed class OnnxCarpetInferenceInput
                 indices[rowOffset + x] = source.Grid.GetColorIndex(x, y);
         }
 
-        var paletteSize = source.Palette.Count;
         var rgba = new float[checked(paletteSize * 4)];
         for (var index = 0; index < paletteSize; index++)
         {
