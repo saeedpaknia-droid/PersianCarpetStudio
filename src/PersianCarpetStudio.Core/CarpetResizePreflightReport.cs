@@ -1,3 +1,5 @@
+using System.Collections;
+
 namespace PersianCarpetStudio.Core;
 
 public sealed record CarpetResizeRegionRisk(
@@ -31,9 +33,17 @@ public sealed record CarpetResizePreflightReport(
         if (source.Palette.Count != candidate.Palette.Count)
             throw new ArgumentException("Source and candidate must use the same palette.", nameof(candidate));
 
-        var sourceColors = source.Grid.ToArray().Distinct().ToHashSet();
-        var targetColors = candidate.Grid.ToArray().Distinct().ToHashSet();
-        var lost = sourceColors.Except(targetColors).Order().ToArray();
+        // Avoid cloning both complete knot arrays and building large HashSets for
+        // maps that may contain tens of millions of knots. A bit per palette entry
+        // records usage with predictable memory independent of grid dimensions.
+        var sourceColors = GetUsedPaletteIndices(source.Grid, source.Palette.Count);
+        var targetColors = GetUsedPaletteIndices(candidate.Grid, candidate.Palette.Count);
+        var sourceUsedColorCount = CountSetBits(sourceColors);
+        var targetUsedColorCount = CountSetBits(targetColors);
+        var lost = new List<int>();
+        for (var index = 0; index < sourceColors.Length; index++)
+            if (sourceColors[index] && !targetColors[index])
+                lost.Add(index);
         var risks = new List<CarpetResizeRegionRisk>();
 
         var count = Math.Min(source.Regions.Count, candidate.Regions.Count);
@@ -60,7 +70,32 @@ public sealed record CarpetResizePreflightReport(
         return new CarpetResizePreflightReport(
             source.Grid.Width, source.Grid.Height,
             candidate.Grid.Width, candidate.Grid.Height,
-            sourceColors.Count, targetColors.Count,
-            Array.AsReadOnly(lost), Array.AsReadOnly(risks.ToArray()));
+            sourceUsedColorCount, targetUsedColorCount,
+            Array.AsReadOnly(lost.ToArray()), Array.AsReadOnly(risks.ToArray()));
     }
+
+    private static BitArray GetUsedPaletteIndices(KnotGrid grid, int paletteCount)
+    {
+        var used = new BitArray(paletteCount);
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+        {
+            var paletteIndex = grid.GetColorIndex(x, y);
+            if ((uint)paletteIndex >= (uint)paletteCount)
+                throw new InvalidDataException(
+                    $"Grid cell ({x}, {y}) references palette index {paletteIndex}, " +
+                    $"but the palette contains {paletteCount} colors.");
+            used[paletteIndex] = true;
+        }
+        return used;
+    }
+
+    private static int CountSetBits(BitArray bits)
+    {
+        var count = 0;
+        foreach (bool isSet in bits)
+            if (isSet) count++;
+        return count;
+    }
+
 }
