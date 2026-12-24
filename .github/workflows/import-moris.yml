@@ -6,8 +6,6 @@ on:
       - work/carpet-training-dataset-pipeline
     paths:
       - Moris.zip
-      - .github/workflows/import-moris.yml
-      - training/import_raw_moris_archive.py
   workflow_dispatch:
 
 permissions:
