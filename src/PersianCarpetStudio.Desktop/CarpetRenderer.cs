@@ -7,8 +7,9 @@ namespace PersianCarpetStudio.Desktop;
 
 internal static class CarpetRenderer
 {
-    // Rendering is performed from a compact index snapshot on a worker thread.
-    // The returned bitmap is frozen before it crosses back to the WPF UI thread.
+    // Preview pixels are captured from the live grid in bounded, yielding UI-thread
+    // batches. WPF bitmap creation/copying is then done on a worker and frozen before
+    // the bitmap crosses back to the UI thread.
     public static async Task<BitmapSource> RenderAsync(CarpetDocument document, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(document);
