@@ -462,7 +462,7 @@ public partial class MainWindow : Window
             _thumbnailRefreshTimer.Start();
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidDataException or InvalidOperationException or OutOfMemoryException)
         {
             if (requestId == Volatile.Read(ref _renderRequestId))
                 StatusText.Text = $"Preview rendering failed: {ex.Message}";
