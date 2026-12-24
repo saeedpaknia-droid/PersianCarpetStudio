@@ -37,4 +37,12 @@ public sealed class CarpetImageImportLimitsTests
         Assert.Throws<InvalidDataException>(() =>
             CarpetImageImportLimits.ValidateDimensions(int.MaxValue, int.MaxValue));
     }
+    [Fact]
+    public void ValidateDimensions_RejectsSingleSideAboveBitmapLimit()
+    {
+        var exception = Assert.Throws<InvalidDataException>(() =>
+            CarpetImageImportLimits.ValidateDimensions(CarpetBitmapLimits.MaximumDimension + 1, 1));
+
+        Assert.Contains("65,535 pixels per side", exception.Message);
+    }
 }
