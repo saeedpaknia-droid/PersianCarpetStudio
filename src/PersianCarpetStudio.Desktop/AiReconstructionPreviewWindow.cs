@@ -74,8 +74,19 @@ public sealed class AiReconstructionPreviewWindow : Window
 
         var preflight = CarpetResizePreflightReport.Analyze(original, aiCandidate);
         var warnings = new List<string>();
-        if (preflight.LostPaletteIndices.Count > 0)
-            warnings.Add("Palette entries not used in the AI result: " + string.Join(", ", preflight.LostPaletteIndices));
+        if (preflight.LostPaletteColorCount > 0)
+        {
+            const int maximumDisplayedLostIndices = 64;
+            var displayedIndices = preflight.LostPaletteIndices
+                .Take(maximumDisplayedLostIndices)
+                .ToArray();
+            var additionalHiddenCount = preflight.LostPaletteColorCount - displayedIndices.Length;
+            warnings.Add(
+                $"Palette entries not used in the AI result: {preflight.LostPaletteColorCount:N0} total; " +
+                $"showing {displayedIndices.Length:N0} indices" +
+                (additionalHiddenCount > 0 ? $" ({additionalHiddenCount:N0} not shown)" : "") +
+                (displayedIndices.Length > 0 ? ": " + string.Join(", ", displayedIndices) : "."));
+        }
         warnings.AddRange(preflight.RegionRisks.Where(item => item.IsAtRisk)
             .Select(item => $"{item.Name} ({item.Kind}): {item.Reason}"));
         heading.Children.Add(new TextBlock
