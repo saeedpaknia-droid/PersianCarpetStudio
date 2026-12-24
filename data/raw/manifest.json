@@ -15,12 +15,12 @@
     "ingestedCommit": "2ffb0ef32e90a1065c7ba73ef929e85004bcb6e6"
   },
   "summary": {
-    "designCount": 6,
-    "originalCount": 6,
-    "derivativeCount": 15,
+    "designCount": 7,
+    "originalCount": 7,
+    "derivativeCount": 16,
     "originalsIndexedMode": "P",
     "derivativesMode": "RGB",
-    "exactTotalImageBytes": 119780594
+    "exactTotalImageBytes": 128521760
   },
   "files": [
     {
@@ -316,11 +316,51 @@
       "sha256": "c3cb2575fb9e45117142e2064761ba5372cbb4b7ff1cb6b25b529fbd646e4d04",
       "payloadStoredInRepository": true,
       "payloadVerifiedLocally": true
+    },
+    {
+      "design": "Moris",
+      "fileName": "9 moris orginal.bmp",
+      "sourceArchivePath": "Moris/9 moris orginal.bmp",
+      "relativePath": "data/raw/Moris/9 moris orginal.bmp",
+      "role": "original",
+      "expectedMode": "P",
+      "width": 1429,
+      "height": 2001,
+      "bytes": 2865520,
+      "sha256": "540e20dfdcb95bdf513de59c502eee2d59475784d0372ba1f8af458ed4a93956",
+      "payloadStoredInRepository": true,
+      "payloadVerifiedLocally": false
+    },
+    {
+      "design": "Moris",
+      "fileName": "6moris.bmp",
+      "sourceArchivePath": "Moris/6moris.bmp",
+      "relativePath": "data/raw/Moris/6moris.bmp",
+      "role": "derivative",
+      "expectedMode": "RGB",
+      "width": 1142,
+      "height": 1714,
+      "bytes": 5875646,
+      "sha256": "00f3c1820ec84d53f6c3fe87dd7df9c00de89065d268b47ae7af59958bc4181e",
+      "payloadStoredInRepository": true,
+      "payloadVerifiedLocally": false
     }
   ],
   "rules": [
     "Do not infer original palette index IDs from RGB derivatives; nearest-palette mapping creates reconstructed labels only.",
     "Use nearest-neighbor only for discrete palette-index rasters; no blur, smoothing, or ordinary interpolation.",
     "Keep every derivative of one design in the same project-level split."
+  ],
+  "additionalArchives": [
+    {
+      "fileName": "Moris.zip",
+      "sha256": "4a197fcf45a343792af99d08561ba9fc1a90b0dc5ad54114a45cc1578288b34a",
+      "compressedBytes": 895919,
+      "expectedBmpCount": 2,
+      "actualBmpCount": 2,
+      "totalImageBytes": 8741166,
+      "storedInRepository": true,
+      "verification": "ZIP CRC and full image decode passed; both extracted BMP payloads were read back from GitHub and SHA-256 verified."
+    }
   ]
 }
