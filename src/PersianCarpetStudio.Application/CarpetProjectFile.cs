@@ -23,7 +23,7 @@ public static class CarpetProjectFile
         var fullPath = Path.GetFullPath(path);
         var directory = Path.GetDirectoryName(fullPath)!;
         Directory.CreateDirectory(directory);
-        var temporaryPath = fullPath + ".tmp";
+        var temporaryPath = fullPath + ".tmp-" + Guid.NewGuid().ToString("N");
         var data = new ProjectData(
             CurrentSchemaVersion,
             document.Name,
@@ -38,8 +38,14 @@ public static class CarpetProjectFile
             document.YarnStockMovements.ToArray());
         try
         {
-            await using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
+            await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536,
+                    FileOptions.Asynchronous | FileOptions.WriteThrough))
+            {
                 await JsonSerializer.SerializeAsync(stream, data, Options, cancellationToken).ConfigureAwait(false);
+                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                stream.Flush(flushToDisk: true);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
             File.Move(temporaryPath, fullPath, true);
         }
         finally
