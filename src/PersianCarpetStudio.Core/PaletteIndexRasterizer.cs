@@ -49,4 +49,32 @@ public static class PaletteIndexRasterizer
         destination[3] = color.Alpha;
     }
 
+
+    /// <summary>
+    /// Creates an Indexed8 pixel buffer directly from a knot grid without first
+    /// cloning the full Int32 grid contents.
+    /// </summary>
+    public static byte[] ToIndexed8(KnotGrid grid, int paletteCount)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        if (paletteCount is < 1 or > 256)
+            throw new ArgumentOutOfRangeException(nameof(paletteCount),
+                "Indexed8 output requires between 1 and 256 palette entries.");
+
+        CarpetBitmapLimits.ValidateDimensions(grid.Width, grid.Height);
+        var pixels = new byte[checked(grid.Width * grid.Height)];
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+        {
+            var paletteIndex = grid.GetColorIndex(x, y);
+            if ((uint)paletteIndex >= (uint)paletteCount)
+                throw new InvalidDataException(
+                    $"Grid cell ({x}, {y}) references palette index {paletteIndex}, " +
+                    $"but the Indexed8 palette contains {paletteCount} colors.");
+            pixels[y * grid.Width + x] = (byte)paletteIndex;
+        }
+
+        return pixels;
+    }
+
 }
