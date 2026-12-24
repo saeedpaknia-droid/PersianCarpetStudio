@@ -8,6 +8,9 @@ namespace PersianCarpetStudio.Application;
 public static class CarpetProjectFile
 {
     public const int CurrentSchemaVersion = 4;
+    public const int MaximumKnotCount = 40_000_000;
+    public const int MaximumPaletteColors = 256;
+    public const long MaximumProjectFileBytes = 512L * 1024 * 1024;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -20,10 +23,13 @@ public static class CarpetProjectFile
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var fullPath = Path.GetFullPath(path);
-        var directory = Path.GetDirectoryName(fullPath)!;
-        Directory.CreateDirectory(directory);
-        var temporaryPath = fullPath + ".tmp-" + Guid.NewGuid().ToString("N");
+
+        var cellCount = (long)document.Grid.Width * document.Grid.Height;
+        if (cellCount > MaximumKnotCount)
+            throw new InvalidDataException($"The project exceeds the {MaximumKnotCount:N0}-knot project limit.");
+        if (document.Palette.Count > MaximumPaletteColors)
+            throw new InvalidDataException($"A project palette cannot exceed {MaximumPaletteColors} colors.");
+
         var cells = document.Grid.ToArray();
         var palette = document.Palette.ToArray();
         if (cells.Any(index => index < 0 || index >= palette.Length))
@@ -41,6 +47,11 @@ public static class CarpetProjectFile
             document.Regions.ToArray(),
             document.YarnProfiles.ToDictionary(pair => pair.Key, pair => pair.Value),
             document.YarnStockMovements.ToArray());
+
+        var fullPath = Path.GetFullPath(path);
+        var directory = Path.GetDirectoryName(fullPath)!;
+        Directory.CreateDirectory(directory);
+        var temporaryPath = fullPath + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
             await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536,
@@ -49,6 +60,8 @@ public static class CarpetProjectFile
                 await JsonSerializer.SerializeAsync(stream, data, Options, cancellationToken).ConfigureAwait(false);
                 await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
                 stream.Flush(flushToDisk: true);
+                if (stream.Length > MaximumProjectFileBytes)
+                    throw new InvalidDataException($"A project file cannot exceed {MaximumProjectFileBytes / (1024 * 1024)} MiB.");
             }
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(temporaryPath, fullPath, true);
@@ -63,6 +76,9 @@ public static class CarpetProjectFile
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         await using var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
+        if (stream.Length > MaximumProjectFileBytes)
+            throw new InvalidDataException($"A project file cannot exceed {MaximumProjectFileBytes / (1024 * 1024)} MiB.");
+
         var data = await JsonSerializer.DeserializeAsync<ProjectData>(stream, Options, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidDataException("The project file is empty or invalid.");
         if (data.SchemaVersion is < 1 or > CurrentSchemaVersion)
@@ -71,18 +87,13 @@ public static class CarpetProjectFile
             data.Width <= 0 || data.Height <= 0 ||
             data.Cells is null || data.Palette is null || data.Palette.Length == 0)
             throw new InvalidDataException("The project file is missing required name, grid, or palette data.");
+        if (data.Palette.Length > MaximumPaletteColors)
+            throw new InvalidDataException($"The project palette exceeds the {MaximumPaletteColors}-color limit.");
 
-        int expectedCellCount;
-        try
-        {
-            expectedCellCount = checked(data.Width * data.Height);
-        }
-        catch (OverflowException exception)
-        {
-            throw new InvalidDataException("The project grid dimensions are too large.", exception);
-        }
-
-        if (data.Cells.Length != expectedCellCount)
+        var expectedCellCount = (long)data.Width * data.Height;
+        if (expectedCellCount > MaximumKnotCount)
+            throw new InvalidDataException($"The project exceeds the {MaximumKnotCount:N0}-knot project limit.");
+        if (data.Cells.LongLength != expectedCellCount)
             throw new InvalidDataException("The knot data length does not match the grid dimensions.");
         if (data.Cells.Any(index => index < 0 || index >= data.Palette.Length))
             throw new InvalidDataException("The project contains a knot that references an invalid palette index.");
