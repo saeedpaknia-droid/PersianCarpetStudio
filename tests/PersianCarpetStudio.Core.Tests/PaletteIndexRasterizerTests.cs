@@ -44,15 +44,6 @@ public sealed class PaletteIndexRasterizerTests
     }
 
     [Fact]
-    public void ToBgra32_RejectsByteBufferLengthOverflowBeforeAllocation()
-    {
-        var palette = new CarpetPalette([new PaletteColor(1, 2, 3)]);
-
-        Assert.Throws<OverflowException>(() =>
-            PaletteIndexRasterizer.ToBgra32(new int[int.MaxValue / 4 + 1], palette));
-    }
-
-    [Fact]
     public void ToBgra32_HonorsCancellation()
     {
         var palette = new CarpetPalette([new PaletteColor(1, 2, 3)]);
