@@ -61,10 +61,16 @@ public static class CarpetFrameSideThicknessAnalyzer
 
     private static Dictionary<int, double> Histogram(int length, Func<int, int> getColor)
     {
+        const int maximumDistinctColors = 512;
         var result = new Dictionary<int, double>();
         for (var index = 0; index < length; index++)
         {
             var color = getColor(index);
+            if (!result.ContainsKey(color) && result.Count >= maximumDistinctColors)
+                throw new InvalidOperationException(
+                    "Frame side-thickness analysis supports at most 512 distinct colors per sampled edge. " +
+                    "Convert the source image to a bounded weaving palette first.");
+
             result[color] = result.GetValueOrDefault(color) + 1;
         }
         return result;
