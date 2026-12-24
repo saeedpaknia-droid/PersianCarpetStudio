@@ -161,6 +161,67 @@ public sealed class CarpetProjectFileTests
         });
     }
 
+    [Fact]
+    public async Task Save_CancellationPreservesExistingProjectAndCleansTemporaryFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        var original = new CarpetDocument("original", new KnotGrid(2, 2),
+            new CarpetPalette([new PaletteColor(10, 20, 30)]), new CarpetDensity(30, 30));
+        var replacement = new CarpetDocument("replacement", new KnotGrid(3, 3),
+            new CarpetPalette([new PaletteColor(40, 50, 60)]), new CarpetDensity(32, 32));
+
+        try
+        {
+            await CarpetProjectFile.SaveAsync(original, path);
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => CarpetProjectFile.SaveAsync(replacement, path, cancellation.Token));
+
+            var loaded = await CarpetProjectFile.LoadAsync(path);
+            Assert.Equal("original", loaded.Name);
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!,
+                Path.GetFileName(path) + ".tmp-*"));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            foreach (var temporaryFile in Directory.GetFiles(Path.GetDirectoryName(path)!,
+                         Path.GetFileName(path) + ".tmp-*"))
+                File.Delete(temporaryFile);
+        }
+    }
+
+    [Fact]
+    public async Task Save_ConcurrentWritesUseIndependentTemporaryFiles()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        var first = new CarpetDocument("first", new KnotGrid(16, 16),
+            new CarpetPalette([new PaletteColor(10, 20, 30)]), new CarpetDensity(30, 30));
+        var second = new CarpetDocument("second", new KnotGrid(24, 24),
+            new CarpetPalette([new PaletteColor(40, 50, 60)]), new CarpetDensity(32, 32));
+
+        try
+        {
+            await Task.WhenAll(
+                CarpetProjectFile.SaveAsync(first, path),
+                CarpetProjectFile.SaveAsync(second, path));
+
+            var loaded = await CarpetProjectFile.LoadAsync(path);
+            Assert.Contains(loaded.Name, new[] { "first", "second" });
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!,
+                Path.GetFileName(path) + ".tmp-*"));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            foreach (var temporaryFile in Directory.GetFiles(Path.GetDirectoryName(path)!,
+                         Path.GetFileName(path) + ".tmp-*"))
+                File.Delete(temporaryFile);
+        }
+    }
+
     private static async Task AssertInvalidProject(object project)
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
