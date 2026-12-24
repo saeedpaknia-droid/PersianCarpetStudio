@@ -69,13 +69,25 @@ def make_inpaint_sample(indices: np.ndarray, patch_size: int, rng: np.random.Gen
     return source, known, target
 
 
-def weighted_palette_loss(logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    counts = torch.bincount(target.reshape(-1), minlength=logits.shape[-1]).float()
+def weighted_palette_loss(
+    logits: torch.Tensor, target: torch.Tensor, loss_mask: torch.Tensor | None = None
+) -> torch.Tensor:
+    """Class-balanced CE; optional mask selects only pixels that need reconstruction."""
+    if loss_mask is not None:
+        selected = loss_mask.bool()
+        if not bool(selected.any()):
+            raise ValueError("loss mask must select at least one pixel")
+        selected_targets = target[selected]
+        selected_logits = logits[selected]
+    else:
+        selected_targets = target.reshape(-1)
+        selected_logits = logits.reshape(-1, logits.shape[-1])
+    counts = torch.bincount(selected_targets.reshape(-1), minlength=logits.shape[-1]).float()
     weights = torch.ones_like(counts)
     present = counts > 0
     weights[present] = torch.rsqrt(counts[present])
     weights[present] = (weights[present] / weights[present].mean()).clamp(0.5, 4.0)
-    return F.cross_entropy(logits.permute(0, 3, 1, 2), target, weight=weights)
+    return F.cross_entropy(selected_logits, selected_targets, weight=weights)
 
 
 def as_batch(source, known, target, palette, task):
@@ -103,11 +115,22 @@ def evaluate_task(model, maps, patch_size, steps, seed, task):
             batch = as_batch(source, mask, target, sample["palette_rgba"], task)
             src, pal, known, size, task_id, tgt = batch
             logits = model(src, pal, known, size, task_id)
-            losses.append(float(weighted_palette_loss(logits, tgt)))
             pred = logits.argmax(-1)
-            correct += int((pred == tgt).sum())
-            total += int(tgt.numel())
-    return {"pixelAccuracy": correct / max(1, total), "weightedCrossEntropy": float(np.mean(losses)), "pixels": total}
+            if task == MultiTaskPaletteUNet.INPAINT:
+                missing = known == 0
+                losses.append(float(weighted_palette_loss(logits, tgt, missing)))
+                correct += int(((pred == tgt) & missing).sum())
+                total += int(missing.sum())
+            else:
+                losses.append(float(weighted_palette_loss(logits, tgt)))
+                correct += int((pred == tgt).sum())
+                total += int(tgt.numel())
+    return {
+        "reconstructionPixelAccuracy": correct / max(1, total),
+        "weightedCrossEntropy": float(np.mean(losses)),
+        "evaluatedPixels": total,
+        "accuracyScope": "missing pixels only" if task == MultiTaskPaletteUNet.INPAINT else "all target pixels",
+    }
 
 
 def train(args):
@@ -136,7 +159,9 @@ def train(args):
             src, pal, known, size, task_id, tgt = batch
             optimizer.zero_grad(set_to_none=True)
             logits = model(src, pal, known, size, task_id)
-            loss = weighted_palette_loss(logits, tgt)
+            loss = weighted_palette_loss(
+                logits, tgt, (known == 0) if task == MultiTaskPaletteUNet.INPAINT else None
+            )
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
@@ -151,7 +176,9 @@ def train(args):
             ip = evaluate_task(model, calibration_maps, args.patch_size, args.eval_steps, args.seed + 2000, 1)
             row["calibrationUpscale"] = up
             row["calibrationInpaint"] = ip
-            score = (up["pixelAccuracy"] + ip["pixelAccuracy"]) / 2
+            score = (
+                up["reconstructionPixelAccuracy"] + ip["reconstructionPixelAccuracy"]
+            ) / 2
             if score > best_score:
                 best_score, best_epoch = score, epoch + 1
                 best_state = copy.deepcopy(model.state_dict())
