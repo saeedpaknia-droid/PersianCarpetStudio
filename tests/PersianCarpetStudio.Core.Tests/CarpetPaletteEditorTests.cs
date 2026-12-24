@@ -29,7 +29,7 @@ public sealed class CarpetPaletteEditorTests
     [Fact]
     public void AddColor_RejectsColorsBeyondMaximumPaletteSize()
     {
-        var colors = Enumerable.Range(0, CarpetPalette.MaximumColorCount)
+        var colors = Enumerable.Range(0, CarpetPalette.MaximumWeavingColorCount)
             .Select(index => new PaletteColor((byte)index, (byte)index, (byte)index));
         var source = new CarpetDocument("full palette", new KnotGrid(1, 1),
             new CarpetPalette(colors), new CarpetDensity(30, 30));
