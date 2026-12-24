@@ -38,6 +38,8 @@
 - Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview with interactive orbit, tilt, zoom, and reset controls.
 - Color analysis keeps an exact distinct-color total while capping detailed per-color rows at 512 by default; raw source images with more colors no longer allocate millions of usage objects or build an unbounded modal dialog. Yarn-profile editing and yarn estimation require a reduced 1–256 color weaving palette when the detail limit is exceeded; estimation refuses incomplete per-color data instead of returning partial totals.
 - Responsive large-map preview pipeline: cancellable/coalesced rendering, UI-thread BGRA snapshot capture yielded every 1,048,576 pixels, background-thread bitmap rasterization, and display-only previews capped at 16 million pixels and 16,384 pixels per side. The full-resolution knot grid, palette indices, and export data remain unchanged.
+- Secondary resize/AI comparison windows render at no more than 1 million pixels and 2,048 pixels per side; source knot grids remain full-resolution.
+- WPF/WIC bitmap operations are limited to 65,535 pixels per side; full-resolution exports are written in 4,096×64 tiles to avoid a second full-map BGRA allocation.
 - GitHub Codespaces verification script installs the complete Python/PyTorch/ONNX test dependencies, syntax-checks the training package, runs its unit tests, then restores/builds the .NET solution with Windows targeting and runs Core tests. Linux does not execute WPF UI or Windows packaging.
 - GitHub Actions cross-platform .NET CI: Ubuntu restores/builds the Windows WPF solution with `EnableWindowsTargeting` and runs Core unit tests; a separate Windows workflow builds the self-contained win-x64 installer and portable ZIP.
 
