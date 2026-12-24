@@ -14,24 +14,20 @@ internal static class CarpetImageImporter
             throw new ArgumentException("An image path is required.", nameof(path));
 
         var fullPath = Path.GetFullPath(path);
-        var uri = new Uri(fullPath, UriKind.Absolute);
+        using var imageStream = new FileStream(
+            fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan);
 
-        // Inspect image metadata before asking WPF to fully decode the bitmap. This
-        // rejects oversized files before allocating the BGRA pixel buffer or knot grid.
-        var metadataDecoder = BitmapDecoder.Create(
-            uri,
+        // Inspect metadata before pixel decoding. Keep the same stream and decoder for
+        // the pixel read so the checked image cannot be replaced between validation and use.
+        var decoder = BitmapDecoder.Create(
+            imageStream,
             BitmapCreateOptions.DelayCreation | BitmapCreateOptions.PreservePixelFormat,
             BitmapCacheOption.None);
-        if (metadataDecoder.Frames.Count == 0)
+        if (decoder.Frames.Count == 0)
             throw new InvalidDataException("The selected image does not contain a bitmap frame.");
 
-        var metadataFrame = metadataDecoder.Frames[0];
-        CarpetImageImportLimits.ValidateDimensions(metadataFrame.PixelWidth, metadataFrame.PixelHeight);
-
-        var frame = BitmapFrame.Create(
-            uri,
-            BitmapCreateOptions.PreservePixelFormat,
-            BitmapCacheOption.OnLoad);
+        var frame = decoder.Frames[0];
+        CarpetImageImportLimits.ValidateDimensions(frame.PixelWidth, frame.PixelHeight);
 
         var bgra = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
         var stride = checked(bgra.PixelWidth * 4);
