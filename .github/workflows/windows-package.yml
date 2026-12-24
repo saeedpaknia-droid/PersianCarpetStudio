@@ -124,6 +124,31 @@ jobs:
           Copy-Item -Path $modelPath -Destination $modelsDirectory
           Write-Host "Bundled checksum-verified ONNX model from training run $modelRunId."
 
+      - name: Smoke-launch the published WPF desktop application
+        shell: pwsh
+        run: |
+          $executable = Join-Path $env:GITHUB_WORKSPACE "artifacts/publish/PersianCarpetStudio.Desktop.exe"
+          if (!(Test-Path $executable)) {
+            throw "Published WPF executable was not found: $executable"
+          }
+
+          $process = Start-Process -FilePath $executable -WorkingDirectory (Split-Path $executable) -PassThru
+          try {
+            Start-Sleep -Seconds 5
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "The WPF desktop application exited during its startup smoke test (exit code $($process.ExitCode))."
+            }
+            Write-Host "WPF desktop process remained alive for the startup smoke-test window."
+          }
+          finally {
+            $process.Refresh()
+            if (!$process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+              Write-Host "Stopped the smoke-test process."
+            }
+          }
+
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup -y --no-progress
