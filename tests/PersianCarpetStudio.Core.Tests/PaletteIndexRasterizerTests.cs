@@ -73,11 +73,11 @@ public sealed class PaletteIndexRasterizerTests
     public void WriteBgra32_RejectsInvalidIndexAndShortDestination()
     {
         var palette = new CarpetPalette([new PaletteColor(1, 2, 3)]);
-        Span<byte> destination = stackalloc byte[4];
+        var destination = new byte[4];
 
         Assert.Throws<InvalidDataException>(() =>
-            PaletteIndexRasterizer.WriteBgra32(256, palette, destination));
+            PaletteIndexRasterizer.WriteBgra32(256, palette, destination.AsSpan()));
         Assert.Throws<ArgumentException>(() =>
-            PaletteIndexRasterizer.WriteBgra32(0, palette, destination[..3]));
+            PaletteIndexRasterizer.WriteBgra32(0, palette, destination.AsSpan(0, 3)));
     }
 }
