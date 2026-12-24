@@ -20,7 +20,7 @@ public static class CarpetRegionDetector
     /// Creates region proposals directly from a knot grid. This overload is useful for
     /// inspection and analysis tools that do not need project metadata or a palette object.
     /// </summary>
-    public static IReadOnlyList<CarpetRegionSuggestion> Suggest(KnotGrid grid)
+    public static IReadOnlyList<CarpetRegionSuggestion> SuggestGrid(KnotGrid grid)
     {
         ArgumentNullException.ThrowIfNull(grid);
         if (grid.Width < 12 || grid.Height < 12) return Array.Empty<CarpetRegionSuggestion>();
