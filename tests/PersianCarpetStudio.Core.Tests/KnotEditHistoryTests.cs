@@ -463,4 +463,28 @@ public sealed class KnotEditHistoryTests
         Assert.Equal(original, grid.ToArray());
         Assert.False(history.CanUndo);
     }
+
+    [Fact]
+    public void UndoHistory_RetainsNewestOperationsWhenCapacityIsReached()
+    {
+        var grid = new KnotGrid(3, 1);
+        var history = new KnotEditHistory(grid, maximumHistory: 2);
+
+        history.Paint(0, 0, 1);
+        history.Paint(1, 0, 2);
+        history.Paint(2, 0, 3);
+
+        Assert.True(history.Undo());
+        Assert.Equal(0, grid.GetColorIndex(2, 0));
+        Assert.True(history.Undo());
+        Assert.Equal(0, grid.GetColorIndex(1, 0));
+        Assert.Equal(1, grid.GetColorIndex(0, 0));
+        Assert.False(history.CanUndo);
+
+        Assert.True(history.Redo());
+        Assert.Equal(2, grid.GetColorIndex(1, 0));
+        Assert.True(history.Redo());
+        Assert.Equal(3, grid.GetColorIndex(2, 0));
+        Assert.False(history.CanRedo);
+    }
 }
