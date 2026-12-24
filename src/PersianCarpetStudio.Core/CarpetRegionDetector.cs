@@ -351,7 +351,7 @@ public static class CarpetRegionDetector
 
         // A second flood fill computes the radial descriptor from the chosen component
         // using only a fixed-size histogram. No per-knot coordinate list is retained.
-        Array.Clear(visited);
+        Array.Clear(visited, 0, visited.Length);
         queue.Clear();
         var radialPeaks = CountRadialProtrusionPeaks(
             mask, visited, queue, width, height, bestStart, bestCenterX, bestCenterY);
