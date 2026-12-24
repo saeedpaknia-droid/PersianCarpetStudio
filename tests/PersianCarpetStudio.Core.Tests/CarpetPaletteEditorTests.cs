@@ -36,7 +36,7 @@ public sealed class CarpetPaletteEditorTests
 
         Assert.Throws<InvalidOperationException>(() =>
             CarpetPaletteEditor.AddColor(source, new PaletteColor(255, 0, 0)));
-        Assert.Equal(CarpetPalette.MaximumColorCount, source.Palette.Count);
+        Assert.Equal(CarpetPalette.MaximumWeavingColorCount, source.Palette.Count);
     }
 
     [Fact]
