@@ -17,7 +17,6 @@
 - ONNX model manifests require a sibling `.onnx` filename and reject model symlinks resolving outside the package directory.
 - Yarn stock CSV text fields neutralize spreadsheet formula prefixes (including after invisible Unicode formatting characters) while preserving numeric values as numeric cells.
 - Yarn consumption, purchase planning, and stock summaries reject non-finite arithmetic results instead of emitting infinite estimates or costs.
-- Asynchronous preview snapshots retain 32-bit palette indices, so source-image projects with more than 256 exact RGBA colors render without byte-index overflow.
 - Bounded image import: WPF reads bitmap metadata and rejects source images above 8 million pixels before full decode and grid allocation; the limit is covered by Core/Application tests.
 - Deterministic median-cut conversion into a user-limited weaving palette (1–256 colors).
 - Palette editing: replace selected color, add color, and remove unused colors with index/profile remapping.
@@ -25,7 +24,7 @@
 - Undo/redo for supported knot edit operations.
 - Semantic regions: medallion, corner, border, motif, and custom rectangles with validation and project persistence.
 - Four-corner and four-side border layouts, inner frames, duplicate, center, mirror, and coordinate editing.
-- Frame-band, side-thickness, and semantic-region analysis use sparse color histograms, so imported source images with high or widely spaced palette indices do not allocate dense arrays up to the largest color index.
+- Frame-band, side-thickness, and semantic-region analysis use sparse color histograms for high or widely spaced palette indices; the interactive histogram paths stop at 512 distinct colors to avoid unbounded per-color allocations on raw photographs.
 - Resize preflight color-loss accounting uses compact bitsets sized by the palette, avoiding full-grid copies and per-color hash-set allocations; map comparison and resize-quality color counts use the same compact palette-index usage strategy, with a sparse fallback for out-of-range standalone indices.
 - Heuristic region suggestions using knot-by-knot corner comparison under horizontal/vertical reflections, opposite-edge color-distribution similarity, and central symmetry. These are geometry proposals, not a trained AI model.
 - Multi-row border pattern tiling with configurable motif gap, row gap, selected sides, overlap validation, and atomic undo/redo.
@@ -41,7 +40,7 @@
 - Project save/load, PNG/BMP export, selection/region export, and print/PDF workflow. Versioned `.pcstudio` persistence rejects files above 512 MiB, grids above 40 million knots, and more than 40 million palette entries before constructing the grid; temporary-file replacement preserves the previous project until serialization and disk flush succeed.
 - Map analysis, palette usage, symmetry analysis, zoom/pan, and a lightweight WPF 3D relief preview with interactive orbit, tilt, zoom, and reset controls.
 - Color analysis keeps an exact distinct-color total while capping detailed per-color rows at 512 by default; raw source images with more colors no longer allocate millions of usage objects or build an unbounded modal dialog. Yarn-profile editing and yarn estimation require a reduced 1–256 color weaving palette when the detail limit is exceeded; estimation refuses incomplete per-color data instead of returning partial totals.
-- Responsive large-map preview pipeline: cancellable/coalesced rendering, background-thread sampling and rasterization, and display-only nearest-neighbor previews capped at 16 million preview pixels. The full-resolution knot grid, palette indices, and export data remain unchanged.
+- Responsive large-map preview pipeline: cancellable/coalesced rendering, UI-thread BGRA snapshot capture yielded every 1,048,576 pixels, background-thread bitmap rasterization, and display-only previews capped at 16 million pixels and 16,384 pixels per side. The full-resolution knot grid, palette indices, and export data remain unchanged.
 - GitHub Codespaces verification script installs the complete Python/PyTorch/ONNX test dependencies, syntax-checks the training package, runs its unit tests, then restores/builds the .NET solution with Windows targeting and runs Core tests. Linux does not execute WPF UI or Windows packaging.
 - GitHub Actions cross-platform .NET CI: Ubuntu restores/builds the Windows WPF solution with `EnableWindowsTargeting` and runs Core unit tests; a separate Windows workflow builds the self-contained win-x64 installer and portable ZIP.
 
