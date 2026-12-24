@@ -282,4 +282,18 @@ public sealed class CarpetFrameBandDetectorTests
 
         Assert.NotNull(suggestions);
     }
+
+    [Fact]
+    public void Suggest_StopsBeforeBuildingLargeHistogramsForRawPhotographs()
+    {
+        var grid = new KnotGrid(100, 100);
+        var index = 0;
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+            grid.SetColorIndex(x, y, index++);
+
+        var suggestions = CarpetFrameBandDetector.Suggest(grid);
+
+        Assert.Empty(suggestions);
+    }
 }
