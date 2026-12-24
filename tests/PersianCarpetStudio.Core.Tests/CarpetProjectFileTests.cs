@@ -178,21 +178,36 @@ public sealed class CarpetProjectFileTests
     }
 
     [Fact]
-    public async Task Load_RejectsPaletteAboveMaximumColorCount()
+    public async Task Load_PreservesSourceImagePaletteAbove256Colors()
     {
-        await AssertInvalidProject(new
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pcstudio");
+        var sourcePalette = Enumerable.Range(0, CarpetPalette.MaximumWeavingColorCount + 1)
+            .Select(index => new PaletteColor((byte)(index % 256), (byte)(index / 256), 0))
+            .ToArray();
+        var project = new
         {
             SchemaVersion = CarpetProjectFile.CurrentSchemaVersion,
-            Name = "too-many-colors",
+            Name = "source-image",
             Width = 1,
             Height = 1,
             Cells = new[] { 0 },
-            Palette = Enumerable.Range(0, CarpetProjectFile.MaximumPaletteColors + 1)
-                .Select(index => new PaletteColor((byte)(index % 256), (byte)(index / 256), 0))
-                .ToArray(),
+            Palette = sourcePalette,
             HorizontalDensity = 30d,
             VerticalDensity = 30d
-        });
+        };
+
+        try
+        {
+            await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(project));
+            var loaded = await CarpetProjectFile.LoadAsync(path);
+
+            Assert.Equal(sourcePalette, loaded.Palette.ToArray());
+            Assert.Equal(CarpetPalette.MaximumWeavingColorCount + 1, loaded.Palette.Count);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
     }
 
     [Fact]
