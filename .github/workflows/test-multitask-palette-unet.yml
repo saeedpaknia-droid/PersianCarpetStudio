@@ -6,7 +6,9 @@ on:
       - "experiment/multitask-unet-restoration"
     paths:
       - "training/multitask_palette_unet.py"
+      - "training/train_multitask_palette_unet.py"
       - "training/tests/test_multitask_palette_unet.py"
+      - "training/tests/test_multitask_palette_data.py"
       - ".github/workflows/test-multitask-palette-unet.yml"
   workflow_dispatch:
 
@@ -16,13 +18,18 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --upgrade pip && python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Run multi-task U-Net tests
-        run: python -m unittest training.tests.test_multitask_palette_unet -v
+      - name: Install CPU training and image dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pillow onnx onnxruntime
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run multi-task U-Net and data tests
+        run: |
+          python -m unittest training.tests.test_multitask_palette_unet -v
+          python -m unittest training.tests.test_multitask_palette_data -v
