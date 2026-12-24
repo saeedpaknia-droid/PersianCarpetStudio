@@ -133,6 +133,36 @@ def evaluate_task(model, maps, patch_size, steps, seed, task):
     }
 
 
+def evaluate_baseline_task(maps, patch_size, steps, seed, task):
+    """Deterministic non-neural baselines evaluated on task samples."""
+    rng = np.random.default_rng(seed)
+    correct = total = 0
+    for _ in range(steps):
+        sample = maps[int(rng.integers(0, len(maps)))]
+        if task == MultiTaskPaletteUNet.UPSCALE:
+            source, _, target = make_upscale_sample(sample["indices"], patch_size, rng)
+            prediction = np.asarray(
+                Image.fromarray(source, mode="L").resize(
+                    (patch_size, patch_size), Image.Resampling.NEAREST
+                ), dtype=np.uint8
+            )
+            correct += int((prediction == target).sum())
+            total += int(target.size)
+        else:
+            source, known, target = make_inpaint_sample(sample["indices"], patch_size, rng)
+            visible = source[known == 1]
+            palette_id = int(np.bincount(visible.astype(np.int64)).argmax()) if visible.size else 0
+            missing = known == 0
+            correct += int(((np.full(target.shape, palette_id) == target) & missing).sum())
+            total += int(missing.sum())
+    return {
+        "reconstructionPixelAccuracy": correct / max(1, total),
+        "evaluatedPixels": total,
+        "accuracyScope": "missing pixels only" if task == MultiTaskPaletteUNet.INPAINT else "all target pixels",
+        "method": "nearest-neighbor resize" if task == MultiTaskPaletteUNet.UPSCALE else "most-frequent-visible-palette-index",
+    }
+
+
 def train(args):
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -189,6 +219,8 @@ def train(args):
     model.load_state_dict(best_state)
     final_up = evaluate_task(model, final_maps, args.patch_size, args.final_steps, args.seed + 3000, 0)
     final_ip = evaluate_task(model, final_maps, args.patch_size, args.final_steps, args.seed + 4000, 1)
+    baseline_up = evaluate_baseline_task(final_maps, args.patch_size, args.final_steps, args.seed + 3000, 0)
+    baseline_ip = evaluate_baseline_task(final_maps, args.patch_size, args.final_steps, args.seed + 4000, 1)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     checkpoint = args.output_dir / "multitask-palette-unet.pt"
     torch.save({"state_dict": model.state_dict(), "base_channels": args.channels, "tasks": ["upscale", "inpaint"]}, checkpoint)
@@ -202,7 +234,12 @@ def train(args):
         "calibrationProjects": [x["design"] for x in calibration_maps],
         "finalTestProjects": [x["design"] for x in final_maps],
         "calibrationSelection": "mean of task-specific pixel accuracy",
-        "independentFinalTest": {"upscale": final_up, "inpaint": final_ip},
+        "independentFinalTest": {
+            "upscale": {"model": final_up, "baseline": baseline_up,
+                        "deltaPercentagePoints": 100 * (final_up["reconstructionPixelAccuracy"] - baseline_up["reconstructionPixelAccuracy"])},
+            "inpaint": {"model": final_ip, "baseline": baseline_ip,
+                        "deltaPercentagePoints": 100 * (final_ip["reconstructionPixelAccuracy"] - baseline_ip["reconstructionPixelAccuracy"])}
+        },
         "checkpoint": checkpoint.name,
         "limitations": [
             "Synthetic degradation and masks only; no reviewed damaged/restored pairs used.",
