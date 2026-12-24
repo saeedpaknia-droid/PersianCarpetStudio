@@ -1176,7 +1176,7 @@ public partial class MainWindow : Window
                 ? $"Knot map created at {width:N0} × {height:N0} with at most {maximumColors} colors. Color consolidation reset per-color yarn profiles; recalibrate them."
                 : $"Knot map created at {width:N0} × {height:N0}; yarn profiles retained.";
         }
-        catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or OverflowException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OutOfMemoryException or OverflowException)
         {
             ShowError("Knot map conversion failed", ex);
         }
