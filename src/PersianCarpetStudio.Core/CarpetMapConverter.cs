@@ -10,8 +10,8 @@ public static class CarpetMapConverter
         ArgumentNullException.ThrowIfNull(source);
         if (width <= 0 || height <= 0 || (long)width * height > 40_000_000)
             throw new ArgumentOutOfRangeException(nameof(width), "Output dimensions must be positive and no larger than 40 million knots.");
-        if (maximumColors is < 1 or > 256)
-            throw new ArgumentOutOfRangeException(nameof(maximumColors), "Maximum palette colors must be between 1 and 256.");
+        if (maximumColors is < 1 or > CarpetPalette.MaximumWeavingColorCount)
+            throw new ArgumentOutOfRangeException(nameof(maximumColors), $"Maximum weaving palette colors must be between 1 and {CarpetPalette.MaximumWeavingColorCount}.");
 
         var resized = CarpetResizer.ResizeNearestNeighbor(source, width, height);
         var counts = new long[source.Palette.Count];
