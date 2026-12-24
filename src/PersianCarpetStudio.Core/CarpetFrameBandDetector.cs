@@ -53,8 +53,14 @@ public static class CarpetFrameBandDetector
         for (var thickness = 1; thickness <= maxThickness; thickness++)
         for (var inset = 1; inset + thickness * 2 < maxInset; inset++)
         {
-            var outer = RingHistogram(grid, inset, thickness);
-            var inner = RingHistogram(grid, inset + thickness, thickness);
+            if (!TryRingHistogram(grid, inset, thickness, out var outer) ||
+                !TryRingHistogram(grid, inset + thickness, thickness, out var inner))
+            {
+                // Raw photographs can have a unique RGBA value at nearly every knot.
+                // This heuristic is intended for weaving palettes, so stop rather
+                // than allocating a histogram with millions of distinct keys.
+                return Array.Empty<CarpetFrameBandSuggestion>();
+            }
             var contrast = 1 - Similarity(outer.All, inner.All);
             if (contrast < 0.12) continue;
 
@@ -107,16 +113,20 @@ public static class CarpetFrameBandDetector
         }).ToArray();
     }
 
-    private static (
+    private sealed record RingHistograms(
         Dictionary<int, double> All,
         Dictionary<int, double> Top,
         Dictionary<int, double> Bottom,
         Dictionary<int, double> Left,
-        Dictionary<int, double> Right)
-        RingHistogram(KnotGrid grid, int inset, int thickness)
+        Dictionary<int, double> Right);
+
+    private static bool TryRingHistogram(
+        KnotGrid grid,
+        int inset,
+        int thickness,
+        out RingHistograms histograms)
     {
-        // Source-image palettes can be large and sparse. Allocate histogram entries
-        // only for colors actually present on this ring, not up to its largest index.
+        const int maximumDistinctColors = 512;
         var bins = new Dictionary<int, double>();
         var top = new Dictionary<int, double>();
         var bottom = new Dictionary<int, double>();
@@ -131,16 +141,26 @@ public static class CarpetFrameBandDetector
         {
             for (var x = x0; x < x1; x++)
             {
-                Add(grid.GetColorIndex(x, y0 + offset), top, bins);
-                Add(grid.GetColorIndex(x, y1 - 1 - offset), bottom, bins);
+                if (!Add(grid.GetColorIndex(x, y0 + offset), top, bins, maximumDistinctColors) ||
+                    !Add(grid.GetColorIndex(x, y1 - 1 - offset), bottom, bins, maximumDistinctColors))
+                {
+                    histograms = null!;
+                    return false;
+                }
             }
             for (var y = y0 + thickness; y < y1 - thickness; y++)
             {
-                Add(grid.GetColorIndex(x0 + offset, y), left, bins);
-                Add(grid.GetColorIndex(x1 - 1 - offset, y), right, bins);
+                if (!Add(grid.GetColorIndex(x0 + offset, y), left, bins, maximumDistinctColors) ||
+                    !Add(grid.GetColorIndex(x1 - 1 - offset, y), right, bins, maximumDistinctColors))
+                {
+                    histograms = null!;
+                    return false;
+                }
             }
         }
-        return (bins, top, bottom, left, right);
+
+        histograms = new RingHistograms(bins, top, bottom, left, right);
+        return true;
     }
 
     private static (int Period, double Confidence, int SupportingSides, CarpetFrameBandRepeatSides Sides) MeasureRepeatPattern(
@@ -215,10 +235,18 @@ public static class CarpetFrameBandDetector
         return (selected.Period, selected.Score, selected.SupportingSides, selected.Sides);
     }
 
-    private static void Add(int color, Dictionary<int, double> side, Dictionary<int, double> all)
+    private static bool Add(
+        int color,
+        Dictionary<int, double> side,
+        Dictionary<int, double> all,
+        int maximumDistinctColors)
     {
+        if (!all.ContainsKey(color) && all.Count >= maximumDistinctColors)
+            return false;
+
         side[color] = side.GetValueOrDefault(color) + 1;
         all[color] = all.GetValueOrDefault(color) + 1;
+        return true;
     }
 
     private static double Similarity(
