@@ -7,19 +7,34 @@ namespace PersianCarpetStudio.Desktop;
 
 internal static class CarpetImageImporter
 {
+    // Keep decoded image buffers and the exact-color index map within the same
+    // practical CPU-memory envelope used by the current ONNX source-input path.
+    public const long MaximumImportPixelCount = 8_000_000;
+
     public static (CarpetDocument Document, BitmapSource Preview) Load(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
             throw new ArgumentException("An image path is required.", nameof(path));
 
         var fullPath = Path.GetFullPath(path);
+        var uri = new Uri(fullPath, UriKind.Absolute);
+
+        // Inspect image metadata before asking WPF to fully decode the bitmap. This
+        // rejects oversized files before allocating the BGRA pixel buffer or knot grid.
+        var metadataDecoder = BitmapDecoder.Create(
+            uri,
+            BitmapCreateOptions.DelayCreation | BitmapCreateOptions.PreservePixelFormat,
+            BitmapCacheOption.None);
+        if (metadataDecoder.Frames.Count == 0)
+            throw new InvalidDataException("The selected image does not contain a bitmap frame.");
+
+        var metadataFrame = metadataDecoder.Frames[0];
+        ValidateDimensions(metadataFrame.PixelWidth, metadataFrame.PixelHeight);
+
         var frame = BitmapFrame.Create(
-            new Uri(fullPath),
+            uri,
             BitmapCreateOptions.PreservePixelFormat,
             BitmapCacheOption.OnLoad);
-
-        if (frame.PixelWidth <= 0 || frame.PixelHeight <= 0)
-            throw new InvalidDataException("The selected image has invalid dimensions.");
 
         var bgra = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
         var stride = checked(bgra.PixelWidth * 4);
@@ -59,4 +74,17 @@ internal static class CarpetImageImporter
 
         return (document, bgra);
     }
+
+    internal static void ValidateDimensions(int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+            throw new InvalidDataException("The selected image has invalid dimensions.");
+
+        var pixelCount = (long)width * height;
+        if (pixelCount > MaximumImportPixelCount)
+            throw new InvalidDataException(
+                $"Image import is limited to {MaximumImportPixelCount:N0} pixels to protect memory. " +
+                "Resize the image before importing it.");
+    }
+
 }
