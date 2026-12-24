@@ -243,14 +243,15 @@ public partial class MainWindow : Window
         if (document.Palette.Count is < 1 or > 256)
             throw new InvalidOperationException("Indexed BMP export requires between 1 and 256 palette colors.");
 
-        var colors = document.Palette.ToArray()
+        CarpetBitmapLimits.ValidateDimensions(document.Grid.Width, document.Grid.Height);
+        var colors = document.Palette
             .Select(color => Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue))
             .ToArray();
         var bitmapPalette = new BitmapPalette(colors);
         var bitmap = new WriteableBitmap(
             document.Grid.Width, document.Grid.Height, 96, 96,
             PixelFormats.Indexed8, bitmapPalette);
-        var pixels = document.Grid.ToArray().Select(index => checked((byte)index)).ToArray();
+        var pixels = PaletteIndexRasterizer.ToIndexed8(document.Grid, document.Palette.Count);
         bitmap.WritePixels(new Int32Rect(0, 0, document.Grid.Width, document.Grid.Height),
             pixels, document.Grid.Width, 0);
         bitmap.Freeze();
