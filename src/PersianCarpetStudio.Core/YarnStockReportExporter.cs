@@ -53,8 +53,25 @@ public static class YarnStockReportExporter
     public static string ExportCsv(CarpetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        static string Csv(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
-        static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+        static string Csv(string? value, bool protectSpreadsheetFormula = true)
+        {
+            var field = value ?? string.Empty;
+            if (protectSpreadsheetFormula)
+            {
+                var firstSignificant = field.FirstOrDefault(character =>
+                    !char.IsWhiteSpace(character) && !char.IsControl(character));
+                if (firstSignificant is '=' or '+' or '-' or '@')
+                    field = "'" + field;
+            }
+
+            return "\"" + field.Replace("\"", "\"\"") + "\"";
+        }
+
+        static string CsvNumber(double value) =>
+            Csv(value.ToString("0.###", CultureInfo.InvariantCulture), protectSpreadsheetFormula: false);
+
+        static string CsvInteger(long value) =>
+            Csv(value.ToString(CultureInfo.InvariantCulture), protectSpreadsheetFormula: false);
 
         var lines = new List<string>
         {
@@ -65,23 +82,23 @@ public static class YarnStockReportExporter
             {
                 "Palette index", "Color", "Material", "Knots", "Opening stock (g)",
                 "Current stock (g)", "Expected consumption (g; before waste)", "Shortfall (g)", "Price per kg"
-            }.Select(Csv))
+            }.Select(value => Csv(value)))
         };
 
         foreach (var row in GetBalanceSummary(document))
         {
             lines.Add(string.Join(",", new[]
             {
-                row.PaletteIndex.ToString(CultureInfo.InvariantCulture),
-                row.ColorHex,
-                row.MaterialName,
-                row.KnotCount.ToString(CultureInfo.InvariantCulture),
-                Number(row.OpeningStockGrams),
-                Number(row.CurrentStockGrams),
-                Number(row.ExpectedConsumptionGrams),
-                Number(row.ShortfallGrams),
-                Number(row.PricePerKilogram)
-            }.Select(Csv)));
+                CsvInteger(row.PaletteIndex),
+                Csv(row.ColorHex),
+                Csv(row.MaterialName),
+                CsvInteger(row.KnotCount),
+                CsvNumber(row.OpeningStockGrams),
+                CsvNumber(row.CurrentStockGrams),
+                CsvNumber(row.ExpectedConsumptionGrams),
+                CsvNumber(row.ShortfallGrams),
+                CsvNumber(row.PricePerKilogram)
+            }.Select(value => Csv(value))));
         }
 
         lines.Add("");
@@ -89,22 +106,22 @@ public static class YarnStockReportExporter
         {
             "Movement ID", "Occurred at", "Palette index", "Kind", "Delta grams",
             "Unit price per kg", "Supplier", "Invoice / reference", "Note"
-        }.Select(Csv)));
+        }.Select(value => Csv(value))));
 
         foreach (var movement in document.YarnStockMovements.OrderBy(item => item.OccurredAt))
         {
             lines.Add(string.Join(",", new[]
             {
-                movement.Id.ToString("D"),
-                movement.OccurredAt.ToString("O", CultureInfo.InvariantCulture),
-                movement.PaletteIndex.ToString(CultureInfo.InvariantCulture),
-                movement.Kind.ToString(),
-                Number(movement.DeltaGrams),
-                Number(movement.UnitPricePerKilogram),
-                movement.SupplierName,
-                movement.ReferenceNumber,
-                movement.Note
-            }.Select(Csv)));
+                Csv(movement.Id.ToString("D")),
+                Csv(movement.OccurredAt.ToString("O", CultureInfo.InvariantCulture)),
+                CsvInteger(movement.PaletteIndex),
+                Csv(movement.Kind.ToString()),
+                CsvNumber(movement.DeltaGrams),
+                CsvNumber(movement.UnitPricePerKilogram),
+                Csv(movement.SupplierName),
+                Csv(movement.ReferenceNumber),
+                Csv(movement.Note)
+            }.Select(value => Csv(value))));
         }
 
         lines.Add("");
