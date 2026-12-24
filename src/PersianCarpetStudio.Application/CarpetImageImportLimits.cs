@@ -11,8 +11,14 @@ public static class CarpetImageImportLimits
 
     public static void ValidateDimensions(int width, int height)
     {
-        if (width <= 0 || height <= 0)
-            throw new InvalidDataException("The selected image has invalid dimensions.");
+        try
+        {
+            CarpetBitmapLimits.ValidateDimensions(width, height);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw new InvalidDataException(exception.Message, exception);
+        }
 
         var pixelCount = (long)width * height;
         if (pixelCount > MaximumPixelCount)
