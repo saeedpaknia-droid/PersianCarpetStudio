@@ -321,4 +321,39 @@ public sealed class KnotEditHistoryTests
     }
 
 
+
+    [Fact]
+    public void RepeatSelection_HorizontalOverflowIsRejectedBeforeReadingDestination()
+    {
+        var grid = new KnotGrid(6, 2);
+        grid.SetColorIndex(0, 0, 7);
+        grid.SetColorIndex(1, 0, 8);
+        var before = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 1, 0);
+
+        Assert.Throws<ArgumentException>(() =>
+            history.RepeatSelection(selection, count: 2, gap: 1, horizontal: true));
+
+        Assert.Equal(before, grid.ToArray());
+        Assert.False(history.CanUndo);
+    }
+
+    [Fact]
+    public void RepeatSelection_VerticalOverflowIsRejectedBeforeReadingDestination()
+    {
+        var grid = new KnotGrid(2, 4);
+        grid.SetColorIndex(0, 0, 7);
+        var before = grid.ToArray();
+        var history = new KnotEditHistory(grid);
+        var selection = KnotSelection.FromDrag(grid, 0, 0, 0, 0);
+
+        Assert.Throws<ArgumentException>(() =>
+            history.RepeatSelection(selection, count: 2, gap: 1, horizontal: false));
+
+        Assert.Equal(before, grid.ToArray());
+        Assert.False(history.CanUndo);
+    }
+
+
 }
