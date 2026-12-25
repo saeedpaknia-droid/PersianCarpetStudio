@@ -518,7 +518,9 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"بهبود تخمینی: {result.OptimizationPercentage:N2}%\n" +
                 (result.SearchSkippedForPerformance
                     ? "تعداد مسیرها زیاد بود؛ جست‌وجوی ترتیب برای سرعت کنار گذاشته شد."
-                    : result.TwoOptApplied ? "بهبود تکمیلی 2-opt نیز انجام شد." : "بهبود ترتیب با جست‌وجوی نزدیک‌ترین مسیر انجام شد.");
+                    : result.ThreeOptApplied ? "بهبود تکمیلی 3-opt نیز انجام شد."
+                    : result.TwoOptApplied ? "بهبود تکمیلی 2-opt نیز انجام شد."
+                    : "بهبود ترتیب با جست‌وجوی نزدیک‌ترین مسیر انجام شد.");
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
