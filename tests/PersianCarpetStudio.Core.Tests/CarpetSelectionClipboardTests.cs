@@ -59,8 +59,9 @@ public sealed class CarpetSelectionClipboardTests
         Assert.Equal(2, result.ChangedKnotCount);
         Assert.Equal(2, result.PastedKnotCount);
         Assert.Equal(2, result.TransparentKnotCount);
-        Assert.Equal(2, result.Grid.GetColorIndex(0, 0));
-        Assert.Equal(1, result.Grid.GetColorIndex(0, 0) == 1 ? 1 : 2);
+        Assert.Equal(1, result.Grid.GetColorIndex(0, 0));
+        Assert.Equal(2, result.Grid.GetColorIndex(1, 0));
+        Assert.Equal(2, result.Grid.GetColorIndex(0, 1));
         Assert.Equal(1, result.Grid.GetColorIndex(1, 1));
     }
 
