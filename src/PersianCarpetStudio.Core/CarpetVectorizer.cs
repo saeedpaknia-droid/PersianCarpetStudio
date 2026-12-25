@@ -10,7 +10,8 @@ public enum CarpetVectorizationMode
 public enum CarpetVectorFillDirection
 {
     Horizontal,
-    Vertical
+    Vertical,
+    Angled
 }
 
 public enum CarpetVectorPathKind
@@ -86,6 +87,7 @@ public sealed record CarpetVectorizationOptions
     public CarpetVectorFillDirection FillDirection { get; init; } = CarpetVectorFillDirection.Horizontal;
     public int MinimumComponentKnots { get; init; } = 1;
     public int? PaletteIndex { get; init; }
+    public double FillAngleDegrees { get; init; } = 45;
     public bool SimplifyCollinearPoints { get; init; } = true;
 }
 
@@ -126,6 +128,9 @@ public static class CarpetVectorizer
             throw new ArgumentOutOfRangeException(nameof(options.MinimumComponentKnots));
         if (options.PaletteIndex is < 0)
             throw new ArgumentOutOfRangeException(nameof(options.PaletteIndex));
+        if (!double.IsFinite(options.FillAngleDegrees) ||
+            options.FillAngleDegrees is < -180 or > 180)
+            throw new ArgumentOutOfRangeException(nameof(options.FillAngleDegrees));
 
         var cellCount = checked(grid.Width * grid.Height);
         var visited = new bool[cellCount];
@@ -169,7 +174,7 @@ public static class CarpetVectorizer
 
             if (options.Mode is CarpetVectorizationMode.Fill or CarpetVectorizationMode.OutlineAndFill)
                 AddScanlineFillPaths(grid, component, componentSet, colorIndex, options.FillDirection, paths,
-                    cancellationToken);
+                    cancellationToken, options.FillAngleDegrees);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -333,6 +338,77 @@ public static class CarpetVectorizer
         return points;
     }
 
+    private static void AddAngledFillPaths(
+        KnotGrid grid,
+        List<int> component,
+        int colorIndex,
+        double angleDegrees,
+        List<CarpetVectorPath> output,
+        CancellationToken cancellationToken)
+    {
+        var radians = angleDegrees * Math.PI / 180d;
+        var directionX = Math.Cos(radians);
+        var directionY = Math.Sin(radians);
+        var normalX = -directionY;
+        var normalY = directionX;
+        var scanlines = new SortedDictionary<int, List<double>>();
+
+        foreach (var index in component)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var centerX = index % grid.Width + 0.5;
+            var centerY = index / grid.Width + 0.5;
+            var along = centerX * directionX + centerY * directionY;
+            var across = centerX * normalX + centerY * normalY;
+            var scanline = (int)Math.Round(across, MidpointRounding.AwayFromZero);
+            if (!scanlines.TryGetValue(scanline, out var positions))
+                scanlines.Add(scanline, positions = []);
+            positions.Add(along);
+        }
+
+        var strokeNumber = 0;
+        foreach (var scanline in scanlines)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var positions = scanline.Value;
+            positions.Sort();
+            var start = positions[0];
+            var end = start;
+            for (var index = 1; index <= positions.Count; index++)
+            {
+                if (index < positions.Count && positions[index] - end <= 1.5 + 1e-9)
+                {
+                    end = positions[index];
+                    continue;
+                }
+
+                var across = scanline.Key;
+                var first = RotateFromScanline(start - 0.5, across,
+                    directionX, directionY, normalX, normalY);
+                var last = RotateFromScanline(end + 0.5, across,
+                    directionX, directionY, normalX, normalY);
+                first = ClampPoint(first, grid.Width, grid.Height);
+                last = ClampPoint(last, grid.Width, grid.Height);
+                if (first != last)
+                {
+                    output.Add(new CarpetVectorPath(colorIndex, CarpetVectorPathKind.Fill, false,
+                        (strokeNumber++ & 1) == 0 ? [first, last] : [last, first]));
+                }
+
+                if (index < positions.Count)
+                    start = end = positions[index];
+            }
+        }
+    }
+
+    private static CarpetVectorPoint RotateFromScanline(double along, double across,
+        double directionX, double directionY, double normalX, double normalY) =>
+        new(directionX * along + normalX * across,
+            directionY * along + normalY * across);
+
+    private static CarpetVectorPoint ClampPoint(CarpetVectorPoint point, int width, int height) =>
+        new(Math.Clamp(point.X, 0, width), Math.Clamp(point.Y, 0, height));
+
     private static void AddScanlineFillPaths(
         KnotGrid grid,
         List<int> component,
@@ -340,8 +416,15 @@ public static class CarpetVectorizer
         int colorIndex,
         CarpetVectorFillDirection direction,
         List<CarpetVectorPath> output,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        double angleDegrees = 45)
     {
+        if (direction == CarpetVectorFillDirection.Angled)
+        {
+            AddAngledFillPaths(grid, component, colorIndex, angleDegrees, output, cancellationToken);
+            return;
+        }
+
         var minX = grid.Width;
         var minY = grid.Height;
         var maxX = -1;
