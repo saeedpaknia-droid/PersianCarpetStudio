@@ -19,7 +19,7 @@ public sealed class YarnConsumptionPostingWindow : Window
         _document = document ?? throw new ArgumentNullException(nameof(document));
         _estimate = estimate ?? throw new ArgumentNullException(nameof(estimate));
 
-        Title = $"Record yarn consumption — {document.Name}";
+        Title = $"ثبت مصرف نخ — {document.Name}";
         Width = 850;
         Height = 650;
         MinWidth = 620;
@@ -28,10 +28,10 @@ public sealed class YarnConsumptionPostingWindow : Window
         Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
         Foreground = Brushes.White;
 
-        var root = new DockPanel { Margin = new Thickness(16) };
+        var root = new DockPanel { Margin = new Thickness(16), FlowDirection = FlowDirection.RightToLeft };
         var intro = new TextBlock
         {
-            Text = "Review the estimated yarn quantity for each color and edit it to the actual grams consumed. Saving adds dated consumption transactions; stock cannot become negative.",
+            Text = "مقدار برآوردشدهٔ نخ برای هر رنگ را بررسی کنید و در صورت نیاز وزن واقعی مصرف‌شده را به گرم وارد کنید. ذخیره، تراکنش مصرف با تاریخ ثبت می‌کند؛ موجودی نمی‌تواند منفی شود.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brushes.Gainsboro,
             Margin = new Thickness(0, 0, 0, 12)
@@ -42,11 +42,11 @@ public sealed class YarnConsumptionPostingWindow : Window
         var footer = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
+            HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 12, 0, 0)
         };
-        var save = new Button { Content = "Record consumption", Padding = new Thickness(14, 8, 14, 8), MinWidth = 145 };
-        var cancel = new Button { Content = "Cancel", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(8, 0, 0, 0) };
+        var save = new Button { Content = "ثبت مصرف", Padding = new Thickness(14, 8, 14, 8), MinWidth = 145 };
+        var cancel = new Button { Content = "انصراف", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(8, 0, 0, 0) };
         save.Click += Save_Click;
         cancel.Click += (_, _) => DialogResult = false;
         footer.Children.Add(save);
@@ -67,13 +67,13 @@ public sealed class YarnConsumptionPostingWindow : Window
             };
             panel.Children.Add(new TextBlock
             {
-                Text = $"Palette {color.PaletteIndex}  #{paletteColor.Red:X2}{paletteColor.Green:X2}{paletteColor.Blue:X2} — {color.MaterialName}",
+                Text = $"رنگ پالت {color.PaletteIndex}  #{paletteColor.Red:X2}{paletteColor.Green:X2}{paletteColor.Blue:X2} — {color.MaterialName}",
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(8, 8, 8, 4)
             });
             panel.Children.Add(new TextBlock
             {
-                Text = $"Knots: {color.KnotCount:N0}   Estimated: {required:N2} g   Current stock: {color.InventoryGrams:N2} g",
+                Text = $"گره‌ها: {color.KnotCount:N0}   برآورد مصرف: {required:N2} گرم   موجودی فعلی: {color.InventoryGrams:N2} گرم",
                 Foreground = Brushes.Gainsboro,
                 Margin = new Thickness(8, 0, 8, 5)
             });
@@ -82,11 +82,11 @@ public sealed class YarnConsumptionPostingWindow : Window
                 Text = required.ToString("0.###", CultureInfo.CurrentCulture),
                 Padding = new Thickness(6),
                 Margin = new Thickness(8, 0, 8, 8),
-                ToolTip = "Actual consumed quantity in grams"
+                ToolTip = "مقدار واقعی مصرف‌شده به گرم"
             };
             panel.Children.Add(new TextBlock
             {
-                Text = "Actual consumed (g)",
+                Text = "مصرف واقعی (گرم)",
                 Foreground = Brushes.LightGray,
                 Margin = new Thickness(8, 0, 8, 3)
             });
@@ -118,8 +118,8 @@ public sealed class YarnConsumptionPostingWindow : Window
                     !double.TryParse(input.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var grams) ||
                     !double.IsFinite(grams) || grams < 0)
                 {
-                    MessageBox.Show(this, $"Enter a finite, non-negative consumed quantity for palette index {item.PaletteIndex}.",
-                        "Invalid consumption quantity", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(this, $"برای رنگ پالت {item.PaletteIndex} مقدار مصرف معتبر، محدود و غیرمنفی وارد کنید.",
+                        "مقدار مصرف نامعتبر", MessageBoxButton.OK, MessageBoxImage.Warning);
                     input?.Focus();
                     return;
                 }
@@ -129,7 +129,7 @@ public sealed class YarnConsumptionPostingWindow : Window
                     ? profile.InventoryGrams
                     : 0;
                 var movement = YarnStockLedger.Consumption(
-                    item.PaletteIndex, grams, DateTimeOffset.Now, $"Project: {_document.Name}");
+                    item.PaletteIndex, grams, DateTimeOffset.Now, $"پروژه: {_document.Name}");
                 next = YarnStockLedger.Append(openingStock, next, movement).ToList();
             }
 
@@ -139,7 +139,7 @@ public sealed class YarnConsumptionPostingWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             MessageBox.Show(this, exception.Message,
-                "Consumption not recorded — check available stock and transaction dates",
+                "مصرف ثبت نشد — موجودی و تاریخ تراکنش‌ها را بررسی کنید",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
