@@ -166,6 +166,8 @@ public sealed class CarpetProductionToolsWindow : Window
     private CarpetPolygonSelection? _lassoSelection;
     private readonly ComboBox _mapColorA = new();
     private readonly ComboBox _mapColorB = new();
+    private readonly ComboBox _paletteSortMode = new();
+    private readonly TextBlock _paletteManagementResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _shiftFirst = new() { Text = "0" };
     private readonly TextBox _shiftLast = new() { Text = "1" };
     private readonly TextBox _shiftOffset = new() { Text = "1" };
@@ -1142,6 +1144,18 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("اندیس پایان", _shiftLast));
         panel.Children.Add(Field("میزان جابه‌جایی (منفی یا مثبت)", _shiftOffset));
         panel.Children.Add(CreateButton("جابجایی بازهٔ رنگ", ShiftMapColors_Click));
+        AddHeading(panel, "مدیریت و مرتب‌سازی پالت");
+        AddNote(panel, "مرتب‌سازی، اندیس رنگ‌ها را در تمام گره‌های نقشه و سوابق پروفایل نخ/گردش انبار بازنگاشت می‌کند؛ ظاهر نقشه تغییر نمی‌کند. حذف رنگ فقط وقتی مجاز است که هیچ گره و سابقهٔ انباری به آن وابسته نباشد.");
+        AddEnumItems(_paletteSortMode,
+        [
+            ("ترتیب RGB", CarpetPaletteSortMode.RedGreenBlue),
+            ("روشنایی ادراکی", CarpetPaletteSortMode.PerceptualBrightness),
+            ("فام رنگ (Hue)", CarpetPaletteSortMode.Hue)
+        ]);
+        panel.Children.Add(Field("روش مرتب‌سازی پالت", _paletteSortMode));
+        panel.Children.Add(CreateButton("مرتب‌سازی پالت و حفظ ارتباط‌ها", SortPalette_Click));
+        panel.Children.Add(CreateButton("حذف رنگ استفاده‌نشدهٔ انتخاب‌شده", RemoveUnusedPaletteColor_Click));
+        panel.Children.Add(ResultCard(_paletteManagementResult, "گزارش مدیریت پالت"));
         panel.Children.Add(ResultCard(_mapColorOpsResult, "گزارش عملیات رنگ"));
         return Tab("عملیات رنگ", panel);
     }
@@ -1223,6 +1237,54 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("جابجایی بازهٔ رنگ ناموفق بود", exception);
+        }
+    }
+
+    private void SortPalette_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var before = _document.Palette.ToArray();
+            var sorted = CarpetPaletteEditor.Sort(_document, SelectedEnum<CarpetPaletteSortMode>(_paletteSortMode));
+            var changedOrder = !before.SequenceEqual(sorted.Palette.ToArray());
+            _document = sorted;
+            UpdatedDocument = _document;
+            RefreshPaletteControls();
+            _paletteManagementResult.Text = changedOrder
+                ? $"پالت با روش «{((ComboBoxItem)_paletteSortMode.SelectedItem).Content}» مرتب شد. {sorted.Palette.Count:N0} رنگ بازچینی و اندیس تمام گره‌ها و سوابق نخ/انبار بازنگاشت شدند؛ ظاهر نقشه ثابت ماند."
+                : "ترتیب پالت از قبل با روش انتخاب‌شده هماهنگ بود؛ تغییری لازم نبود.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("مرتب‌سازی پالت ناموفق بود", exception);
+        }
+    }
+
+    private void RemoveUnusedPaletteColor_Click(object sender, RoutedEventArgs e)
+    {
+        var index = SelectedInt(_mapColorA);
+        try
+        {
+            var color = _document.Palette[index];
+            var usage = 0;
+            for (var y = 0; y < _document.Grid.Height; y++)
+            for (var x = 0; x < _document.Grid.Width; x++)
+                if (_document.Grid.GetColorIndex(x, y) == index)
+                    usage++;
+
+            var result = CarpetPaletteEditor.RemoveUnusedColor(_document, index);
+            _document = result;
+            UpdatedDocument = _document;
+            RefreshPaletteControls();
+            _paletteManagementResult.Text =
+                $"رنگ اندیس {index} با مقدار #{color.Red:X2}{color.Green:X2}{color.Blue:X2} حذف شد. " +
+                $"تعداد گره‌های مصرف‌کننده: {usage}؛ پالت اکنون {_document.Palette.Count} رنگ دارد. " +
+                "اندیس‌های بالاتر و پروفایل‌های نخ بازشماری شدند.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            _paletteManagementResult.Text = exception.Message;
+            ShowError("حذف رنگ پالت انجام نشد", exception);
         }
     }
 
