@@ -15,7 +15,7 @@ public sealed class Carpet3DPreviewWindow : Window
     private double _distance = 1.5;
     private readonly double _extent;
 
-    public Carpet3DPreviewWindow(CarpetDocument document)
+    public Carpet3DPreviewWindow(CarpetDocument document, IReadOnlyDictionary<int, CarpetSurfaceProfile>? surfaceProfiles = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         Title = $"3D carpet preview — {document.Name}";
@@ -33,6 +33,7 @@ public sealed class Carpet3DPreviewWindow : Window
         scene.Children.Add(new DirectionalLight(Color.FromRgb(100, 100, 100), new Vector3D(0.7, 0.4, -0.5)));
 
         var grid = document.Grid;
+        var surface = surfaceProfiles is null ? null : CarpetSurfaceSimulator.Simulate(document, surfaceProfiles);
         var step = Math.Max(1, (int)Math.Ceiling(Math.Max(grid.Width, grid.Height) / 160d));
         var scale = Math.Max(grid.Width, grid.Height);
         var meshes = new Dictionary<int, MeshGeometry3D>();
@@ -55,7 +56,8 @@ public sealed class Carpet3DPreviewWindow : Window
             var y1 = (grid.Height / 2d - y - cellHeight) / scale;
             var color = document.Palette[paletteIndex];
             var brightness = (color.Red + color.Green + color.Blue) / (3d * 255d);
-            var z = 0.012 + brightness * 0.012;
+            var physicalHeight = surface?.GetHeight(x, y) ?? 6.0;
+            var z = 0.012 + brightness * 0.004 + physicalHeight * 0.0015;
             var first = mesh.Positions.Count;
             mesh.Positions.Add(new Point3D(x0, y0, z));
             mesh.Positions.Add(new Point3D(x1, y0, z));
@@ -96,7 +98,9 @@ public sealed class Carpet3DPreviewWindow : Window
 
         var info = new TextBlock
         {
-            Text = $"3D relief preview  •  {grid.Width:N0} × {grid.Height:N0} knots  •  preview sampling: every {step} knot(s)",
+            Text = surface is null
+                ? $"3D relief preview  •  {grid.Width:N0} × {grid.Height:N0} knots  •  preview sampling: every {step} knot(s)"
+                : $"3D pile/loop relief  •  {grid.Width:N0} × {grid.Height:N0} knots  •  height: {surface.MinimumHeightMillimeters:0.##}–{surface.MaximumHeightMillimeters:0.##} mm  •  sampling: every {step} knot(s)",
             Foreground = new SolidColorBrush(Color.FromRgb(240, 199, 119)),
             Margin = new Thickness(14),
             FontSize = 13
