@@ -240,9 +240,7 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 
 - **Manual vector polylines:** the RoboTuft vector tab now accepts an ordered list of knot-coordinate points and creates an open centerline or closed contour, with bounds and minimum-vertex validation.
 - **Float repair choices:** float repair now offers explicit palette replacement, snapshot-based neighbor majority and nearest perpendicular-boundary color. Diagonal neighbors can be enabled/disabled for majority repair; all strategies produce a copied grid and leave the source unchanged.
-- Core float repair strategies and their tests are committed; the UI integration and latest full PR head are awaiting their own CI completion.
-- A validated intermediate build at commit `2cbe6ba5a01812705ede811d766a4a82ffe15260` succeeded with 0 warnings / 0 errors and 600/600 tests. Manual polyline UI at `edb966add94b87dc56ca47722d8da4d2dd30a711` also passed CI with 600/600 tests.
-- The next validation target is the current head containing float-repair UI and regression tests.
+- Core float repair strategies, selectable WPF repair modes and their regression tests are integrated. The latest extended build validates these UI changes together with the other production tools.
 
 
 ### Mouse-driven vector path capture — 2026-12-26
@@ -251,7 +249,7 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 - Left-click adds snapped knot-coordinate vertices; right-click or the finish button commits the path.
 - Supports open centerlines and closed contours, palette-color selection, point undo and clear.
 - The captured path is added to the same vector-path collection used by graph analysis, node editing, path optimization and SVG/DXF export.
-- Latest mouse-capture UI commit: `5e35c694b926c47a20a11d1d9fc5c0dc67577a1a`; CI for this commit is pending.
+- Mouse-capture UI is included in the validated PR head; left-click, right-click finish, palette selection, undo and clear are available.
 
 
 ### Verification — current extended implementation
@@ -263,7 +261,14 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 
 ### Connected contour-spiral fill path — 2026-12-26
 
-- Added a new vector fill direction that erodes a connected indexed region into nested boundary rings, chooses the nearest next ring start, and links the rings with explicit short connector segments into one continuous path.
+- Added a new vector fill direction that erodes a connected indexed region into nested boundary rings, chooses the nearest next ring start, and links the rings into one connected path using A* connectors constrained to the original indexed region (not straight chords across background).
 - Existing NestedContours mode still emits separate closed contours; ContinuousSpiral emits one connected path for multi-ring regions and preserves a closed path for a single ring.
 - Exposed the new mode in the Persian vectorization tab and added tests for connectivity, bounds, closure and source immutability.
 - Exact current head `419e46aed57e9da82e15ae2089e72cb3358107a5` passed PR run [#51848404162](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51848404162): Release build 0 warnings / 0 errors; **608/608 tests passed**.
+
+
+### Verification — region-safe continuous contour spiral
+
+- Exact PR head `26b3e66381284a89056ac3ebd2d4f376aa5586ee` passed PR workflow [#51848876632](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51848876632).
+- Release solution build succeeded with **0 warnings and 0 errors**; **609 passed, 0 failed, 0 skipped**.
+- Regression coverage includes a concave U-shaped component and checks that sampled points along every generated segment remain on or inside the selected indexed region.
