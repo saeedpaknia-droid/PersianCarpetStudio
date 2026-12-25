@@ -162,6 +162,17 @@ public sealed class CarpetPrintPreviewWindow : Window
                     new Pen(new SolidColorBrush(Color.FromArgb(95, 25, 25, 25)), interval == 1 ? 0.035 : 0.07),
                     gridGeometry));
             }
+            var registration = new GeometryGroup();
+            var markLength = Math.Max(2, Math.Min(tile.WidthKnots, tile.HeightKnots) * 0.015);
+            AddCross(registration, 0, 0, markLength);
+            AddCross(registration, tile.WidthKnots, 0, markLength);
+            AddCross(registration, 0, tile.HeightKnots, markLength);
+            AddCross(registration, tile.WidthKnots, tile.HeightKnots, markLength);
+            drawing.Children.Add(new GeometryDrawing(null,
+                new Pen(Brushes.Black, 0.12), registration));
+            drawing.Children.Add(new GeometryDrawing(null,
+                new Pen(Brushes.Black, 0.08),
+                new RectangleGeometry(new Rect(0, 0, tile.WidthKnots, tile.HeightKnots))));
             drawing.Freeze();
 
             var heading = new Paragraph(new Run(carpet.Name))
@@ -173,7 +184,7 @@ public sealed class CarpetPrintPreviewWindow : Window
             };
             document.Blocks.Add(heading);
             document.Blocks.Add(new Paragraph(new Run(
-                $"نقشهٔ {carpet.Grid.Width:N0} × {carpet.Grid.Height:N0} گره | صفحه {tile.PageNumber} از {plan.Tiles.Count} | ردیف {tile.Row}، ستون {tile.Column}"))
+                $"نقشهٔ {carpet.Grid.Width:N0} × {carpet.Grid.Height:N0} گره | اندازهٔ واقعی: {carpet.Grid.Width / carpet.Density.Horizontal * 7:0.##} × {carpet.Grid.Height / carpet.Density.Vertical * 7:0.##} cm | صفحه {tile.PageNumber} از {plan.Tiles.Count} | ردیف {tile.Row}، ستون {tile.Column}"))
             {
                 FontSize = 8,
                 Foreground = Brushes.DimGray,
@@ -208,6 +219,14 @@ public sealed class CarpetPrintPreviewWindow : Window
         if (showLegend)
             AddColorLegend(document, carpet);
         return document;
+    }
+
+    private static void AddCross(GeometryGroup geometry, double x, double y, double length)
+    {
+        geometry.Children.Add(new LineGeometry(
+            new Point(x - length, y), new Point(x + length, y)));
+        geometry.Children.Add(new LineGeometry(
+            new Point(x, y - length), new Point(x, y + length)));
     }
 
     private static void AddColorLegend(FlowDocument document, CarpetDocument carpet)
