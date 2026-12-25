@@ -75,6 +75,11 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _smallComponentLimit = new() { Text = "1" };
     private readonly TextBox _neighborVotes = new() { Text = "5" };
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _paperColor = new();
+    private readonly ComboBox _paperDirection = new();
+    private readonly TextBox _paperCoverage = new() { Text = "0.65" };
+    private readonly TextBox _paperSearchRadius = new() { Text = "4" };
+    private readonly TextBlock _paperRemovalResult = new() { TextWrapping = TextWrapping.Wrap };
     private CarpetColorDictionary? _colorDictionary;
     private CarpetBorderTemplate? _borderTemplate;
     private CarpetPalette? _importedPalette;
@@ -150,6 +155,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateHarmonyTab());
         tabs.Items.Add(CreateGradientTab());
         tabs.Items.Add(CreateCleanupTab());
+        tabs.Items.Add(CreatePaperRemovalTab());
         tabs.Items.Add(CreateInteropTab());
         tabs.Items.Add(CreatePerspectiveTab());
         root.Children.Add(tabs);
@@ -367,6 +373,26 @@ public sealed class CarpetProductionToolsWindow : Window
         return Tab("پاک‌سازی نقشه", panel);
     }
 
+    private TabItem CreatePaperRemovalTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "حذف کاغذ شطرنجی و خطوط اسکن");
+        AddNote(panel, "رنگ کاغذ را مشخص کنید. فقط سطرها و ستون‌هایی که نسبت پوشش آن‌ها از آستانه بالاتر باشد به‌عنوان خط راهنما شناسایی می‌شوند؛ جایگزینی هر نقطه از نزدیک‌ترین حلقهٔ همسایه‌های غیرکاغذی رأی‌گیری می‌شود.");
+        panel.Children.Add(Field("رنگ کاغذ/خط راهنما", _paperColor));
+        panel.Children.Add(Field("حداقل نسبت پوشش خط (۰ تا ۱)", _paperCoverage));
+        panel.Children.Add(Field("حداکثر شعاع جست‌وجوی رنگ جایگزین", _paperSearchRadius));
+        panel.Children.Add(Field("جهت بررسی خطوط", _paperDirection));
+        AddEnumItems(_paperDirection,
+        [
+            ("افقی و عمودی", CarpetPaperGridDirections.Both),
+            ("فقط افقی", CarpetPaperGridDirections.Horizontal),
+            ("فقط عمودی", CarpetPaperGridDirections.Vertical)
+        ]);
+        panel.Children.Add(CreateButton("شناسایی و حذف خطوط کاغذ", RemovePaperGrid_Click));
+        panel.Children.Add(ResultCard(_paperRemovalResult, "گزارش حذف خطوط"));
+        return Tab("حذف کاغذ شطرنجی", panel);
+    }
+
     private TabItem CreateInteropTab()
     {
         var panel = NewPanel();
@@ -417,6 +443,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_gradientStart);
         PopulatePalette(_gradientEnd);
         PopulatePalette(_cleanupColor);
+        PopulatePalette(_paperColor);
         _vectorColor.SelectedIndex = 0;
         _floatColor.SelectedIndex = 0;
         _floatReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
@@ -427,6 +454,7 @@ public sealed class CarpetProductionToolsWindow : Window
         _gradientStart.SelectedIndex = 0;
         _gradientEnd.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _cleanupColor.SelectedIndex = 0;
+        _paperColor.SelectedIndex = 0;
         _vectorMode.SelectedIndex = 0;
         _vectorDirection.SelectedIndex = 0;
         _pilePattern.SelectedIndex = 0;
@@ -1077,6 +1105,41 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             ShowError("فیلتر همسایگی ناموفق بود", exception);
+        }
+    }
+
+    private void RemovePaperGrid_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadDouble(_paperCoverage, "حداقل نسبت پوشش", out var coverage) ||
+            coverage > 1 ||
+            !TryReadInt(_paperSearchRadius, "شعاع جست‌وجو", out var radius) ||
+            radius < 1)
+        {
+            _paperRemovalResult.Text = "نسبت پوشش باید بیشتر از صفر و حداکثر ۱ باشد و شعاع جست‌وجو باید مثبت باشد.";
+            return;
+        }
+
+        try
+        {
+            var result = CarpetPointPaperRemover.Remove(_document.Grid,
+                new CarpetPointPaperRemovalOptions
+                {
+                    PaperPaletteIndex = SelectedInt(_paperColor),
+                    MinimumLineCoverageRatio = coverage,
+                    MaximumSearchRadius = radius,
+                    Directions = SelectedEnum<CarpetPaperGridDirections>(_paperDirection)
+                });
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _paperRemovalResult.Text =
+                $"سطرهای شناسایی‌شده: {string.Join(", ", result.DetectedHorizontalRows)}\n" +
+                $"ستون‌های شناسایی‌شده: {string.Join(", ", result.DetectedVerticalColumns)}\n" +
+                $"گره‌های جایگزین‌شده: {result.ChangedKnotCount:N0}\n" +
+                "نقشهٔ اصلی قبل از اجرای این ابزار در حافظهٔ سند قبلی محفوظ بود.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("حذف کاغذ شطرنجی ناموفق بود", exception);
         }
     }
 
