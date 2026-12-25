@@ -96,6 +96,26 @@ public sealed class CarpetVectorizerTests
     }
 
     [Fact]
+    public void Vectorize_SpiralFillCreatesNestedOpenContourPathWithoutChangingSource()
+    {
+        var grid = new KnotGrid(7, 7, 1);
+        var original = grid.ToArray();
+
+        var result = CarpetVectorizer.Vectorize(grid, new CarpetVectorizationOptions
+        {
+            Mode = CarpetVectorizationMode.Fill,
+            PaletteIndex = 1,
+            FillDirection = CarpetVectorFillDirection.Spiral
+        });
+
+        var path = Assert.Single(result.Paths);
+        Assert.False(path.IsClosed);
+        Assert.Equal(CarpetVectorPathKind.Fill, path.Kind);
+        Assert.True(path.Points.Count > 20);
+        Assert.Equal(original, grid.ToArray());
+    }
+
+    [Fact]
     public void Vectorize_OmitsComponentsSmallerThanConfiguredKnotCount()
     {
         var grid = new KnotGrid(3, 3);
