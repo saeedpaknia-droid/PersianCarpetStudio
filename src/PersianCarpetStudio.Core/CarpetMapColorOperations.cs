@@ -47,7 +47,10 @@ public static class CarpetMapColorOperations
         KnotGrid source, int firstIndex, int lastIndex, int offset, int paletteCount)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (paletteCount < 1) throw new ArgumentOutOfRangeException(nameof(paletteCount));
+        if (paletteCount is < 1 or > CarpetPalette.MaximumWeavingColorCount)
+            throw new ArgumentOutOfRangeException(nameof(paletteCount));
+        ArgumentNullException.ThrowIfNull(source);
+        ValidateSourceIndices(source, paletteCount);
         if (firstIndex < 0 || firstIndex >= paletteCount)
             throw new ArgumentOutOfRangeException(nameof(firstIndex));
         if (lastIndex < firstIndex || lastIndex >= paletteCount)
@@ -76,8 +79,14 @@ public static class CarpetMapColorOperations
     private static void Validate(KnotGrid source, int index, int paletteCount, string parameterName)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (paletteCount < 1 || index < 0 || index >= paletteCount)
+        if (paletteCount is < 1 or > CarpetPalette.MaximumWeavingColorCount ||
+            index < 0 || index >= paletteCount)
             throw new ArgumentOutOfRangeException(parameterName);
+        ValidateSourceIndices(source, paletteCount);
+    }
+
+    private static void ValidateSourceIndices(KnotGrid source, int paletteCount)
+    {
         for (var y = 0; y < source.Height; y++)
         for (var x = 0; x < source.Width; x++)
             if (source.GetColorIndex(x, y) >= paletteCount)
