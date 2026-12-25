@@ -130,4 +130,32 @@ public sealed class CarpetMapCleanupTests
         Assert.Equal(1, result.Grid.GetColorIndex(1, 1));
     }
 
+    [Fact]
+    public void RemoveSmallComponents_EightWayTreatsDiagonalKnotsAsOneComponent()
+    {
+        var grid = new KnotGrid(2, 2, 1);
+        grid.SetColorIndex(0, 0, 2);
+        grid.SetColorIndex(1, 1, 2);
+
+        var result = CarpetMapCleanup.RemoveSmallComponents(grid, 1,
+            paletteIndex: 2, connectivity: CarpetNeighborConnectivity.EightWay);
+
+        Assert.Equal(0, result.ProcessedComponentCount);
+        Assert.Equal(0, result.ChangedKnotCount);
+        Assert.Equal(new[] { 2, 1, 1, 2 }, result.Grid.ToArray());
+    }
+
+    [Fact]
+    public void RemoveSmallComponents_FourWayKeepsDiagonalComponentsSeparateByDefault()
+    {
+        var grid = new KnotGrid(2, 2, 1);
+        grid.SetColorIndex(0, 0, 2);
+        grid.SetColorIndex(1, 1, 2);
+
+        var result = CarpetMapCleanup.RemoveSmallComponents(grid, 1, paletteIndex: 2);
+
+        Assert.Equal(2, result.ProcessedComponentCount);
+        Assert.Equal(new[] { 1, 1, 1, 1 }, result.Grid.ToArray());
+    }
+
 }
