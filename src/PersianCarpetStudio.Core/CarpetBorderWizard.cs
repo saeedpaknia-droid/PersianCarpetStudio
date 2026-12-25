@@ -93,7 +93,7 @@ public static class CarpetBorderWizard
             var isCorner = (x < totalWidth || x >= source.Width - totalWidth) &&
                            (y < totalWidth || y >= source.Height - totalWidth);
             if (selected >= 0 && !(options.Shape == CarpetBorderShape.Rectangle &&
-                options.PreserveCornerMotifs && isCorner && options.Sides != CarpetBorderSides.All))
+                options.PreserveCornerMotifs && isCorner))
                 result.SetColorIndex(x, y, options.Layers[selected].PaletteIndex);
             else
                 result.SetColorIndex(x, y, original[y * source.Width + x]);
