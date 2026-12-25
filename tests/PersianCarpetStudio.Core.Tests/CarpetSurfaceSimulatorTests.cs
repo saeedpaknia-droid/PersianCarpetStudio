@@ -71,6 +71,59 @@ public sealed class CarpetSurfaceSimulatorTests
     }
 
     [Fact]
+    public void Simulate_AppliesPressureCompressionToPileAndExposesMaterialProperties()
+    {
+        var document = CreateDocument();
+        var profiles = new Dictionary<int, CarpetSurfaceProfile>
+        {
+            [0] = new(0, CarpetSurfaceKind.Pile, 10, 2, 12,
+                CarpetYarnMaterialKind.Silk, 0.18, 0.2, 0.85, 100, 0.5, 35),
+            [1] = new(1, CarpetSurfaceKind.Loop, 8, 3, 12),
+            [2] = new(2, CarpetSurfaceKind.DoublePile, 8, 2, 15)
+        };
+
+        var unloaded = CarpetSurfaceSimulator.Simulate(document, profiles);
+        var loaded = CarpetSurfaceSimulator.Simulate(document, profiles, appliedPressureKPa: 100);
+
+        Assert.Equal(11, unloaded.GetHeight(0, 0), 6);
+        Assert.Equal(11 - 10 * 0.25, loaded.GetHeight(0, 0), 6);
+        Assert.Equal(100, loaded.AppliedPressureKPa, 6);
+        Assert.Equal(CarpetYarnMaterialKind.Silk, loaded.MaterialProfiles[0].Material);
+        Assert.Equal(0.85, loaded.MaterialProfiles[0].Sheen, 6);
+        Assert.Equal(35, loaded.MaterialProfiles[0].PileDirectionDegrees, 6);
+    }
+
+    [Fact]
+    public void Simulate_RejectsInvalidYarnMaterialProperties()
+    {
+        var profiles = new Dictionary<int, CarpetSurfaceProfile>
+        {
+            [0] = new(0, CarpetSurfaceKind.Pile, 8, 2, 12, Roughness: 1.5),
+            [1] = new(1, CarpetSurfaceKind.Loop, 8, 3, 12),
+            [2] = new(2, CarpetSurfaceKind.DoublePile, 8, 2, 15)
+        };
+
+        Assert.Throws<ArgumentException>(() => CarpetSurfaceSimulator.Simulate(CreateDocument(), profiles));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(5001)]
+    [InlineData(double.NaN)]
+    public void Simulate_RejectsInvalidAppliedPressure(double pressure)
+    {
+        var profiles = new Dictionary<int, CarpetSurfaceProfile>
+        {
+            [0] = new(0, CarpetSurfaceKind.Pile, 8, 2, 12),
+            [1] = new(1, CarpetSurfaceKind.Loop, 8, 3, 12),
+            [2] = new(2, CarpetSurfaceKind.DoublePile, 8, 2, 15)
+        };
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetSurfaceSimulator.Simulate(CreateDocument(), profiles, appliedPressureKPa: pressure));
+    }
+
+    [Fact]
     public void Simulate_DoesNotMutateSourceKnotGrid()
     {
         var document = CreateDocument();
