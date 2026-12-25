@@ -96,7 +96,7 @@ public sealed class CarpetTalimEncoderTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             CarpetTalimEncoder.Encode(document, new CarpetTalimOptions { WeaverCount = 33 }));
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
             CarpetTalimEncoder.Encode(document, new CarpetTalimOptions { BlockSize = 4, BlockSizeOffset = 4 }));
         Assert.Throws<ArgumentException>(() =>
             CarpetTalimEncoder.Encode(document, new CarpetTalimOptions
