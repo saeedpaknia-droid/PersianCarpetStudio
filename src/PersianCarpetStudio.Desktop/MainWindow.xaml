@@ -65,6 +65,15 @@
             <Border Grid.Column="0" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="0,0,10,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
+                    <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="پیش‌نمایش نقشه" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,7"/>
+                            <Border Background="#FF07111E" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="6" Padding="4" MinHeight="116">
+                                <Image Source="{Binding ElementName=CarpetPreview, Path=Source}" Stretch="Uniform" MaxHeight="150" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                            </Border>
+                            <TextBlock Text="نمای کلی نقشه در کنار بوم اصلی" FontSize="10" Foreground="{StaticResource TextSecondary}" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
                     <TextBlock Text="ابزارهای ویرایش" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
                     <Button Content="مداد گره" Padding="9" Margin="0,3" Click="Pencil_Click"/>
                     <TextBlock Text="ترسیم قرینه" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,14,0,6"/>
@@ -118,21 +127,21 @@
                     <Button Content="بازنشانی بزرگ‌نمایی (۱۰۰٪)" Padding="9" Margin="0,3" Click="ResetZoom_Click"/>
                     <Button Content="واگرد" Padding="9" Margin="0,3" Click="Undo_Click"/>
                     <Button Content="ازنو" Padding="9" Margin="0,3" Click="Redo_Click"/>
-                    <TextBlock Text="پالت رنگ" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,18,0,8"/>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="430">
-                        <WrapPanel x:Name="PalettePanel"/>
-                    </ScrollViewer>
-                    <TextBlock x:Name="SelectedColorText" Text="رنگی انتخاب نشده است" FontSize="11" Foreground="#FF9EA6B2" Margin="0,10,0,0"/>
-                    <TextBlock Text="رنگ انتخاب‌شده (کد هگز #RRGGBB)" FontSize="11" Foreground="#FFB8BEC8" Margin="0,8,0,2"/>
-                    <TextBox x:Name="PaletteHexBox" Text="#000000" Padding="5" Margin="0,2,0,5"/>
-                    <Button Content="اعمال رنگ به گره‌های انتخاب‌شده" Padding="7" Margin="0,2,0,4" Click="ApplyPaletteColor_Click"/>
-                    <Button Content="افزودن این رنگ به پالت" Padding="7" Margin="0,2,0,4" Click="AddPaletteColor_Click"/>
-                    <Button Content="حذف رنگ انتخاب‌شده (در صورت عدم استفاده)" Padding="7" Margin="0,2,0,4" Click="RemoveUnusedPaletteColor_Click"/>
+
                 </StackPanel>
                 </ScrollViewer>
             </Border>
             <Border Grid.Column="1" Background="#FF07111E" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="11" Padding="9">
-                <ScrollViewer x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PanningMode="Both" PreviewMouseWheel="Map_PreviewMouseWheel">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="3,0,3,7">
+                        <TextBlock Text="بوم طراحی گره‌به‌گره" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="ویرایش دقیق • بزرگ‌نمایی بدون افت وضوح" Foreground="{StaticResource TextSecondary}" FontSize="10" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                    </DockPanel>
+                <ScrollViewer Grid.Row="1" x:Name="MapScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PanningMode="Both" PreviewMouseWheel="Map_PreviewMouseWheel">
                     <Grid>
                         <Image x:Name="CarpetPreview" Stretch="Fill" SnapsToDevicePixels="True"
                                RenderOptions.BitmapScalingMode="NearestNeighbor"
@@ -144,6 +153,7 @@
                                    FontSize="17" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" LineHeight="30"/>
                     </Grid>
                 </ScrollViewer>
+                </Grid>
             </Border>
             <Border Grid.Column="2" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="10,0,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -165,6 +175,16 @@
                             <TextBlock Text="برای ویرایش شماره رنگ، خانه رنگ موردنظر را انتخاب کنید." Foreground="{StaticResource TextSecondary}" FontSize="9" TextWrapping="Wrap" Margin="0,5,0,0"/>
                         </StackPanel>
                     </Border>
+                    <TextBlock Text="پالت رنگ" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,18,0,8"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="430">
+                        <WrapPanel x:Name="PalettePanel"/>
+                    </ScrollViewer>
+                    <TextBlock x:Name="SelectedColorText" Text="رنگی انتخاب نشده است" FontSize="11" Foreground="#FF9EA6B2" Margin="0,10,0,0"/>
+                    <TextBlock Text="رنگ انتخاب‌شده (کد هگز #RRGGBB)" FontSize="11" Foreground="#FFB8BEC8" Margin="0,8,0,2"/>
+                    <TextBox x:Name="PaletteHexBox" Text="#000000" Padding="5" Margin="0,2,0,5"/>
+                    <Button Content="اعمال رنگ به گره‌های انتخاب‌شده" Padding="7" Margin="0,2,0,4" Click="ApplyPaletteColor_Click"/>
+                    <Button Content="افزودن این رنگ به پالت" Padding="7" Margin="0,2,0,4" Click="AddPaletteColor_Click"/>
+                    <Button Content="حذف رنگ انتخاب‌شده (در صورت عدم استفاده)" Padding="7" Margin="0,2,0,4" Click="RemoveUnusedPaletteColor_Click"/>
                     <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,10">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,5">
