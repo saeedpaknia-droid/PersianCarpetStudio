@@ -190,8 +190,11 @@ public static class CarpetToolpathOptimizer
                                 orOptApplied = true;
                                 break;
                             }
+                            if (improvedThisPass) break;
                         }
+                        if (improvedThisPass) break;
                     }
+                    if (improvedThisPass) break;
                 }
 
                 if (!improvedThisPass) break;
