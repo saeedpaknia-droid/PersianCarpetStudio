@@ -27,8 +27,9 @@ public static class CarpetMapCleanup
 
     /// <summary>
     /// Removes connected components no larger than maximumComponentKnots by replacing
-    /// them with their most common boundary color. Ties are resolved by the lower
-    /// palette index. Set paletteIndex to target a specific color only.
+    /// them with their most common boundary color. Connectivity can be four-way or
+    /// eight-way; ties are resolved by the lower palette index. Set paletteIndex to
+    /// target a specific color only.
     /// </summary>
     public static CarpetMapCleanupResult RemoveSmallComponents(
         KnotGrid source,
@@ -118,8 +119,9 @@ public static class CarpetMapCleanup
     }
 
     /// <summary>
-    /// Replaces a pixel when at least minimumNeighborVotes of its eight neighbors
-    /// agree on another palette index. The neighborhood is always sampled from source.
+    /// Replaces a knot when at least minimumNeighborVotes of the selected four-way or
+    /// eight-way neighborhood agree on another palette index. The neighborhood is
+    /// always sampled from source.
     /// </summary>
     public static CarpetMapCleanupResult ApplyNeighborFilter(
         KnotGrid source,
