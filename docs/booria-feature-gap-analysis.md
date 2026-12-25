@@ -23,22 +23,22 @@ This table is based on source files in `work/carpet-training-dataset-pipeline` (
 |---|---|---|
 | Pixel/knot-accurate indexed map editing | `KnotGrid`, `CarpetDocument`, `PaletteIndexRasterizer`, WPF knot editor, undo/redo, flood fill, clipboard and selection | Present; our model is strongly typed and validates palette references. |
 | Mirror, symmetry, repeat, rotate, border wizard | selection transforms and `CarpetFrameBandRepeater`; semantic regions and frame-band detection | Present; our frame repeat has explicit confidence/layer/overlap safeguards. |
-| Palette edits and color usage reports | `CarpetPaletteEditor`, `CarpetAnalyzer`, indexed palette model | Present in core; harmony generation, color dictionaries and creel order were not found. |
+| Palette edits and color usage reports | `CarpetPaletteEditor`, `CarpetAnalyzer`, indexed palette model, `CarpetColorHarmonyGenerator`, `CarpetColorDictionary`, Hungarian Lab palette transfer | Present; creel ordering remaps knot indices, yarn profiles and stock movements. |
 | Resize, resample, quality comparison | `CarpetResizer`, `SmartCarpetResizer`, `CarpetResizeQualityAnalyzer`, resize preview windows | Present; four-corner projective perspective correction has now been added. |
 | Semantic regions | `CarpetRegionDetector`, region editing and per-region resize policies | Present; not equivalent to a general-purpose raster selection/masking system. |
 | Printing and production information | print preview/PDF, yarn consumption, inventory ledger, purchase planning, density and reports | Present in substantial part; Booria-specific TALAM/legacy report formats are not established. |
 | 3D carpet preview | `Carpet3DPreviewWindow` and mini 3D preview | Present as relief preview; it is not the same as a material/room simulator. |
-| RoboTuft raster-to-vector conversion | no vectorizer/path model found in Core/Application/Desktop source | Missing. High priority. |
-| Polygon offset / centerline / skeleton tools | no corresponding path geometry engine found | Missing. High priority. |
+| RoboTuft raster-to-vector conversion | `CarpetVectorizer`, `CarpetVectorPathEditor`, SVG and generic G-code exporters | Present as an independent indexed-map vectorization and path-editing pipeline. |
+| Polygon offset / centerline / skeleton tools | polygon offset, Zhang-Suen skeletonization and centerline approximation | Present; geometry robustness and parity with vendor-specific implementations still require benchmarking. |
 | Path optimization and untufted travel-time estimate | `CarpetToolpathOptimizer` with greedy, 2-opt and bounded 3-opt local search | Implemented as an independent baseline; not claimed equivalent to Booria's Lin-Kernighan family optimizer. |
-| Pile / loop / double-pile color combiner | no corresponding model found | Missing. |
-| Float inspection/repair | no directional run/float analyzer found | Missing. |
-| Cross-planting frames and report | no frame/color plant report found | Missing. |
-| Creel map / yarn-position mapping | yarn stock exists, but no ordered creel-slot mapping found | Missing as a distinct production feature. |
-| Color harmony, color dictionary and saved schemes | no matching generator/dictionary engine found | Missing. |
-| Point-paper removal, spot cleanup, neighborhood filters, thinning | no complete equivalent filter suite found | Missing/partial; current import/conversion is not equivalent to restoration filters. |
-| Gradient, airbrush, curves, enhanced text and vector edit tools | pencil/fill/selection and transforms exist; no comparable complete tool suite found | Missing/partial. |
-| Carpet-in-room / material simulation | no physical room/material renderer found | Missing. |
+| Pile / loop / double-pile color combiner | `CarpetPileLoopCombiner` | Present as indexed visualization/pattern composition; not a physical loom or UCL reconstruction. |
+| Float inspection/repair | `CarpetFloatAnalyzer` | Present; detects horizontal/vertical runs and supports copy-safe replacement. |
+| Cross-planting frames and report | `CarpetCrossPlantingAnalyzer` | Present as frame-wise color-count reporting; plant-slot allocation and scheduling remain incomplete. |
+| Creel map / yarn-position mapping | `CarpetCreelMap` | Present; ordered palette remap preserves grid, yarn profiles and stock movements. |
+| Color harmony, color dictionary and saved schemes | `CarpetColorHarmonyGenerator`, `CarpetColorDictionary` | Present; vendor's complete swatch catalog and wheel UI not replicated. |
+| Point-paper removal, spot cleanup, neighborhood filters, thinning | `CarpetPointPaperRemover` plus spot cleanup, neighbor filter and `CarpetSkeletonizer` | Partial; edge-aware, clone, airbrush and selection-mask filters remain open. |
+| Gradient, airbrush, curves, enhanced text and vector edit tools | gradient generator, vector path editing and production cleanup | Partial; airbrush, clone, curve editing, advanced text and warp/weft tools remain open. |
+| Carpet-in-room / material simulation | `Carpet3DPreviewWindow` | Partial; geometric relief exists, physical yarn/pile/loop materials and room placement remain open. |
 
 ## Implementation decisions
 
@@ -82,11 +82,11 @@ The following independent implementations have since been added to the branch an
 7. **Booria libraries and artwork:** `.brd` currently imports metadata only; binary motif resources, brush/texture libraries, vector schemes and Robotuft binary examples are not yet imported.
 8. **Color tooling:** harmony generation and name matching are available; a full vendor color-wheel UI, complete swatch database and all palette transfer/transform operations remain unfinished.
 9. **Material and room simulation:** current 3D relief preview remains a geometric relief, not a photorealistic pile/loop, yarn material, lighting or room-placement simulator.
-10. **Point-paper and advanced raster filters:** current cleanup covers small connected spots and an eight-neighbour majority filter; point-paper removal, edge-aware filters, airbrush, clone, magic-wand/lasso masks and warp/weft insertion are still open.
+10. **Point-paper and advanced raster filters:** point-paper scan-line removal, small-spot cleanup, eight-neighbour majority filtering and thinning are available. Automatic paper-color inference, edge-aware filters, airbrush, clone, magic-wand/lasso masks and warp/weft insertion remain open.
 
 ## Validation status
 
-GitHub Actions run `51816492348` on commit `85458970bdf9904854181750ebf2074511eeb480` completed with build success and 405/405 tests passed. Subsequent commits add more capabilities and need a new CI run against the latest branch head before this PR can be considered validated.
+GitHub Actions run `51818249039` on commit `fdfa83f497fa34b5e837a42778cb6e221d9801f6` completed successfully: Release build succeeded and 421/421 tests passed. Later machine-profile commits require a fresh CI run before merge.
 
 
 ### Additional parity tools added after that update
@@ -100,3 +100,11 @@ GitHub Actions run `51816492348` on commit `85458970bdf9904854181750ebf2074511ee
 
 
 - **Point-paper/scan-line cleanup:** detects explicitly selected paper-color rows and columns by coverage ratio, then replaces marked knots by votes from the nearest unaffected non-paper neighborhood. This is now available in the desktop production tools. It does not infer a paper color automatically.
+
+
+## Latest extension: controller-neutral machine geometry profiles
+
+- Added `CarpetMachineProfile` for named geometry configuration, origin offsets, X/Y axis reversal, work-envelope dimensions and stitch feed rate.
+- Added a profile-aware generic G-code export overload with pre-export work-envelope validation.
+- Exposed the profile fields in the WPF production tools export workflow.
+- This is not a vendor controller driver and does not emit needle, yarn, tension, Z, clamp or homing commands.
