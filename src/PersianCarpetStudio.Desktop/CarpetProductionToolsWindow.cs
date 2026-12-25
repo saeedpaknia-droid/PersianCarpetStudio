@@ -1815,6 +1815,8 @@ public sealed class CarpetProductionToolsWindow : Window
         _clipboardTransparentColor.SelectedIndex = 0;
         _spiralColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _primitiveColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _mapColorA.SelectedIndex = 0;
+        _mapColorB.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
         _regionSelection = null;
         _paperColor.SelectedIndex = 0;
         _edgeColor.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
