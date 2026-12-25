@@ -232,3 +232,12 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 - **Room placement controls:** a WPF options dialog now lets the user enter room width/length, wall height, rug center coordinates, rotation, rug thickness and wall clearance. The Core layout validator rejects placements that extend beyond the room.
 - **Persistent raster imports:** an imported raster motif can now be saved directly into the local `.pcmotif.json` catalog; the save action uses the selected/imported motif source rather than silently saving the currently open carpet.
 - **Import safety:** the WPF image loader checks dimensions and the four-million-knot limit before allocating RGBA conversion buffers.
+
+
+### Additional design and production controls — 2026-12-26
+
+- **Manual vector polylines:** the RoboTuft vector tab now accepts an ordered list of knot-coordinate points and creates an open centerline or closed contour, with bounds and minimum-vertex validation.
+- **Float repair choices:** float repair now offers explicit palette replacement, snapshot-based neighbor majority and nearest perpendicular-boundary color. Diagonal neighbors can be enabled/disabled for majority repair; all strategies produce a copied grid and leave the source unchanged.
+- Core float repair strategies and their tests are committed; the UI integration and latest full PR head are awaiting their own CI completion.
+- A validated intermediate build at commit `2cbe6ba5a01812705ede811d766a4a82ffe15260` succeeded with 0 warnings / 0 errors and 600/600 tests. Manual polyline UI at `edb966add94b87dc56ca47722d8da4d2dd30a711` also passed CI with 600/600 tests.
+- The next validation target is the current head containing float-repair UI and regression tests.
