@@ -179,3 +179,13 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 - Added tests for exact tiling, both mirror axes, explicit gaps, staggered rows, invalid counts and invalid palette indices.
 - Integrated a WPF “تکرار نقش” tab into the production tools so the operator can build the repeated map from the active document.
 - This treats the current document as the motif source; a persistent searchable motif-library browser and dedicated motif asset format remain future work.
+
+
+### Persistent reusable motif library
+
+- Added versioned `PersianCarpetStudio.Motif` JSON persistence (`.pcmotif.json`) containing motif name, dimensions, exact RGBA palette and indexed knot cells.
+- Added strict format/version, dimensions, cell-count, palette-index, filename-safe name and payload-size validation; the format is capped at 4 million knots and 64 MB.
+- The WPF motif tab can save the active map as a named motif, load a previously saved motif, or switch back to using the active map as the repeat source.
+- On load, exact RGBA colors are matched against the active document palette; missing colors are appended (up to 256 total) and motif cell indices are remapped without changing visual colors.
+- Repeating a loaded motif preserves yarn material profiles and stock movements. Old semantic regions are intentionally not carried into the newly tiled geometry because their coordinates no longer describe the repeated map.
+- This is a local single-file motif library format, not yet a searchable thumbnail catalog or a bundled cloud/shared collection.
