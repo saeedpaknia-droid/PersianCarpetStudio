@@ -15,12 +15,12 @@ namespace PersianCarpetStudio.Desktop;
 public sealed class YarnStockLedgerWindow : Window
 {
     private readonly CarpetDocument _document;
-    private readonly List<YarnStockگردش> _movements;
+    private readonly List<YarnStockMovement> _movements;
     private readonly ComboBox _palette = new();
     private readonly ComboBox _kind = new();
     private readonly TextBox _quantity = new() { Text = "100", MinWidth = 100, Padding = new Thickness(5) };
     private readonly TextBox _price = new() { Text = "0", MinWidth = 100, Padding = new Thickness(5) };
-    private readonly تاریخPicker _date = new() { Selectedتاریخ = تاریخTime.Today, MinWidth = 130 };
+    private readonly DatePicker _date = new() { SelectedDate = DateTime.Today, MinWidth = 130 };
     private readonly TextBox _note = new() { MinWidth = 180, Padding = new Thickness(5) };
     private readonly TextBox _supplier = new() { MinWidth = 150, Padding = new Thickness(5) };
     private readonly TextBox _reference = new() { MinWidth = 130, Padding = new Thickness(5) };
@@ -30,7 +30,7 @@ public sealed class YarnStockLedgerWindow : Window
     public YarnStockLedgerWindow(CarpetDocument document)
     {
         _document = document ?? throw new ArgumentNullException(nameof(document));
-        _movements = document.YarnStockگردشs.ToList();
+        _movements = document.YarnStockMovements.ToList();
 
         Title = "دفتر موجودی نخ — خرید و مصرف";
         Width = 1050;
@@ -97,7 +97,7 @@ public sealed class YarnStockLedgerWindow : Window
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 8, 0, 4)
         };
-        add.Click += Addگردش_Click;
+        add.Click += AddMovement_Click;
         editor.Children.Add(add);
         editor.Children.Add(_balance);
         DockPanel.SetDock(editor, Dock.Top);
@@ -115,7 +115,7 @@ public sealed class YarnStockLedgerWindow : Window
         _history.View = grid;
         root.Children.Add(_history);
 
-        foreach (var item in Enum.GetValues<YarnStockگردشKind>())
+        foreach (var item in Enum.GetValues<YarnStockMovementKind>())
             _kind.Items.Add(new ComboBoxItem { Content = MovementKindLabel(item), Tag = item });
         _kind.SelectedIndex = 0;
 
@@ -135,7 +135,7 @@ public sealed class YarnStockLedgerWindow : Window
         RefreshHistoryAndBalances();
     }
 
-    public IReadOnlyList<YarnStockگردش> گردشs => _movements.AsReadOnly();
+    public IReadOnlyList<YarnStockMovement> Movements => _movements.AsReadOnly();
 
     private static string MovementKindLabel(YarnStockMovementKind kind) => kind switch
     {
@@ -169,10 +169,10 @@ public sealed class YarnStockLedgerWindow : Window
         });
     }
 
-    private void Addگردش_Click(object sender, RoutedEventArgs e)
+    private void AddMovement_Click(object sender, RoutedEventArgs e)
     {
         if (_palette.SelectedItem is not ComboBoxItem { Tag: int paletteIndex } ||
-            _kind.SelectedItem is not ComboBoxItem { Tag: YarnStockگردشKind kind })
+            _kind.SelectedItem is not ComboBoxItem { Tag: YarnStockMovementKind kind })
         {
             MessageBox.Show(this, "رنگ پالت و نوع گردش را انتخاب کنید.", "دفتر موجودی نخ", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -180,8 +180,8 @@ public sealed class YarnStockLedgerWindow : Window
 
         if (!double.TryParse(_quantity.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var grams) ||
             !double.IsFinite(grams) ||
-            (kind != YarnStockگردشKind.Adjustment && grams <= 0) ||
-            (kind == YarnStockگردشKind.Adjustment && grams == 0))
+            (kind != YarnStockMovementKind.Adjustment && grams <= 0) ||
+            (kind == YarnStockMovementKind.Adjustment && grams == 0))
         {
             MessageBox.Show(this, "مقدار معتبر را برحسب گرم وارد کنید. خرید و مصرف باید مثبت باشند؛ اصلاح موجودی می‌تواند مثبت یا منفی باشد اما صفر نباشد.", "مقدار نامعتبر", MessageBoxButton.OK, MessageBoxImage.Warning);
             _quantity.Focus();
@@ -189,7 +189,7 @@ public sealed class YarnStockLedgerWindow : Window
         }
 
         var price = 0d;
-        if (kind == YarnStockگردشKind.Purchase &&
+        if (kind == YarnStockMovementKind.Purchase &&
             (!double.TryParse(_price.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out price) ||
              !double.IsFinite(price) || price < 0))
         {
@@ -198,19 +198,19 @@ public sealed class YarnStockLedgerWindow : Window
             return;
         }
 
-        var selectedتاریخ = _date.Selectedتاریخ ?? تاریخTime.Today;
-        var localTime = selectedتاریخ.تاریخ + تاریخTime.Now.TimeOfDay;
-        var occurredAt = new تاریخTimeOffset(localTime, تاریخTimeOffset.Now.Offset);
+        var selectedتاریخ = _date.SelectedDate ?? DateTime.Today;
+        var localTime = selectedتاریخ.تاریخ + DateTime.Now.TimeOfDay;
+        var occurredAt = new DateTimeOffset(localTime, DateTimeOffset.Now.Offset);
         var note = _note.Text.Trim();
 
-        YarnStockگردش movement;
+        YarnStockMovement movement;
         try
         {
             movement = kind switch
             {
-                YarnStockگردشKind.Purchase => YarnStockLedger.Purchase(paletteIndex, grams, price, occurredAt, note, _supplier.Text.Trim(), _reference.Text.Trim()),
-                YarnStockگردشKind.Consumption => YarnStockLedger.Consumption(paletteIndex, grams, occurredAt, note),
-                YarnStockگردشKind.Adjustment => YarnStockLedger.Adjustment(paletteIndex, grams, occurredAt, note),
+                YarnStockMovementKind.Purchase => YarnStockLedger.Purchase(paletteIndex, grams, price, occurredAt, note, _supplier.Text.Trim(), _reference.Text.Trim()),
+                YarnStockMovementKind.Consumption => YarnStockLedger.Consumption(paletteIndex, grams, occurredAt, note),
+                YarnStockMovementKind.Adjustment => YarnStockLedger.Adjustment(paletteIndex, grams, occurredAt, note),
                 _ => throw new ArgumentOutOfRangeException(nameof(kind))
             };
 
@@ -236,13 +236,13 @@ public sealed class YarnStockLedgerWindow : Window
     {
         _history.ItemsSource = _movements
             .OrderByDescending(item => item.OccurredAt)
-            .Select(item => new گردشRow(
+            .Select(item => new MovementRow(
                 item.OccurredAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
-                item.پالتIndex.ToString(CultureInfo.CurrentCulture),
+                item.PaletteIndex.ToString(CultureInfo.CurrentCulture),
                 MovementKindLabel(item.Kind),
                 item.DeltaGrams.ToString("+0.##;-0.##;0", CultureInfo.CurrentCulture),
                 item.UnitPricePerKilogram.ToString("N0", CultureInfo.CurrentCulture),
-                item.تأمین‌کنندهName,
+                item.SupplierName,
                 item.ReferenceNumber,
                 item.یادداشت))
             .ToArray();
@@ -253,7 +253,7 @@ public sealed class YarnStockLedgerWindow : Window
                 var alert = row.IsLowStock
                     ? $"  ⚠ کمبود موجودی — کسری {row.ShortfallGrams:N1} گرم"
                     : "";
-                return $"Color {row.پالتIndex} ({row.ColorHex}, {row.MaterialName}): " +
+                return $"Color {row.PaletteIndex} ({row.ColorHex}, {row.MaterialName}): " +
                        $"opening {row.OpeningStockGrams:N1} g → current {row.CurrentStockGrams:N1} g; " +
                        $"expected {row.ExpectedConsumptionGrams:N1} g before waste{alert}";
             });
@@ -288,5 +288,5 @@ public sealed class YarnStockLedgerWindow : Window
         }
     }
 
-    private sealed record گردشRow(string تاریخ, string پالت, string Kind, string Delta, string Price, string تأمین‌کننده, string Reference, string یادداشت);
+    private sealed record MovementRow(string Date, string Palette, string Kind, string Delta, string Price, string Supplier, string Reference, string Note);
 }
