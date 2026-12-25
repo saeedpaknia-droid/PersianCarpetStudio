@@ -105,4 +105,33 @@ public sealed class CarpetResizePreflightReportTests
         Assert.True(report.RegionRisks[1].IsNewInCandidate);
         Assert.True(report.HasWarnings);
     }
+
+    [Fact]
+    public void Analyze_MatchesRegionsBySemanticIdentityWhenCandidateOrderChanges()
+    {
+        var palette = new CarpetPalette([new PaletteColor(0, 0, 0)]);
+        var source = new CarpetDocument("Source", new KnotGrid(8, 8), palette,
+            new CarpetDensity(7, 7),
+            [
+                new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 2, 2, 4, 4,
+                    RegionResizePolicy.PreserveAspect),
+                new CarpetRegion("Border", CarpetRegionKind.Border, 0, 0, 8, 1,
+                    RegionResizePolicy.RepeatAlongLongAxis)
+            ]);
+        var candidate = new CarpetDocument("Candidate", new KnotGrid(16, 16), palette,
+            new CarpetDensity(14, 14),
+            [
+                new CarpetRegion("Border", CarpetRegionKind.Border, 0, 0, 16, 2,
+                    RegionResizePolicy.RepeatAlongLongAxis),
+                new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 4, 4, 8, 8,
+                    RegionResizePolicy.PreserveAspect)
+            ]);
+
+        var report = CarpetResizePreflightReport.Analyze(source, candidate);
+
+        Assert.Equal(2, report.RegionRisks.Count);
+        Assert.All(report.RegionRisks, risk => Assert.False(risk.IsAtRisk));
+        Assert.All(report.RegionRisks, risk => Assert.False(risk.IsMissingInCandidate));
+        Assert.All(report.RegionRisks, risk => Assert.False(risk.IsNewInCandidate));
+    }
 }
