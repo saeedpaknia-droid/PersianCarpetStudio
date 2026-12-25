@@ -376,6 +376,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
         var blockRows = ReadInt(_blockRows, "تعداد بلوک افقی", 0, 100);
         var dividerThickness = ReadInt(_dividerThickness, "ضخامت خطوط جداکننده", 1, 30);
         var dividerBrush = ParseBrush(_dividerColor.Text);
+        var dividerThicknessKnots = dividerThickness * 25.4 / (96d * Math.Min(plan.KnotWidthMillimeters, plan.KnotHeightMillimeters));
         var source = CarpetRenderer.Render(_carpet);
         source.Freeze();
 
@@ -1073,7 +1074,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
             }
 
             var safeName = string.Concat(_carpet.Name.Select(character =>
-                Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+                System.IO.Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
             var dialog = new SaveFileDialog
             {
                 Title = "ذخیرهٔ دستورهای Talim",
