@@ -125,6 +125,9 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _clipboardTargetX = new() { Text = "12" };
     private readonly TextBox _clipboardTargetY = new() { Text = "12" };
     private readonly ComboBox _clipboardTransparentColor = new();
+    private readonly ComboBox _clipboardRotation = new();
+    private readonly CheckBox _clipboardMirrorHorizontal = new() { Content = "آینه‌ای افقی" };
+    private readonly CheckBox _clipboardMirrorVertical = new() { Content = "آینه‌ای عمودی" };
     private readonly CheckBox _clipboardClipToBounds = new() { Content = "برش قسمت خارج از نقشه (Clip)", IsChecked = false };
     private readonly TextBlock _clipboardResult = new() { TextWrapping = TextWrapping.Wrap };
     private KnotGrid? _clipboardGrid;
@@ -768,6 +771,15 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("گوشهٔ دوم Y", _clipboardEndY));
         panel.Children.Add(CreateButton("کپی محدوده", CopySelectionToClipboard_Click));
         panel.Children.Add(Field("رنگ شفاف (اختیاری)", _clipboardTransparentColor));
+        _clipboardRotation.Items.Clear();
+        _clipboardRotation.Items.Add(new ComboBoxItem { Content = "بدون چرخش", Tag = 0 });
+        _clipboardRotation.Items.Add(new ComboBoxItem { Content = "۹۰ درجه ساعت‌گرد", Tag = 90 });
+        _clipboardRotation.Items.Add(new ComboBoxItem { Content = "۱۸۰ درجه", Tag = 180 });
+        _clipboardRotation.Items.Add(new ComboBoxItem { Content = "۲۷۰ درجه ساعت‌گرد", Tag = 270 });
+        _clipboardRotation.SelectedIndex = 0;
+        panel.Children.Add(Field("چرخش نقش کپی‌شده", _clipboardRotation));
+        panel.Children.Add(_clipboardMirrorHorizontal);
+        panel.Children.Add(_clipboardMirrorVertical);
         panel.Children.Add(Field("مقصد X", _clipboardTargetX));
         panel.Children.Add(Field("مقصد Y", _clipboardTargetY));
         panel.Children.Add(_clipboardClipToBounds);
@@ -817,10 +829,14 @@ public sealed class CarpetProductionToolsWindow : Window
         try
         {
             var transparentIndex = SelectedInt(_clipboardTransparentColor);
+            var transformedPatch = CarpetSelectionClipboard.Transform(_clipboardGrid,
+                _clipboardMirrorHorizontal.IsChecked == true,
+                _clipboardMirrorVertical.IsChecked == true,
+                SelectedInt(_clipboardRotation));
             var options = new CarpetSelectionPasteOptions(x, y,
                 _clipboardClipToBounds.IsChecked == true,
                 transparentIndex < 0 ? null : transparentIndex);
-            var result = CarpetSelectionClipboard.Paste(_document.Grid, _clipboardGrid,
+            var result = CarpetSelectionClipboard.Paste(_document.Grid, transformedPatch,
                 _document.Palette.Count, options);
             _document = RebuildDocument(result.Grid, _document.Palette);
             UpdatedDocument = _document;
