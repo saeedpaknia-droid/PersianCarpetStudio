@@ -128,6 +128,16 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly ComboBox _curveColor = new();
     private readonly ComboBox _curveSymmetry = new();
     private readonly TextBlock _curveResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _spiralCenterX = new() { Text = "0" };
+    private readonly TextBox _spiralCenterY = new() { Text = "0" };
+    private readonly TextBox _spiralTurns = new() { Text = "3" };
+    private readonly TextBox _spiralStartRadius = new() { Text = "0" };
+    private readonly TextBox _spiralEndRadius = new() { Text = "8" };
+    private readonly TextBox _spiralBrushRadius = new() { Text = "0" };
+    private readonly ComboBox _spiralColor = new();
+    private readonly ComboBox _spiralSymmetry = new();
+    private readonly CheckBox _spiralClockwise = new() { Content = "چرخش ساعت‌گرد", IsChecked = true };
+    private readonly TextBlock _spiralResult = new() { TextWrapping = TextWrapping.Wrap };
     private CarpetPolygonSelection? _lassoSelection;
     private readonly ComboBox _mapColorA = new();
     private readonly ComboBox _mapColorB = new();
@@ -213,6 +223,12 @@ public sealed class CarpetProductionToolsWindow : Window
         _curveControl2Y.Text = _curveControl1Y.Text;
         _curveEndX.Text = Math.Max(0, document.Grid.Width - 1).ToString(CultureInfo.InvariantCulture);
         _curveEndY.Text = _curveStartY.Text;
+        _spiralCenterX.Text = ((document.Grid.Width - 1) / 2d).ToString(CultureInfo.InvariantCulture);
+        _spiralCenterY.Text = ((document.Grid.Height - 1) / 2d).ToString(CultureInfo.InvariantCulture);
+        var spiralSafeRadius = Math.Min(
+            Math.Min((document.Grid.Width - 1) / 2d, (document.Grid.Height - 1) / 2d),
+            Math.Min((document.Grid.Width - 1) / 2d, (document.Grid.Height - 1) / 2d));
+        _spiralEndRadius.Text = Math.Max(0.5, spiralSafeRadius).ToString(CultureInfo.InvariantCulture);
         Title = $"ابزارهای تولید و مسیر ماشین — {document.Name}";
         Width = 900;
         Height = 760;
@@ -266,6 +282,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateAirbrushTab());
         tabs.Items.Add(CreateLassoTab());
         tabs.Items.Add(CreateCurveDrawingTab());
+        tabs.Items.Add(CreateSpiralDrawingTab());
         tabs.Items.Add(CreateMapColorOperationsTab());
         tabs.Items.Add(CreatePaperRemovalTab());
         tabs.Items.Add(CreatePatternRepeatTab());
@@ -784,6 +801,67 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("ترسیم منحنی ناموفق بود", exception);
+        }
+    }
+
+    private TabItem CreateSpiralDrawingTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "ترسیم مارپیچ (Spiral)");
+        AddNote(panel, "مارپیچ آرشمیدسی را روی نقشهٔ گره‌ای رسم می‌کند. مرکز، تعداد دور، شعاع شروع و پایان و ضخامت قلم قابل تنظیم است؛ تقارن چندمحوره نیز پشتیبانی می‌شود. شعاع نهایی باید در اطراف مرکز داخل نقشه جا شود.");
+        panel.Children.Add(Field("مرکز X", _spiralCenterX));
+        panel.Children.Add(Field("مرکز Y", _spiralCenterY));
+        panel.Children.Add(Field("تعداد دور", _spiralTurns));
+        panel.Children.Add(Field("شعاع شروع (گره)", _spiralStartRadius));
+        panel.Children.Add(Field("شعاع پایان (گره)", _spiralEndRadius));
+        panel.Children.Add(Field("شعاع قلم (گره؛ صفر = یک گره)", _spiralBrushRadius));
+        panel.Children.Add(Field("رنگ ترسیم", _spiralColor));
+        panel.Children.Add(_spiralClockwise);
+        AddEnumItems(_spiralSymmetry,
+        [
+            ("بدون تقارن", CarpetSymmetryAxes.None),
+            ("محور عمودی", CarpetSymmetryAxes.Vertical),
+            ("محور افقی", CarpetSymmetryAxes.Horizontal),
+            ("عمودی و افقی", CarpetSymmetryAxes.Vertical | CarpetSymmetryAxes.Horizontal),
+            ("قطر اصلی", CarpetSymmetryAxes.MainDiagonal),
+            ("قطر فرعی", CarpetSymmetryAxes.AntiDiagonal),
+            ("هر دو قطر", CarpetSymmetryAxes.MainDiagonal | CarpetSymmetryAxes.AntiDiagonal),
+            ("چهار محور", CarpetSymmetryAxes.Vertical | CarpetSymmetryAxes.Horizontal |
+                CarpetSymmetryAxes.MainDiagonal | CarpetSymmetryAxes.AntiDiagonal)
+        ]);
+        panel.Children.Add(Field("نوع تقارن", _spiralSymmetry));
+        panel.Children.Add(CreateButton("رسم مارپیچ روی نقشه", DrawSpiral_Click));
+        panel.Children.Add(ResultCard(_spiralResult, "گزارش ترسیم مارپیچ"));
+        return Tab("ترسیم مارپیچ", panel);
+    }
+
+    private void DrawSpiral_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadFiniteDouble(_spiralCenterX, "مرکز X", out var centerX) ||
+            !TryReadFiniteDouble(_spiralCenterY, "مرکز Y", out var centerY) ||
+            !TryReadFiniteDouble(_spiralTurns, "تعداد دور", out var turns) ||
+            !TryReadNonNegativeDouble(_spiralStartRadius, "شعاع شروع", out var startRadius) ||
+            !TryReadNonNegativeDouble(_spiralEndRadius, "شعاع پایان", out var endRadius) ||
+            !TryReadInt(_spiralBrushRadius, "شعاع قلم", out var brushRadius))
+            return;
+        try
+        {
+            var grid = CarpetSpiralPainter.Draw(_document.Grid, centerX, centerY, turns,
+                startRadius, endRadius, SelectedInt(_spiralColor), _document.Palette.Count,
+                _spiralClockwise.IsChecked == true, brushRadius,
+                SelectedEnum<CarpetSymmetryAxes>(_spiralSymmetry));
+            var changed = 0;
+            for (var y = 0; y < grid.Height; y++)
+            for (var x = 0; x < grid.Width; x++)
+                if (grid.GetColorIndex(x, y) != _document.Grid.GetColorIndex(x, y))
+                    changed++;
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _spiralResult.Text = $"مارپیچ رسم شد؛ {changed:N0} گره تغییر کرد. نسخهٔ قبلی نقشه حفظ شده است.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("ترسیم مارپیچ ناموفق بود", exception);
         }
     }
 
@@ -1326,6 +1404,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_airbrushColor);
         PopulatePalette(_lassoReplacement);
         PopulatePalette(_curveColor);
+        PopulatePalette(_spiralColor);
         PopulatePalette(_mapColorA);
         PopulatePalette(_mapColorB);
         PopulatePalette(_paperColor);
@@ -1347,6 +1426,7 @@ public sealed class CarpetProductionToolsWindow : Window
         _cleanupColor.SelectedIndex = 0;
         _regionReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _curveColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _spiralColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _regionSelection = null;
         _paperColor.SelectedIndex = 0;
         _edgeColor.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
