@@ -195,6 +195,10 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("جابجایی مبدأ Y (میلی‌متر)", _machineOriginY));
         panel.Children.Add(_reverseMachineX);
         panel.Children.Add(_reverseMachineY);
+        var profileActions = new WrapPanel { Margin = new Thickness(0, 4, 0, 8) };
+        profileActions.Children.Add(CreateButton("بارگذاری پروفایل دستگاه", LoadMachineProfile_Click));
+        profileActions.Children.Add(CreateButton("ذخیرهٔ پروفایل دستگاه", SaveMachineProfile_Click));
+        panel.Children.Add(profileActions);
         panel.Children.Add(Field("فاصلهٔ آفست مسیر (گره؛ مثبت = بیرون)", _offsetDistance));
         panel.Children.Add(_pauseForColorChange);
         AddHeading(panel, "ویرایش گره‌ها و اتصال مسیرها");
@@ -834,6 +838,83 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             ShowError("استخراج خط مرکزی ناموفق بود", exception);
+        }
+    }
+
+    private CarpetMachineProfile? ReadMachineProfileFromControls()
+    {
+        if (!TryReadDouble(_stitchSpeed, "سرعت بافت", out var stitchSpeed) ||
+            !TryReadDouble(_machineWidth, "عرض محدودهٔ کار", out var machineWidth) ||
+            !TryReadDouble(_machineHeight, "ارتفاع محدودهٔ کار", out var machineHeight) ||
+            !TryReadDouble(_machineOriginX, "جابجایی مبدأ X", out var originX) ||
+            !TryReadDouble(_machineOriginY, "جابجایی مبدأ Y", out var originY))
+            return null;
+
+        var profile = new CarpetMachineProfile
+        {
+            Name = "پروفایل هندسی عمومی",
+            MaximumWorkWidthMillimeters = machineWidth,
+            MaximumWorkHeightMillimeters = machineHeight,
+            OriginXMillimeters = originX,
+            OriginYMillimeters = originY,
+            ReverseXAxis = _reverseMachineX.IsChecked == true,
+            ReverseYAxis = _reverseMachineY.IsChecked == true,
+            StitchFeedRateMillimetersPerMinute = stitchSpeed * 60
+        };
+        profile.Validate();
+        return profile;
+    }
+
+    private void SaveMachineProfile_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var profile = ReadMachineProfileFromControls();
+            if (profile is null) return;
+            var dialog = new SaveFileDialog
+            {
+                Title = "ذخیرهٔ پروفایل هندسی دستگاه",
+                Filter = "Machine profile (*.pcsmachine.json)|*.pcsmachine.json|JSON (*.json)|*.json",
+                DefaultExt = ".pcsmachine.json",
+                AddExtension = true,
+                FileName = "machine-profile.pcsmachine.json"
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            File.WriteAllText(dialog.FileName, CarpetMachineProfileFile.Serialize(profile),
+                new System.Text.UTF8Encoding(false));
+            _vectorResult.Text = $"پروفایل هندسی ذخیره شد: {dialog.FileName}";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            ShowError("ذخیرهٔ پروفایل دستگاه ناموفق بود", exception);
+        }
+    }
+
+    private void LoadMachineProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "بارگذاری پروفایل هندسی دستگاه",
+            Filter = "Machine profile (*.pcsmachine.json;*.json)|*.pcsmachine.json;*.json|All files (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var profile = CarpetMachineProfileFile.Parse(File.ReadAllText(dialog.FileName));
+            _machineWidth.Text = profile.MaximumWorkWidthMillimeters.ToString(CultureInfo.InvariantCulture);
+            _machineHeight.Text = profile.MaximumWorkHeightMillimeters.ToString(CultureInfo.InvariantCulture);
+            _machineOriginX.Text = profile.OriginXMillimeters.ToString(CultureInfo.InvariantCulture);
+            _machineOriginY.Text = profile.OriginYMillimeters.ToString(CultureInfo.InvariantCulture);
+            _reverseMachineX.IsChecked = profile.ReverseXAxis;
+            _reverseMachineY.IsChecked = profile.ReverseYAxis;
+            _stitchSpeed.Text = (profile.StitchFeedRateMillimetersPerMinute / 60)
+                .ToString(CultureInfo.InvariantCulture);
+            _vectorResult.Text = $"پروفایل «{profile.Name}» بارگذاری شد. توجه: این پروفایل فقط هندسه و سرعت را تعریف می‌کند، نه زبان اختصاصی کنترلر.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or FormatException or IOException or UnauthorizedAccessException)
+        {
+            ShowError("بارگذاری پروفایل دستگاه ناموفق بود", exception);
         }
     }
 
