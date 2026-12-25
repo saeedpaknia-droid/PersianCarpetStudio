@@ -11,7 +11,8 @@ public enum CarpetVectorFillDirection
 {
     Horizontal,
     Vertical,
-    Angled
+    Angled,
+    Spiral
 }
 
 public enum CarpetVectorPathKind
@@ -338,6 +339,115 @@ public static class CarpetVectorizer
         return points;
     }
 
+    private static void AddSpiralFillPath(
+        KnotGrid grid,
+        List<int> component,
+        int colorIndex,
+        List<CarpetVectorPath> output,
+        CancellationToken cancellationToken)
+    {
+        var remaining = new HashSet<int>(component);
+        var spiralPoints = new List<CarpetVectorPoint>();
+        var layerLimit = Math.Min(grid.Width, grid.Height);
+
+        for (var layer = 0; layer < layerLimit && remaining.Count > 0; layer++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var loops = TraceBoundaryLoops(grid, remaining, cancellationToken);
+            if (loops.Count == 0) break;
+
+            var unvisited = loops.ToList();
+            while (unvisited.Count > 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var current = spiralPoints.Count == 0 ? (CarpetVectorPoint?)null : spiralPoints[^1];
+                var bestLoopIndex = 0;
+                var bestStartIndex = 0;
+                var bestReverse = false;
+                var bestDistance = double.PositiveInfinity;
+
+                for (var loopIndex = 0; loopIndex < unvisited.Count; loopIndex++)
+                {
+                    var loop = unvisited[loopIndex];
+                    var uniqueCount = loop.Count - 1;
+                    for (var pointIndex = 0; pointIndex < uniqueCount; pointIndex++)
+                    {
+                        var point = loop[pointIndex];
+                        if (current is null)
+                        {
+                            if (point.Y < unvisited[bestLoopIndex][bestStartIndex].Y ||
+                                (point.Y == unvisited[bestLoopIndex][bestStartIndex].Y &&
+                                 point.X < unvisited[bestLoopIndex][bestStartIndex].X))
+                            {
+                                bestLoopIndex = loopIndex;
+                                bestStartIndex = pointIndex;
+                                bestReverse = false;
+                            }
+                            continue;
+                        }
+
+                        var forwardDistance = SquaredDistance(current.Value, point);
+                        var reverseStart = loop[(pointIndex + 1) % uniqueCount];
+                        var reverseDistance = SquaredDistance(current.Value, reverseStart);
+                        if (forwardDistance < bestDistance)
+                        {
+                            bestDistance = forwardDistance;
+                            bestLoopIndex = loopIndex;
+                            bestStartIndex = pointIndex;
+                            bestReverse = false;
+                        }
+                        if (reverseDistance < bestDistance)
+                        {
+                            bestDistance = reverseDistance;
+                            bestLoopIndex = loopIndex;
+                            bestStartIndex = pointIndex;
+                            bestReverse = true;
+                        }
+                    }
+                }
+
+                var selected = unvisited[bestLoopIndex];
+                var count = selected.Count - 1;
+                for (var offset = 0; offset < count; offset++)
+                {
+                    var index = bestReverse
+                        ? (bestStartIndex - offset + count) % count
+                        : (bestStartIndex + offset) % count;
+                    var point = selected[index];
+                    if (spiralPoints.Count == 0 || spiralPoints[^1] != point)
+                        spiralPoints.Add(point);
+                }
+                unvisited.RemoveAt(bestLoopIndex);
+            }
+
+            // Erode the active component by one knot. The next layer is an inward contour.
+            var inner = new HashSet<int>();
+            foreach (var index in remaining)
+            {
+                var x = index % grid.Width;
+                var y = index / grid.Width;
+                if (x == 0 || y == 0 || x == grid.Width - 1 || y == grid.Height - 1)
+                    continue;
+                if (remaining.Contains(index - 1) && remaining.Contains(index + 1) &&
+                    remaining.Contains(index - grid.Width) && remaining.Contains(index + grid.Width))
+                    inner.Add(index);
+            }
+
+            if (inner.Count == remaining.Count) break;
+            remaining = inner;
+        }
+
+        if (spiralPoints.Count >= 2)
+            output.Add(new CarpetVectorPath(colorIndex, CarpetVectorPathKind.Fill, false, spiralPoints));
+    }
+
+    private static double SquaredDistance(CarpetVectorPoint first, CarpetVectorPoint second)
+    {
+        var dx = first.X - second.X;
+        var dy = first.Y - second.Y;
+        return dx * dx + dy * dy;
+    }
+
     private static void AddAngledFillPaths(
         KnotGrid grid,
         List<int> component,
@@ -422,6 +532,11 @@ public static class CarpetVectorizer
         if (direction == CarpetVectorFillDirection.Angled)
         {
             AddAngledFillPaths(grid, component, colorIndex, angleDegrees, output, cancellationToken);
+            return;
+        }
+        if (direction == CarpetVectorFillDirection.Spiral)
+        {
+            AddSpiralFillPath(grid, component, colorIndex, output, cancellationToken);
             return;
         }
 
