@@ -159,15 +159,18 @@ An additional WPF print workspace is now available from the existing print previ
 The current implementation is a clean-room functional approximation. A feature name in a release note does not establish exact UI semantics or file compatibility; the actual 8.20 dialogs and generated output must be compared before claiming one-to-one parity.
 
 - **Print Mask:** select one or more palette indices, optionally invert the selection, preview a black/white 8-bit mask, and save it as LZW-compressed TIFF.
-- **Print Carpet Indexes:** render every knot as its palette index over a palette-colored cell background, with configurable page rows/columns. This is a new independent paginated table, not a byte-compatible reproduction of Booria's legacy dialog.
-- **Print Carpet RLE:** produce a row-major run-length report containing row, start column, run length, palette index and RGB color. This defines a readable report representation, not Booria's proprietary file format.
-- **Point Paper / Persian numerals:** optionally label knot coordinates at a configurable interval using Persian digits.
+- **Print Carpet Indexes:** render every knot as its palette index over a palette-colored cell background, with configurable page rows/columns and portrait/landscape page orientation. This is a new independent paginated table, not a byte-compatible reproduction of Booria's legacy dialog.
+- **Print Carpet RLE:** produce a row-major run-length report containing row, start column, run length, palette index and RGB color, with portrait/landscape page orientation. This defines a readable report representation, not Booria's proprietary file format.
+- **Point Paper / Persian numerals:** optionally label knot coordinates at a configurable interval using Persian digits; the map can also be printed in Gray8 grayscale rather than color.
+- **Grid lines:** configurable color and thickness (1–30 px), converted to physical knot-space line width for print output; major/minor/half-grid lines use different relative weights.
 - **Half Grid:** optionally draw horizontal and vertical mid-cell guide lines; this is an independent interpretation of the named Booria option and still needs visual comparison against a Booria sample.
 - **Divider lines:** split the map into a configurable number of row/column blocks and set divider color and physical print thickness. This is a later v10.1 feature target, not verified as part of 8.20.
 - **Header/footer:** configurable text templates support carpet name, page number, total pages, tile row and column. The richer edit-time header/footer options are documented in v10.1, so exact parity with v8.20 is not claimed.
 - **Palette print:** Classic, Color List and Swatches reports.
 - **Carpet report:** physical dimensions, density, total knot count, per-color counts and calibrated yarn usage/stock/purchase estimates.
-- **Print Vector:** a separate vector-print window renders existing vector paths with palette colors, optional start markers, physical knot scale, overlap and multi-page clipping.
+- **Print Vector:** a separate vector-print window renders existing vector paths with palette colors or black lines, optional start markers, physical knot scale, overlap and multi-page clipping.
+- **Talim/Tallam:** generates UTF-8 text with symbol + knot-count runs, a palette key, configurable number of weavers, block size, deterministic block-size offset and row checkpoints. Each row is split into contiguous column bands for the selected number of weavers; this partitioning rule is our explicit independent interpretation, not a verified Booria algorithm. The symbol map can be edited per palette index; default A…Z, AA… symbols are placeholders, not Booria's glyph codebook.
+- **Double Workers:** not yet implemented; the exact Pro+ palette-print layout is still unverified.
 
 Core operations have tests for mask generation, inversion, index page planning, RLE encoding, Persian numeral conversion, palette counts and Talim run grouping, worker partitioning, block-size offset determinism, checkpoints and custom symbols. The advanced WPF window builds in the .NET CI; actual printer output, TIFF compatibility with downstream software, Persian font rendering, Talim codebook matching and physical 50 mm scale remain subject to Windows/printer validation.
 
