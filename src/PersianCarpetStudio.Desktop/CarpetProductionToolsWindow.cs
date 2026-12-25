@@ -82,6 +82,10 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _neighborVotes = new() { Text = "5" };
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _paperColor = new();
+    private readonly ComboBox _edgeColor = new();
+    private readonly ComboBox _edgeBackground = new();
+    private readonly TextBox _edgeThreshold = new() { Text = "18" };
+    private readonly CheckBox _edgeDiagonals = new() { Content = "بررسی همسایه‌های قطری" };
     private readonly ComboBox _paperDirection = new();
     private readonly TextBox _paperCoverage = new() { Text = "0.65" };
     private readonly TextBox _paperSearchRadius = new() { Text = "4" };
@@ -382,7 +386,14 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("حذف لکه‌های کوچک", RemoveSmallSpots_Click));
         panel.Children.Add(Field("حداقل رأی همسایه‌ها از ۸", _neighborVotes));
         panel.Children.Add(CreateButton("اجرای فیلتر همسایگی", ApplyNeighborFilter_Click));
-        panel.Children.Add(ResultCard(_cleanupResult, "گزارش پاک‌سازی"));
+        AddHeading(panel, "تشخیص لبه بر اساس اختلاف رنگ CIE Lab");
+        AddNote(panel, "مرز رنگ‌های مجاور را با فاصلهٔ رنگی Delta E شناسایی و به نقشهٔ دودویی اندیس‌دار تبدیل می‌کند.");
+        panel.Children.Add(Field("رنگ لبه", _edgeColor));
+        panel.Children.Add(Field("رنگ پس‌زمینه", _edgeBackground));
+        panel.Children.Add(Field("حداقل اختلاف رنگ Delta E", _edgeThreshold));
+        panel.Children.Add(_edgeDiagonals);
+        panel.Children.Add(CreateButton("تشخیص لبه‌های طرح", DetectEdges_Click));
+        panel.Children.Add(ResultCard(_cleanupResult, "گزارش پاک‌سازی و لبه‌ها"));
         return Tab("پاک‌سازی نقشه", panel);
     }
 
@@ -457,6 +468,8 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_gradientEnd);
         PopulatePalette(_cleanupColor);
         PopulatePalette(_paperColor);
+        PopulatePalette(_edgeColor);
+        PopulatePalette(_edgeBackground);
         _vectorColor.SelectedIndex = 0;
         _floatColor.SelectedIndex = 0;
         _floatReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
@@ -468,6 +481,8 @@ public sealed class CarpetProductionToolsWindow : Window
         _gradientEnd.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _cleanupColor.SelectedIndex = 0;
         _paperColor.SelectedIndex = 0;
+        _edgeColor.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
+        _edgeBackground.SelectedIndex = 0;
         _vectorMode.SelectedIndex = 0;
         _vectorDirection.SelectedIndex = 0;
         _pilePattern.SelectedIndex = 0;
@@ -1129,6 +1144,27 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             ShowError("فیلتر همسایگی ناموفق بود", exception);
+        }
+    }
+
+    private void DetectEdges_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadDouble(_edgeThreshold, "حداقل اختلاف رنگ", out var threshold)) return;
+        try
+        {
+            var result = CarpetEdgeDetector.Detect(_document, threshold,
+                SelectedInt(_edgeColor), SelectedInt(_edgeBackground),
+                _edgeDiagonals.IsChecked == true);
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _cleanupResult.Text =
+                $"لبه‌های شناسایی‌شده: {result.EdgeKnotCount:N0} گره\n" +
+                $"آستانهٔ Delta E: {threshold:0.##}\n" +
+                "خروجی به‌صورت نقشهٔ اندیس‌دار دودویی ساخته شد؛ سند ورودی دست‌نخورده باقی می‌ماند.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("تشخیص لبه ناموفق بود", exception);
         }
     }
 
