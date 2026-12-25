@@ -26,6 +26,45 @@ public static class CarpetSelectionClipboard
         return selection.CopyFrom(source);
     }
 
+    public static KnotGrid Transform(
+        KnotGrid patch,
+        bool mirrorHorizontal = false,
+        bool mirrorVertical = false,
+        int clockwiseDegrees = 0)
+    {
+        ArgumentNullException.ThrowIfNull(patch);
+        if (clockwiseDegrees is not (0 or 90 or 180 or 270))
+            throw new ArgumentOutOfRangeException(nameof(clockwiseDegrees),
+                "Rotation must be 0, 90, 180, or 270 degrees clockwise.");
+
+        var mirrored = new KnotGrid(patch.Width, patch.Height);
+        for (var y = 0; y < patch.Height; y++)
+        for (var x = 0; x < patch.Width; x++)
+        {
+            var sourceX = mirrorHorizontal ? patch.Width - 1 - x : x;
+            var sourceY = mirrorVertical ? patch.Height - 1 - y : y;
+            mirrored.SetColorIndex(x, y, patch.GetColorIndex(sourceX, sourceY));
+        }
+
+        if (clockwiseDegrees == 0) return mirrored;
+        var width = clockwiseDegrees == 180 ? mirrored.Width : mirrored.Height;
+        var height = clockwiseDegrees == 180 ? mirrored.Height : mirrored.Width;
+        var rotated = new KnotGrid(width, height);
+        for (var y = 0; y < mirrored.Height; y++)
+        for (var x = 0; x < mirrored.Width; x++)
+        {
+            var (destinationX, destinationY) = clockwiseDegrees switch
+            {
+                90 => (mirrored.Height - 1 - y, x),
+                180 => (mirrored.Width - 1 - x, mirrored.Height - 1 - y),
+                270 => (y, mirrored.Width - 1 - x),
+                _ => throw new InvalidOperationException()
+            };
+            rotated.SetColorIndex(destinationX, destinationY, mirrored.GetColorIndex(x, y));
+        }
+        return rotated;
+    }
+
     public static CarpetSelectionPasteResult Paste(
         KnotGrid destination,
         KnotGrid patch,
