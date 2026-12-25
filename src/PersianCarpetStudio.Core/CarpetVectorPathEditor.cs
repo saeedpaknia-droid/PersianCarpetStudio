@@ -143,16 +143,37 @@ public static class CarpetVectorPathEditor
         var closed = path.IsClosed;
         var source = path.Points.Take(closed ? path.Points.Count - 1 : path.Points.Count).ToArray();
         if (source.Length <= (closed ? 3 : 2)) return path;
-        var simplified = SimplifyOpen(source, toleranceKnots).ToList();
+
+        List<CarpetVectorPoint> simplified;
         if (closed)
         {
-            if (simplified.Count < 3)
-                throw new InvalidOperationException("Simplification would collapse the closed contour.");
-            simplified.Add(simplified[0]);
+            // Split the ring at a farthest pair so Douglas-Peucker simplifies both arcs
+            // while respecting the closing edge instead of treating it as a missing chord.
+            var opposite = 1;
+            var farthestDistance = 0d;
+            for (var index = 1; index < source.Length; index++)
+            {
+                var distance = DistanceSquared(source[0], source[index]);
+                if (distance > farthestDistance)
+                {
+                    farthestDistance = distance;
+                    opposite = index;
+                }
+            }
+
+            var firstArc = source.Take(opposite + 1).ToArray();
+            var secondArc = source.Skip(opposite).Concat([source[0]]).ToArray();
+            var firstSimplified = SimplifyOpen(firstArc, toleranceKnots);
+            var secondSimplified = SimplifyOpen(secondArc, toleranceKnots);
+            simplified = firstSimplified.Concat(secondSimplified.Skip(1)).ToList();
+            if (simplified.Count < 4 || simplified[0] != simplified[^1])
+                return path; // Keep original geometry if the requested tolerance collapses it.
         }
-        else if (simplified.Count < 2)
+        else
         {
-            throw new InvalidOperationException("Simplification would collapse the open path.");
+            simplified = SimplifyOpen(source, toleranceKnots).ToList();
+            if (simplified.Count < 2)
+                throw new InvalidOperationException("Simplification would collapse the open path.");
         }
 
         return new CarpetVectorPath(path.PaletteIndex, path.Kind, closed, simplified);
