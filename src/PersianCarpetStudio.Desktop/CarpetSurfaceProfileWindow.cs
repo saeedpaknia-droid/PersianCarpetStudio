@@ -12,16 +12,17 @@ public sealed class CarpetSurfaceProfileWindow : Window
     private readonly Dictionary<int, (
         ComboBox Kind, ComboBox Material,
         TextBox Pile, TextBox Loop, TextBox DoublePile,
-        TextBox Diameter, TextBox Roughness, TextBox Sheen)> _rows = [];
+        TextBox Diameter, TextBox Roughness, TextBox Sheen,
+        TextBox CompressionModulus, TextBox MaximumCompression, TextBox PileDirection)> _rows = [];
     private readonly TextBox _pressure = HeightBox("0");
 
     public CarpetSurfaceProfileWindow(CarpetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         Title = "تنظیم بافت، جنس نخ و ارتفاع فرش";
-        Width = 1180;
+        Width = 1450;
         Height = 760;
-        MinWidth = 940;
+        MinWidth = 1100;
         MinHeight = 500;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
@@ -95,14 +96,16 @@ public sealed class CarpetSurfaceProfileWindow : Window
             new GridLength(0.9, GridUnitType.Star), new GridLength(0.65, GridUnitType.Star),
             new GridLength(0.65, GridUnitType.Star), new GridLength(0.75, GridUnitType.Star),
             new GridLength(0.75, GridUnitType.Star), new GridLength(0.7, GridUnitType.Star),
-            new GridLength(0.7, GridUnitType.Star)
+            new GridLength(0.7, GridUnitType.Star), new GridLength(0.8, GridUnitType.Star),
+            new GridLength(0.8, GridUnitType.Star), new GridLength(0.8, GridUnitType.Star)
         };
         foreach (var width in widths)
             table.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
         var headers = new[]
         {
             "رنگ پالت", "نوع سطح", "جنس نخ", "Pile mm", "Loop mm",
-            "Double mm", "قطر نخ mm", "زبری ۰–۱", "درخشندگی ۰–۱"
+            "Double mm", "قطر نخ mm", "زبری ۰–۱", "درخشندگی ۰–۱",
+            "مدول فشردگی kPa", "حداکثر فشردگی ۰–۰٫۸", "جهت پرز درجه"
         };
         for (var index = 0; index < headers.Length; index++)
             AddHeader(table, headers[index], index);
@@ -158,14 +161,22 @@ public sealed class CarpetSurfaceProfileWindow : Window
             var diameter = HeightBox("0.25");
             var roughness = HeightBox("0.72");
             var sheen = HeightBox("0.15");
-            var boxes = new[] { pile, loop, doublePile, diameter, roughness, sheen };
+            var compressionModulus = HeightBox("120");
+            var maximumCompression = HeightBox("0.35");
+            var pileDirection = HeightBox("0");
+            var boxes = new[]
+            {
+                pile, loop, doublePile, diameter, roughness, sheen,
+                compressionModulus, maximumCompression, pileDirection
+            };
             for (var column = 0; column < boxes.Length; column++)
             {
                 Grid.SetColumn(boxes[column], column + 3);
                 row.Children.Add(boxes[column]);
             }
             rowsPanel.Children.Add(row);
-            _rows.Add(index, (kind, material, pile, loop, doublePile, diameter, roughness, sheen));
+            _rows.Add(index, (kind, material, pile, loop, doublePile, diameter, roughness, sheen,
+                compressionModulus, maximumCompression, pileDirection));
         }
 
         root.Children.Add(new ScrollViewer
@@ -197,9 +208,20 @@ public sealed class CarpetSurfaceProfileWindow : Window
                 material,
                 ParseRange(row.Diameter, $"قطر نخ رنگ {index}", 0.05, 3),
                 ParseRange(row.Roughness, $"زبری رنگ {index}", 0, 1),
-                ParseRange(row.Sheen, $"درخشندگی رنگ {index}", 0, 1)));
+                ParseRange(row.Sheen, $"درخشندگی رنگ {index}", 0, 1),
+                ParseRange(row.CompressionModulus, $"مدول فشردگی رنگ {index}", 1, 10000),
+                ParseRange(row.MaximumCompression, $"حداکثر فشردگی رنگ {index}", 0, 0.8),
+                ReadFinite(row.PileDirection, $"جهت پرز رنگ {index}")));
         }
         return profiles;
+    }
+
+    private static double ReadFinite(TextBox box, string label)
+    {
+        if (!double.TryParse(box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+            !double.IsFinite(value))
+            throw new ArgumentException($"{label} باید یک عدد متناهی باشد.");
+        return value;
     }
 
     private static double ParseRange(TextBox box, string label, double minimum, double maximum)
