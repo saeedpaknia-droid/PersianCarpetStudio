@@ -84,6 +84,62 @@ public static class CarpetGCodeExporter
         return output.ToString();
     }
 
+    /// <summary>
+    /// Exports using a controller-neutral geometry profile. This validates the work
+    /// envelope and maps origin/axis orientation; it still does not emit machine-specific
+    /// needle, yarn, tension, Z, homing or clamp commands.
+    /// </summary>
+    public static string ToGCode(
+        IReadOnlyList<CarpetVectorPath> paths,
+        CarpetDensity density,
+        CarpetMachineProfile profile,
+        bool pauseForPaletteChanges = false)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(density);
+        ArgumentNullException.ThrowIfNull(profile);
+        profile.Validate();
+
+        var xScale = 70d / density.Horizontal;
+        var yScale = 70d / density.Vertical;
+        var mapped = new List<CarpetVectorPath>(paths.Count);
+        foreach (var path in paths)
+        {
+            ArgumentNullException.ThrowIfNull(path);
+            var points = new CarpetVectorPoint[path.Points.Count];
+            for (var index = 0; index < path.Points.Count; index++)
+            {
+                var point = path.Points[index];
+                var xMm = (profile.ReverseXAxis
+                    ? profile.MaximumWorkWidthMillimeters - point.X * xScale
+                    : point.X * xScale) + profile.OriginXMillimeters;
+                var yMm = (profile.ReverseYAxis
+                    ? profile.MaximumWorkHeightMillimeters - point.Y * yScale
+                    : point.Y * yScale) + profile.OriginYMillimeters;
+                if (xMm < -1e-8 || yMm < -1e-8 ||
+                    xMm > profile.MaximumWorkWidthMillimeters + 1e-8 ||
+                    yMm > profile.MaximumWorkHeightMillimeters + 1e-8)
+                    throw new ArgumentException(
+                        $"Path point ({xMm:0.###}, {yMm:0.###}) mm exceeds machine profile '{profile.Name}' work envelope.",
+                        nameof(paths));
+                points[index] = new CarpetVectorPoint(xMm / xScale, yMm / yScale);
+            }
+            mapped.Add(new CarpetVectorPath(path.PaletteIndex, path.Kind, path.IsClosed, points));
+        }
+
+        var widthKnots = checked((int)Math.Floor(profile.MaximumWorkWidthMillimeters / xScale));
+        var heightKnots = checked((int)Math.Floor(profile.MaximumWorkHeightMillimeters / yScale));
+        if (widthKnots < 1 || heightKnots < 1)
+            throw new ArgumentException("Machine work envelope is smaller than one knot.", nameof(profile));
+
+        return ToGCode(mapped, widthKnots, heightKnots, density,
+            new CarpetGCodeExportOptions
+            {
+                StitchFeedRateMmPerMinute = profile.StitchFeedRateMillimetersPerMinute,
+                PauseForPaletteChanges = pauseForPaletteChanges
+            });
+    }
+
     private static string Format(double value) =>
         value.ToString("0.###", CultureInfo.InvariantCulture);
 }
