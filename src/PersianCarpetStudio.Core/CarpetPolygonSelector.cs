@@ -78,7 +78,7 @@ public static class CarpetPolygonSelector
         IReadOnlyList<CarpetSelectionPoint> polygon, double x, double y)
     {
         var inside = false;
-        for (var i = 0, j = polygon.Count - 1; i < polygon.Count; j = i++)
+        for (int i = 0, j = polygon.Count - 1; i < polygon.Count; j = i++)
         {
             var a = polygon[j];
             var b = polygon[i];
