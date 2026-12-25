@@ -281,3 +281,10 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 - Full template windows are required by default; edge-partial matching is an explicit option.
 - Added a Persian 3×3 template editor and replacement-color selector in the cleanup tab.
 - Exact PR head `448adb0bcbe6d9d8e26305fffb90755e32d98ea3` passed PR workflow [#51849293835](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51849293835): Release build 0 warnings / 0 errors; **613/613 tests passed**.
+
+
+### Pattern-filter scalability and final validation — 2026-12-26
+
+- Pattern filtering now rejects a requested rule-set whose estimated map-cell comparisons exceed a fixed 100-million-work budget, before allocating the output map.
+- Added a regression test for large-map work-budget enforcement.
+- Exact PR head `e18d10793149dffc91c09bc90f697c35c380b053` passed PR workflow [#51849553810](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51849553810): Release solution build 0 warnings / 0 errors; **614 passed, 0 failed, 0 skipped**.
