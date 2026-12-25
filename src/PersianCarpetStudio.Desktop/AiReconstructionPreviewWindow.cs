@@ -133,7 +133,7 @@ public sealed class AiReconstructionPreviewWindow : Window
             Content = "انصراف",
             Padding = new Thickness(18, 8, 18, 8),
             Margin = new Thickness(6, 0, 0, 0),
-            Isانصراف = true
+            IsCancel = true
         };
         cancel.Click += (_, _) => { ApplyChanges = false; DialogResult = false; };
         var apply = new Button
