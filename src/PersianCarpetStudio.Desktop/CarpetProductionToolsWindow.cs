@@ -105,6 +105,11 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _borderWidth3 = new() { Text = "1" };
     private readonly CheckBox _preserveBorderCorners = new() { Content = "حفظ نقش گوشه‌ها (در حاشیه‌های ناقص)", IsChecked = true };
     private readonly TextBlock _borderWizardResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _motifBorderSides = new();
+    private readonly TextBox _motifBorderOffset = new() { Text = "0" };
+    private readonly CheckBox _motifBorderMirror = new() { Content = "آینه‌ای‌کردن تکرارهای یکی‌درمیان" };
+    private readonly CheckBox _motifBorderPreserveCorners = new() { Content = "حفظ گوشه‌های بالا و پایین" , IsChecked = true };
+    private readonly TextBlock _motifBorderResult = new() { TextWrapping = TextWrapping.Wrap };
     private KnotGrid? _savedMotifGrid;
     private string? _savedMotifName;
     private readonly TextBox _motifName = new() { Text = "نقش جدید" };
@@ -616,6 +621,25 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(_preserveBorderCorners);
         panel.Children.Add(CreateButton("ساخت و اعمال حاشیه", ApplyBorderWizard_Click));
         panel.Children.Add(ResultCard(_borderWizardResult, "گزارش Border Wizard"));
+
+        AddHeading(panel, "چیدمان نقش ذخیره‌شده روی حاشیه");
+        AddNote(panel, "ابتدا در زبانهٔ تکرار نقش، یک فایل نقش را بارگذاری کنید. نقش بدون تغییر اندازه در امتداد ضلع انتخابی تکرار می‌شود؛ عرض نقش، ضخامت حاشیهٔ بالا/پایین و ارتفاع نقش، ضخامت حاشیهٔ چپ/راست را تعیین می‌کند. گوشه‌ها به‌صورت پیش‌فرض متعلق به نوار بالا و پایین هستند.");
+        AddEnumItems(_motifBorderSides,
+        [
+            ("چهار طرف", CarpetMotifBorderSides.All),
+            ("بالا و پایین", CarpetMotifBorderSides.Top | CarpetMotifBorderSides.Bottom),
+            ("چپ و راست", CarpetMotifBorderSides.Left | CarpetMotifBorderSides.Right),
+            ("فقط بالا", CarpetMotifBorderSides.Top),
+            ("فقط پایین", CarpetMotifBorderSides.Bottom),
+            ("فقط چپ", CarpetMotifBorderSides.Left),
+            ("فقط راست", CarpetMotifBorderSides.Right)
+        ]);
+        panel.Children.Add(Field("طرف‌های قرارگیری نقش", _motifBorderSides));
+        panel.Children.Add(Field("جابجایی شروع نقش (گره)", _motifBorderOffset));
+        panel.Children.Add(_motifBorderMirror);
+        panel.Children.Add(_motifBorderPreserveCorners);
+        panel.Children.Add(CreateButton("قرار دادن نقش ذخیره‌شده در حاشیه", ApplyMotifBorder_Click));
+        panel.Children.Add(ResultCard(_motifBorderResult, "گزارش چیدمان نقش در حاشیه"));
         return Tab("Border Wizard", panel);
     }
 
@@ -648,6 +672,30 @@ public sealed class CarpetProductionToolsWindow : Window
         {
             _borderWizardResult.Text = exception.Message;
             ShowError("ساخت حاشیه ناموفق بود", exception);
+        }
+    }
+
+    private void ApplyMotifBorder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var motif = _savedMotifGrid ??
+                throw new InvalidOperationException("ابتدا در زبانهٔ تکرار نقش، فایل نقش را بارگذاری کنید.");
+            if (!TryReadInt(_motifBorderOffset, "جابجایی شروع نقش", out var offset)) return;
+            var options = new CarpetMotifBorderOptions(
+                SelectedEnum<CarpetMotifBorderSides>(_motifBorderSides),
+                offset,
+                _motifBorderMirror.IsChecked == true,
+                _motifBorderPreserveCorners.IsChecked == true);
+            var grid = CarpetMotifBorderPlacer.Apply(_document.Grid, motif, _document.Palette.Count, options);
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _motifBorderResult.Text = $"نقش «{_savedMotifName ?? "بدون نام"}» در حاشیه قرار گرفت. ابعاد نقش: {motif.Width:N0} × {motif.Height:N0} گره؛ ضخامت بالا/پایین: {motif.Height:N0} گره؛ ضخامت چپ/راست: {motif.Width:N0} گره. رنگ‌ها با اندیس پالت سند اعمال شدند.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            _motifBorderResult.Text = exception.Message;
+            ShowError("چیدمان نقش در حاشیه ناموفق بود", exception);
         }
     }
 
