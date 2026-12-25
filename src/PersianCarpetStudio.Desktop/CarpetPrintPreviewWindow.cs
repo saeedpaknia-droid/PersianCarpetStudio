@@ -52,7 +52,7 @@ public sealed class CarpetPrintPreviewWindow : Window
             Padding = new Thickness(16, 8, 16, 8),
             Margin = new Thickness(8)
         };
-        closeButton.Click += (_, _) => بستن();
+        closeButton.Click += (_, _) => Close();
 
         var toolbar = new DockPanel { LastChildFill = false, FlowDirection = FlowDirection.RightToLeft, Background = new SolidColorBrush(Color.FromRgb(13, 32, 56)) };
         DockPanel.SetDock(closeButton, Dock.Right);
