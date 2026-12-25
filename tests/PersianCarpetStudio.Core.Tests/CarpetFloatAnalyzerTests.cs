@@ -41,6 +41,68 @@ public sealed class CarpetFloatAnalyzerTests
     }
 
     [Fact]
+    public void Repair_NeighborMajorityUsesUnchangedSurroundingSnapshot()
+    {
+        var grid = new KnotGrid(5, 3);
+        for (var x = 0; x < 5; x++)
+        {
+            grid.SetColorIndex(x, 0, 2);
+            grid.SetColorIndex(x, 2, 2);
+        }
+        for (var x = 1; x <= 3; x++)
+            grid.SetColorIndex(x, 1, 1);
+        var original = grid.ToArray();
+
+        var result = CarpetFloatAnalyzer.Repair(grid,
+            [new CarpetFloatRun(1, CarpetFloatDirections.Horizontal, 1, 1, 3)],
+            new CarpetFloatRepairOptions
+            {
+                Strategy = CarpetFloatRepairStrategy.NeighborMajority,
+                IncludeDiagonalNeighbors = false
+            });
+
+        Assert.Equal(3, result.ReplacedKnotCount);
+        Assert.Equal(new[] { 2, 2, 2 }, Enumerable.Range(1, 3)
+            .Select(x => result.Grid.GetColorIndex(x, 1)));
+        Assert.Equal(original, grid.ToArray());
+    }
+
+    [Fact]
+    public void Repair_NearestPerpendicularBoundaryUsesClosestColorAndDeterministicTieBreak()
+    {
+        var grid = new KnotGrid(5, 4);
+        for (var x = 0; x < 5; x++)
+        {
+            grid.SetColorIndex(x, 1, 2);
+            grid.SetColorIndex(x, 3, 3);
+        }
+        for (var x = 1; x <= 3; x++)
+            grid.SetColorIndex(x, 2, 1);
+
+        var result = CarpetFloatAnalyzer.Repair(grid,
+            [new CarpetFloatRun(1, CarpetFloatDirections.Horizontal, 2, 1, 3)],
+            new CarpetFloatRepairOptions
+            {
+                Strategy = CarpetFloatRepairStrategy.NearestPerpendicularBoundary
+            });
+
+        Assert.Equal(3, result.ReplacedKnotCount);
+        Assert.Equal(new[] { 2, 2, 2 }, Enumerable.Range(1, 3)
+            .Select(x => result.Grid.GetColorIndex(x, 2)));
+    }
+
+    [Fact]
+    public void Repair_ExplicitColorRequiresReplacementIndex()
+    {
+        var grid = new KnotGrid(3, 1);
+        grid.SetColorIndex(1, 0, 1);
+
+        Assert.Throws<ArgumentException>(() => CarpetFloatAnalyzer.Repair(grid,
+            [new CarpetFloatRun(1, CarpetFloatDirections.Horizontal, 0, 1, 1)],
+            new CarpetFloatRepairOptions()));
+    }
+
+    [Fact]
     public void Analyze_CanDetectVerticalRuns()
     {
         var grid = new KnotGrid(2, 5);
