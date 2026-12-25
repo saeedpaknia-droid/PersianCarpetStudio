@@ -90,4 +90,44 @@ public sealed class CarpetMapCleanupTests
         Assert.Equal(new[] { 1, 2, 2 }, grid.ToArray());
         Assert.Equal(1, result.ChangedKnotCount);
     }
+    [Fact]
+    public void ApplyNeighborFilter_FourWayUsesOnlyOrthogonalNeighbors()
+    {
+        var grid = new KnotGrid(3, 3, 1);
+        grid.SetColorIndex(1, 1, 2);
+        grid.SetColorIndex(0, 0, 2);
+        grid.SetColorIndex(2, 0, 2);
+        grid.SetColorIndex(0, 2, 2);
+        grid.SetColorIndex(2, 2, 2);
+
+        var result = CarpetMapCleanup.ApplyNeighborFilter(grid, minimumNeighborVotes: 4,
+            paletteIndex: 2, connectivity: CarpetNeighborConnectivity.FourWay);
+
+        Assert.Equal(1, result.ChangedKnotCount);
+        Assert.Equal(1, result.Grid.GetColorIndex(1, 1));
+        Assert.Equal(2, result.Grid.GetColorIndex(0, 0));
+    }
+
+    [Fact]
+    public void ApplyNeighborFilter_FourWayRejectsMoreThanFourVotes()
+    {
+        var grid = new KnotGrid(3, 3, 1);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetMapCleanup.ApplyNeighborFilter(grid, 5,
+                connectivity: CarpetNeighborConnectivity.FourWay));
+    }
+
+    [Fact]
+    public void ApplyNeighborFilter_EightWayRemainsDefault()
+    {
+        var grid = new KnotGrid(3, 3, 1);
+        grid.SetColorIndex(1, 1, 2);
+
+        var result = CarpetMapCleanup.ApplyNeighborFilter(grid, minimumNeighborVotes: 5,
+            paletteIndex: 2);
+
+        Assert.Equal(1, result.ChangedKnotCount);
+        Assert.Equal(1, result.Grid.GetColorIndex(1, 1));
+    }
+
 }
