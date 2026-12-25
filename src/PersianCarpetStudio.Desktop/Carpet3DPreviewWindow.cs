@@ -15,7 +15,10 @@ public sealed class Carpet3DPreviewWindow : Window
     private double _distance = 1.5;
     private readonly double _extent;
 
-    public Carpet3DPreviewWindow(CarpetDocument document, IReadOnlyDictionary<int, CarpetSurfaceProfile>? surfaceProfiles = null)
+    public Carpet3DPreviewWindow(
+        CarpetDocument document,
+        IReadOnlyDictionary<int, CarpetSurfaceProfile>? surfaceProfiles = null,
+        double appliedPressureKPa = 0)
     {
         ArgumentNullException.ThrowIfNull(document);
         Title = $"3D carpet preview — {document.Name}";
@@ -33,7 +36,8 @@ public sealed class Carpet3DPreviewWindow : Window
         scene.Children.Add(new DirectionalLight(Color.FromRgb(100, 100, 100), new Vector3D(0.7, 0.4, -0.5)));
 
         var grid = document.Grid;
-        var surface = surfaceProfiles is null ? null : CarpetSurfaceSimulator.Simulate(document, surfaceProfiles);
+        var surface = surfaceProfiles is null ? null : CarpetSurfaceSimulator.Simulate(
+            document, surfaceProfiles, appliedPressureKPa: appliedPressureKPa);
         var step = Math.Max(1, (int)Math.Ceiling(Math.Max(grid.Width, grid.Height) / 160d));
         var scale = Math.Max(grid.Width, grid.Height);
         var meshes = new Dictionary<int, MeshGeometry3D>();
@@ -74,7 +78,15 @@ public sealed class Carpet3DPreviewWindow : Window
             brush.Freeze();
             var material = new MaterialGroup();
             material.Children.Add(new DiffuseMaterial(brush));
-            material.Children.Add(new SpecularMaterial(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), 18));
+            var profile = surfaceProfiles is not null && surfaceProfiles.TryGetValue(pair.Key, out var found)
+                ? found
+                : null;
+            var sheen = profile?.Sheen ?? 0.15;
+            var roughness = profile?.Roughness ?? 0.72;
+            var specularAlpha = (byte)Math.Round(sheen * 180);
+            var specularPower = 2 + (1 - roughness) * 38;
+            material.Children.Add(new SpecularMaterial(
+                new SolidColorBrush(Color.FromArgb(specularAlpha, 255, 255, 255)), specularPower));
             scene.Children.Add(new GeometryModel3D(pair.Value, material) { BackMaterial = material });
         }
 
