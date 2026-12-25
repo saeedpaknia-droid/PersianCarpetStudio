@@ -44,6 +44,12 @@ public static class CarpetGlobalCleanup
         for (var x = 0; x < source.Width; x++)
             if ((uint)source.GetColorIndex(x, y) >= (uint)paletteCount)
                 throw new ArgumentException("The knot grid contains a color outside the supplied palette.", nameof(source));
+        if (options.ComponentPaletteIndex is int componentColor &&
+            (uint)componentColor >= (uint)paletteCount)
+            throw new ArgumentOutOfRangeException(nameof(options.ComponentPaletteIndex));
+        if (options.NeighborPaletteIndex is int neighborColor &&
+            (uint)neighborColor >= (uint)paletteCount)
+            throw new ArgumentOutOfRangeException(nameof(options.NeighborPaletteIndex));
 
         if (!options.RemoveSmallComponents && !options.ApplyNeighborFilter &&
             (options.PatternRules is null || options.PatternRules.Count == 0))
