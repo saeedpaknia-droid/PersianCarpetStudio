@@ -6,7 +6,8 @@ public sealed record CarpetMotifCatalogItem(
     int Width,
     int Height,
     int PaletteColorCount,
-    long FileSizeBytes);
+    long FileSizeBytes,
+    string ContentSha256 = "");
 
 public sealed record CarpetMotifCatalogIssue(string FilePath, string Message);
 
@@ -39,14 +40,16 @@ public static class CarpetMotifCatalog
                 var info = new FileInfo(path);
                 if (info.Length is <= 0 or > MaximumFileBytes)
                     throw new InvalidDataException("Motif file is empty or exceeds the 64 MB catalog safety limit.");
-                var entry = CarpetMotifLibraryFile.Parse(File.ReadAllText(path));
+                var bytes = File.ReadAllBytes(path);
+                var entry = CarpetMotifLibraryFile.Parse(System.Text.Encoding.UTF8.GetString(bytes));
                 if (!string.IsNullOrWhiteSpace(searchText) &&
                     !entry.Name.Contains(searchText.Trim(), StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 items.Add(new CarpetMotifCatalogItem(
                     entry.Name, Path.GetFullPath(path), entry.Grid.Width, entry.Grid.Height,
-                    entry.Palette.Count, info.Length));
+                    entry.Palette.Count, bytes.LongLength,
+                    Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))));
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
                                                ArgumentException or InvalidDataException or OverflowException)
@@ -66,9 +69,17 @@ public static class CarpetMotifCatalog
         var info = new FileInfo(item.FilePath);
         if (!info.Exists || info.Length is <= 0 or > MaximumFileBytes)
             throw new InvalidDataException("The selected motif file is missing, empty or exceeds the 64 MB safety limit.");
-        var entry = CarpetMotifLibraryFile.Parse(File.ReadAllText(item.FilePath));
+
+        var bytes = File.ReadAllBytes(item.FilePath);
+        var fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        if (!string.IsNullOrEmpty(item.ContentSha256) &&
+            !string.Equals(fingerprint, item.ContentSha256, StringComparison.Ordinal))
+            throw new InvalidDataException("The motif file contents changed after the catalog was scanned. Refresh the catalog.");
+
+        var entry = CarpetMotifLibraryFile.Parse(System.Text.Encoding.UTF8.GetString(bytes));
         if (entry.Name != item.Name || entry.Grid.Width != item.Width ||
-            entry.Grid.Height != item.Height || entry.Palette.Count != item.PaletteColorCount)
+            entry.Grid.Height != item.Height || entry.Palette.Count != item.PaletteColorCount ||
+            bytes.LongLength != item.FileSizeBytes)
             throw new InvalidDataException("The motif file changed after the catalog was scanned. Refresh the catalog.");
         return entry;
     }
