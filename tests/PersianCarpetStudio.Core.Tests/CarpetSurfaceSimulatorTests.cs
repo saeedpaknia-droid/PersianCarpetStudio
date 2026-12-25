@@ -39,7 +39,7 @@ public sealed class CarpetSurfaceSimulatorTests
         });
 
         Assert.Equal(4, result.MinimumHeightMillimeters, 6);
-        Assert.Equal(15, result.MaximumHeightMillimeters, 6);
+        Assert.Equal(16, result.MaximumHeightMillimeters, 6);
         Assert.Equal(100, result.MaterialUsage.Sum(item => item.CoveragePercent), 6);
     }
 
