@@ -67,6 +67,7 @@ public static class CarpetSkeletonizer
         var iteration = 0;
         var changed = true;
         var toRemove = new List<int>();
+        Span<bool> p = stackalloc bool[8];
 
         while (changed)
         {
@@ -79,7 +80,6 @@ public static class CarpetSkeletonizer
                 for (var x = 1; x < width - 1; x++)
                 {
                     if (!mask[y * width + x]) continue;
-                    Span<bool> p = stackalloc bool[8];
                     for (var neighbor = 0; neighbor < Neighbors.Length; neighbor++)
                     {
                         var offset = Neighbors[neighbor];
@@ -150,8 +150,8 @@ public static class CarpetSkeletonizer
             {
                 var edge = PixelEdge.Create(start, next);
                 if (visited.Contains(edge)) continue;
-                var path = TraceBranch(start, next, graph, visited, width, cancellationToken);
-                AddPath(path, paletteIndex, paths);
+                var path = TraceBranch(start, next, graph, visited, cancellationToken);
+                AddPath(path, paletteIndex, width, paths);
             }
         }
 
@@ -171,7 +171,7 @@ public static class CarpetSkeletonizer
     }
 
     private static List<int> TraceBranch(int start, int next, List<int>[] graph,
-        HashSet<PixelEdge> visited, int width, CancellationToken cancellationToken)
+        HashSet<PixelEdge> visited, CancellationToken cancellationToken)
     {
         var path = new List<int> { start };
         var previous = start;
@@ -197,16 +197,12 @@ public static class CarpetSkeletonizer
         return path;
     }
 
-    private static void AddPath(List<int> pixels, int paletteIndex, List<CarpetVectorPath> output)
+    private static void AddPath(List<int> pixels, int paletteIndex, int width, List<CarpetVectorPath> output)
     {
         if (pixels.Count < 2) return;
         var closed = pixels[0] == pixels[^1];
         var points = pixels.Select(index =>
-            new CarpetVectorPoint(index % 1000000, index / 1000000)).ToArray();
-        // Coordinates are reconstructed from the linear index by the caller's known width.
-        // This overload is replaced by AddPathWithWidth below during path materialization.
-        _ = paletteIndex;
-        _ = closed;
-        _ = points;
+            new CarpetVectorPoint((index % width) + 0.5, (index / width) + 0.5)).ToArray();
+        output.Add(new CarpetVectorPath(paletteIndex, CarpetVectorPathKind.Centerline, closed, points));
     }
 }
