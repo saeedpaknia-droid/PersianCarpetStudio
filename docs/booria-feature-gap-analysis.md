@@ -87,3 +87,13 @@ The following independent implementations have since been added to the branch an
 ## Validation status
 
 GitHub Actions run `51816492348` on commit `85458970bdf9904854181750ebf2074511eeb480` completed with build success and 405/405 tests passed. Later commits add perspective-tool UI; this result does not validate those later changes. Run CI again at the latest branch head before considering this PR ready for merge.
+
+
+### Additional parity tools added after that update
+
+- Spiral-style nested contour fill (an approximate contour-spiral path, not a controller-specific winding implementation).
+- Vector path editing: add/move/delete nodes, reverse, split/join open paths and Ramer-Douglas-Peucker simplification. Closed-contour simplification preserves the seam and falls back to original geometry if it would collapse.
+- Palette transfer uses a rectangular Hungarian assignment in CIE Lab to map every old color to a unique imported palette slot. It remaps all knot indices, yarn profiles and inventory movements, and reports mean/maximum Delta E 1976. A one-to-one mapping is required to avoid silently merging yarn definitions.
+- Border metadata export was added alongside the parser.
+- Toolpath ordering now includes bounded 3-opt after greedy construction and 2-opt. It remains a limited local-search baseline and not a Lin-Kernighan implementation.
+- Perspective correction is available from the desktop production tools window.
