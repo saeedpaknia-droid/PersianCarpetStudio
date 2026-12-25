@@ -97,3 +97,6 @@ GitHub Actions run `51816492348` on commit `85458970bdf9904854181750ebf2074511ee
 - Border metadata export was added alongside the parser.
 - Toolpath ordering now includes bounded 3-opt after greedy construction and 2-opt. It remains a limited local-search baseline and not a Lin-Kernighan implementation.
 - Perspective correction is available from the desktop production tools window.
+
+
+- **Point-paper/scan-line cleanup:** detects explicitly selected paper-color rows and columns by coverage ratio, then replaces marked knots by votes from the nearest unaffected non-paper neighborhood. This is now available in the desktop production tools. It does not infer a paper color automatically.
