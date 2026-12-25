@@ -564,10 +564,11 @@ public sealed class CarpetProductionToolsWindow : Window
 
     private bool TryGetPointIndex(CarpetVectorPath path, out int index)
     {
+        var uniquePointCount = path.IsClosed ? path.Points.Count - 1 : path.Points.Count;
         if (TryReadInt(_editPointIndex, "شمارهٔ گره", out index) &&
-            (uint)index < (uint)path.Points.Count)
+            (uint)index < (uint)uniquePointCount)
             return true;
-        _vectorResult.Text = $"شمارهٔ گره باید بین صفر و {path.Points.Count - 1} باشد.";
+        _vectorResult.Text = $"شمارهٔ گره باید بین صفر و {uniquePointCount - 1} باشد.";
         return false;
     }
 
@@ -667,7 +668,7 @@ public sealed class CarpetProductionToolsWindow : Window
             _vectorResult.Text = "برای اتصال باید دو مسیر متفاوت انتخاب شوند.";
             return;
         }
-        if (!TryReadDouble(_joinGap, "حداکثر فاصلهٔ اتصال", out var gap)) return;
+        if (!TryReadNonNegativeDouble(_joinGap, "حداکثر فاصلهٔ اتصال", out var gap)) return;
         try
         {
             var joined = CarpetVectorPathEditor.Join(first, _vectorPaths[secondIndex], gap);
