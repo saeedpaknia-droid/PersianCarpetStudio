@@ -84,11 +84,11 @@ The original gap list below is updated to distinguish completed independent impl
 7. **Booria libraries and artwork:** documented text .pal and .bcd exchange and .brd metadata exchange are supported. Raster PNG/BMP/JPEG/TIFF images can be quantized into indexed motifs with CIE Lab and Floyd-Steinberg dithering, then saved in the local motif catalog. Undocumented proprietary binary project/brush/texture/report/motif containers remain unsupported until lawful schemas or representative files are available.
 8. **Color tooling:** palette transfer with Hungarian CIE Lab assignment, harmony generation, color dictionary matching and palette management are implemented. The vendor's complete proprietary swatch database and exact wheel presentation are not reproduced.
 9. **Material and room simulation:** physical knot-density conversion, rug placement/rotation/clearance, room floor/walls, yarn appearance and pressure-compressed pile geometry are implemented. The scene is not a photorealistic renderer with calibrated light transport, furniture or fiber-level dynamics.
-10. **Raster cleanup:** point-paper removal now has automatic scan-line-based paper-color suggestions; spot cleanup, neighborhood filters, edge detection, airbrush, clone stamp, Magic Wand and polygon/lasso selection are present. Exact vendor filter thresholds and warp/weft production semantics are not documented and are not claimed identical.
+10. **Raster cleanup:** point-paper removal has automatic scan-line-based paper-color suggestions; spot cleanup, neighborhood filters, user-defined wildcard pattern filters, conditional replacement, edge detection, airbrush, clone stamp, Magic Wand and polygon/lasso selection are present. Exact vendor filter thresholds and warp/weft production semantics are not documented and are not claimed identical.
 
 ## Validation status
 
-GitHub Actions run `51818249039` on commit `fdfa83f497fa34b5e837a42778cb6e221d9801f6` completed successfully: Release build succeeded and 421/421 tests passed. Later machine-profile commits require a fresh CI run before merge.
+Historical baseline: GitHub Actions run `51818249039` on commit `fdfa83f497fa34b5e837a42778cb6e221d9801f6` passed 421/421 tests. The latest verified implementation and documentation milestone is recorded at the end of this file; each subsequent code change is revalidated by GitHub Actions.
 
 
 ### Additional parity tools added after that update
@@ -101,7 +101,7 @@ GitHub Actions run `51818249039` on commit `fdfa83f497fa34b5e837a42778cb6e221d98
 - Perspective correction is available from the desktop production tools window.
 
 
-- **Point-paper/scan-line cleanup:** detects explicitly selected paper-color rows and columns by coverage ratio, then replaces marked knots by votes from the nearest unaffected non-paper neighborhood. This is now available in the desktop production tools. It does not infer a paper color automatically.
+- **Point-paper/scan-line cleanup:** detects explicitly selected paper-color rows and columns by coverage ratio, then replaces marked knots by votes from the nearest unaffected non-paper neighborhood. This is available in the desktop production tools. A scan-line coverage analyzer now ranks likely paper palette colors; the user explicitly confirms the suggested color before removal.
 
 
 ## Latest extension: controller-neutral machine geometry profiles
@@ -272,3 +272,12 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 - Exact PR head `26b3e66381284a89056ac3ebd2d4f376aa5586ee` passed PR workflow [#51848876632](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51848876632).
 - Release solution build succeeded with **0 warnings and 0 errors**; **609 passed, 0 failed, 0 skipped**.
 - Regression coverage includes a concave U-shaped component and checks that sampled points along every generated segment remain on or inside the selected indexed region.
+
+
+### User-defined neighborhood pattern filter — 2026-12-26
+
+- Added `CarpetPatternFilter`, an ordered indexed-neighborhood template engine with odd dimensions, explicit palette-index cells and wildcard cells.
+- Rules read only from the original grid snapshot, so one replacement cannot trigger another rule later in the same pass.
+- Full template windows are required by default; edge-partial matching is an explicit option.
+- Added a Persian 3×3 template editor and replacement-color selector in the cleanup tab.
+- Exact PR head `448adb0bcbe6d9d8e26305fffb90755e32d98ea3` passed PR workflow [#51849293835](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51849293835): Release build 0 warnings / 0 errors; **613/613 tests passed**.
