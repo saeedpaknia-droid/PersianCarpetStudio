@@ -18,7 +18,7 @@ public sealed class AiReconstructionProgressWindow : Window
         ArgumentNullException.ThrowIfNull(cancellation);
         _cancellation = cancellation;
 
-        Title = "AI reconstruction";
+        Title = "بازسازی هوشمند نقشه";
         Width = 430;
         SizeToContent = System.Windows.SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -29,23 +29,23 @@ public sealed class AiReconstructionProgressWindow : Window
 
         _status = new TextBlock
         {
-            Text = "Validating the ONNX model and reconstructing the carpet on CPU…",
+            Text = "در حال بررسی مدل و بازسازی نقشهٔ فرش با پردازنده…",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 16),
             Foreground = Brushes.White
         };
         _cancelButton = new Button
         {
-            Content = "Cancel reconstruction",
+            Content = "لغو بازسازی",
             Padding = new Thickness(16, 8, 16, 8),
-            HorizontalAlignment = HorizontalAlignment.Right
+            HorizontalAlignment = HorizontalAlignment.Left
         };
         _cancelButton.Click += (_, _) => RequestCancellation();
 
-        var content = new StackPanel { Margin = new Thickness(22) };
+        var content = new StackPanel { Margin = new Thickness(22), FlowDirection = FlowDirection.RightToLeft };
         content.Children.Add(new TextBlock
         {
-            Text = "AI RECONSTRUCTION IN PROGRESS",
+            Text = "بازسازی هوشمند در حال اجراست",
             FontSize = 16,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)),
@@ -69,7 +69,7 @@ public sealed class AiReconstructionProgressWindow : Window
             return;
 
         _cancelButton.IsEnabled = false;
-        _status.Text = "Cancellation requested. Waiting for ONNX Runtime to stop the active inference…";
+        _status.Text = "درخواست لغو ثبت شد؛ منتظر توقف پردازش فعال مدل هستیم…";
         _cancellation.Cancel();
     }
 
