@@ -96,6 +96,15 @@ public sealed class CarpetProductionToolsWindow : Window
     private CarpetBorderTemplate? _borderTemplate;
     private CarpetPalette? _importedPalette;
     private readonly TextBlock _interopResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _borderSides = new();
+    private readonly ComboBox _borderColor1 = new();
+    private readonly ComboBox _borderColor2 = new();
+    private readonly ComboBox _borderColor3 = new();
+    private readonly TextBox _borderWidth1 = new() { Text = "3" };
+    private readonly TextBox _borderWidth2 = new() { Text = "2" };
+    private readonly TextBox _borderWidth3 = new() { Text = "1" };
+    private readonly CheckBox _preserveBorderCorners = new() { Content = "حفظ نقش گوشه‌ها (در حاشیه‌های ناقص)", IsChecked = true };
+    private readonly TextBlock _borderWizardResult = new() { TextWrapping = TextWrapping.Wrap };
 
     private readonly TextBox _perspectiveTlX = new() { Text = "0" };
     private readonly TextBox _perspectiveTlY = new() { Text = "0" };
@@ -168,6 +177,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateGradientTab());
         tabs.Items.Add(CreateCleanupTab());
         tabs.Items.Add(CreatePaperRemovalTab());
+        tabs.Items.Add(CreateBorderWizardTab());
         tabs.Items.Add(CreateInteropTab());
         tabs.Items.Add(CreatePerspectiveTab());
         root.Children.Add(tabs);
@@ -430,6 +440,69 @@ public sealed class CarpetProductionToolsWindow : Window
         return Tab("حذف کاغذ شطرنجی", panel);
     }
 
+    private TabItem CreateBorderWizardTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "Border Wizard — ساخت حاشیهٔ چندلایه");
+        AddNote(panel, "سه نوار متوالی از لبه به داخل نقشه ساخته می‌شود. ضخامت هر لایه بر حسب گره است. می‌توانید یک، دو یا سه لایه را فعال کنید؛ نقشهٔ قبلی تا زمان اعمال این عملیات حفظ می‌شود.");
+        AddEnumItems(_borderSides,
+        [
+            ("چهار طرف", CarpetBorderSides.All),
+            ("بالا و پایین", CarpetBorderSides.Top | CarpetBorderSides.Bottom),
+            ("چپ و راست", CarpetBorderSides.Left | CarpetBorderSides.Right),
+            ("فقط بالا", CarpetBorderSides.Top),
+            ("فقط پایین", CarpetBorderSides.Bottom),
+            ("فقط چپ", CarpetBorderSides.Left),
+            ("فقط راست", CarpetBorderSides.Right)
+        ]);
+        panel.Children.Add(Field("طرف‌های حاشیه", _borderSides));
+        AddHeading(panel, "لایهٔ بیرونی");
+        panel.Children.Add(Field("رنگ لایهٔ اول", _borderColor1));
+        panel.Children.Add(Field("ضخامت لایهٔ اول (گره)", _borderWidth1));
+        AddHeading(panel, "لایهٔ میانی (ضخامت صفر = غیرفعال)");
+        panel.Children.Add(Field("رنگ لایهٔ دوم", _borderColor2));
+        panel.Children.Add(Field("ضخامت لایهٔ دوم (گره)", _borderWidth2));
+        AddHeading(panel, "لایهٔ داخلی (ضخامت صفر = غیرفعال)");
+        panel.Children.Add(Field("رنگ لایهٔ سوم", _borderColor3));
+        panel.Children.Add(Field("ضخامت لایهٔ سوم (گره)", _borderWidth3));
+        panel.Children.Add(_preserveBorderCorners);
+        panel.Children.Add(CreateButton("ساخت و اعمال حاشیه", ApplyBorderWizard_Click));
+        panel.Children.Add(ResultCard(_borderWizardResult, "گزارش Border Wizard"));
+        return Tab("Border Wizard", panel);
+    }
+
+    private void ApplyBorderWizard_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var layers = new List<CarpetBorderWizardLayer>();
+            var settings = new[]
+            {
+                (_borderWidth1, _borderColor1, "لایهٔ اول"),
+                (_borderWidth2, _borderColor2, "لایهٔ دوم"),
+                (_borderWidth3, _borderColor3, "لایهٔ سوم")
+            };
+            foreach (var (widthBox, colorBox, label) in settings)
+            {
+                if (!TryReadInt(widthBox, $"ضخامت {label}", out var width) || width < 0 || width > 4096)
+                    throw new ArgumentException($"ضخامت {label} باید بین صفر تا ۴۰۹۶ گره باشد.");
+                if (width == 0) continue;
+                layers.Add(new CarpetBorderWizardLayer(width, SelectedInt(colorBox)));
+            }
+            var options = new CarpetBorderWizardOptions(
+                SelectedEnum<CarpetBorderSides>(_borderSides), layers, _preserveBorderCorners.IsChecked == true);
+            var grid = CarpetBorderWizard.Apply(_document.Grid, _document.Palette.Count, options);
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _borderWizardResult.Text = $"حاشیهٔ چندلایه با موفقیت ساخته شد. ابعاد نقشه: {grid.Width:N0} × {grid.Height:N0} گره. نتیجه در سند جدید ثبت شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            _borderWizardResult.Text = exception.Message;
+            ShowError("ساخت حاشیه ناموفق بود", exception);
+        }
+    }
+
     private TabItem CreateInteropTab()
     {
         var panel = NewPanel();
@@ -483,6 +556,9 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_paperColor);
         PopulatePalette(_edgeColor);
         PopulatePalette(_edgeBackground);
+        PopulatePalette(_borderColor1);
+        PopulatePalette(_borderColor2);
+        PopulatePalette(_borderColor3);
         _vectorColor.SelectedIndex = 0;
         _floatColor.SelectedIndex = 0;
         _floatReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
@@ -496,6 +572,9 @@ public sealed class CarpetProductionToolsWindow : Window
         _paperColor.SelectedIndex = 0;
         _edgeColor.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
         _edgeBackground.SelectedIndex = 0;
+        _borderColor1.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
+        _borderColor2.SelectedIndex = Math.Min(2, _document.Palette.Count - 1);
+        _borderColor3.SelectedIndex = Math.Min(3, _document.Palette.Count - 1);
         _vectorMode.SelectedIndex = 0;
         _vectorDirection.SelectedIndex = 0;
         _pilePattern.SelectedIndex = 0;
