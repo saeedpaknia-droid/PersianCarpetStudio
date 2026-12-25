@@ -54,6 +54,11 @@ def load_original_maps(manifest_path: Path, repository_root: Path) -> list[dict[
             raise ValueError(f"missing relativePath for {design}")
         path = repository_root / relative_path
         if not path.is_file():
+            # Some source payloads are intentionally excluded from the public
+            # repository. Skip only entries explicitly marked unavailable;
+            # a missing file still fails when the manifest says it is stored.
+            if entry.get("payloadStoredInRepository") is False:
+                continue
             raise FileNotFoundError(path)
         actual_hash = sha256(path)
         if actual_hash != entry.get("sha256"):
@@ -73,8 +78,11 @@ def load_original_maps(manifest_path: Path, repository_root: Path) -> list[dict[
             "width": int(indices.shape[1]), "height": int(indices.shape[0]),
             "paletteSize": int(len(palette_rgba)),
         })
-    if len(originals) < 2:
-        raise ValueError("at least two distinct original carpet projects are required for project-level validation")
+    if len(originals) < 3:
+        raise ValueError(
+            "at least three available original carpet projects are required for "
+            "train/calibration/final-test isolation"
+        )
     return sorted(originals, key=lambda item: item["design"])
 
 

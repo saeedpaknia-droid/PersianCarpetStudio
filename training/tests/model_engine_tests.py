@@ -1,13 +1,18 @@
 """Focused tests for the palette-index model; run in the ONNX model workflow."""
+import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 import numpy as np
 import torch
+from PIL import Image
 
 from training.palette_index_model import PaletteIndexRestorationNet, rgba_to_first_seen_indices
-from training.train_palette_index_model import export_and_validate, make_patch, split_by_project
+from training.train_palette_index_model import (
+    export_and_validate, load_original_maps, make_patch, split_by_project,
+)
 
 
 class PaletteIndexModelTests(unittest.TestCase):
@@ -105,6 +110,66 @@ class PaletteIndexModelTests(unittest.TestCase):
     def test_project_split_requires_three_distinct_projects(self):
         with self.assertRaises(ValueError):
             split_by_project([{"design": "A"}, {"design": "B"}])
+
+    def test_load_original_maps_skips_only_explicitly_unavailable_payloads(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            entries = []
+            for design in ("A", "B", "C"):
+                image_path = root / f"{design}.bmp"
+                image = Image.new("P", (16, 16))
+                palette = [0] * 768
+                palette[3:6] = [255, 255, 255]
+                image.putpalette(palette)
+                for y in range(16):
+                    for x in range(16):
+                        image.putpixel((x, y), (x + y) % 2)
+                image.save(image_path)
+                entries.append({
+                    "design": design,
+                    "role": "original",
+                    "relativePath": image_path.name,
+                    "sha256": hashlib.sha256(image_path.read_bytes()).hexdigest(),
+                    "width": 16,
+                    "height": 16,
+                    "payloadStoredInRepository": True,
+                })
+
+            # This Moris payload was intentionally removed from the public repo.
+            entries.append({
+                "design": "Moris",
+                "role": "original",
+                "relativePath": "removed-moris.bmp",
+                "sha256": "0" * 64,
+                "width": 16,
+                "height": 16,
+                "payloadStoredInRepository": False,
+            })
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps({"files": entries}), encoding="utf-8")
+
+            originals = load_original_maps(manifest_path, root)
+
+            self.assertEqual(["A", "B", "C"], [item["design"] for item in originals])
+
+    def test_load_original_maps_fails_when_manifest_claims_missing_payload_is_stored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps({
+                "files": [{
+                    "design": "Missing",
+                    "role": "original",
+                    "relativePath": "missing.bmp",
+                    "sha256": "0" * 64,
+                    "width": 16,
+                    "height": 16,
+                    "payloadStoredInRepository": True,
+                }]
+            }), encoding="utf-8")
+
+            with self.assertRaises(FileNotFoundError):
+                load_original_maps(manifest_path, root)
 
     def test_patch_degradation_uses_nearest_neighbor_and_preserves_index_values(self):
         indices = np.tile(np.asarray([0, 1, 2, 1], dtype=np.uint8), (128, 32))
