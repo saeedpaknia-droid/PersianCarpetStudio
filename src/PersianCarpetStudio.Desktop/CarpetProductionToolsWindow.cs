@@ -89,6 +89,12 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly ComboBox _regionReplacement = new();
     private readonly TextBlock _regionSelectionResult = new() { TextWrapping = TextWrapping.Wrap };
     private CarpetRegionSelection? _regionSelection;
+    private readonly TextBox _cloneSourceX = new() { Text = "0" };
+    private readonly TextBox _cloneSourceY = new() { Text = "0" };
+    private readonly TextBox _cloneTargetX = new() { Text = "10" };
+    private readonly TextBox _cloneTargetY = new() { Text = "10" };
+    private readonly TextBox _cloneRadius = new() { Text = "5" };
+    private readonly TextBlock _cloneResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _paperColor = new();
     private readonly ComboBox _edgeColor = new();
     private readonly ComboBox _edgeBackground = new();
@@ -206,6 +212,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateGradientTab());
         tabs.Items.Add(CreateCleanupTab());
         tabs.Items.Add(CreateRegionSelectionTab());
+        tabs.Items.Add(CreateCloneStampTab());
         tabs.Items.Add(CreatePaperRemovalTab());
         tabs.Items.Add(CreatePatternRepeatTab());
         tabs.Items.Add(CreateBorderWizardTab());
@@ -513,6 +520,44 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("جایگزینی ناحیه ناموفق بود", exception);
+        }
+    }
+
+    private TabItem CreateCloneStampTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "مُهر کپی (Clone Stamp)");
+        AddNote(panel, "مختصات مرکز منبع و مقصد را بر حسب گره وارد کنید. ناحیهٔ دایره‌ای از نقشهٔ اولیه کپی می‌شود؛ لبه‌های خارج از نقشه بریده می‌شوند و رنگ‌های اندیس‌دار دقیقاً حفظ می‌شوند.");
+        panel.Children.Add(Field("X مرکز منبع", _cloneSourceX));
+        panel.Children.Add(Field("Y مرکز منبع", _cloneSourceY));
+        panel.Children.Add(Field("X مرکز مقصد", _cloneTargetX));
+        panel.Children.Add(Field("Y مرکز مقصد", _cloneTargetY));
+        panel.Children.Add(Field("شعاع قلم (گره)", _cloneRadius));
+        panel.Children.Add(CreateButton("اجرای مُهر کپی", ApplyCloneStamp_Click));
+        panel.Children.Add(ResultCard(_cloneResult, "گزارش Clone Stamp"));
+        return Tab("مُهر کپی", panel);
+    }
+
+    private void ApplyCloneStamp_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_cloneSourceX, "X منبع", out var sourceX) ||
+            !TryReadInt(_cloneSourceY, "Y منبع", out var sourceY) ||
+            !TryReadInt(_cloneTargetX, "X مقصد", out var targetX) ||
+            !TryReadInt(_cloneTargetY, "Y مقصد", out var targetY) ||
+            !TryReadInt(_cloneRadius, "شعاع قلم", out var radius))
+            return;
+        try
+        {
+            var result = CarpetCloneStamp.Apply(_document.Grid,
+                new CarpetCloneStampOptions(sourceX, sourceY, targetX, targetY, radius));
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _cloneResult.Text =
+                $"{result.ChangedKnotCount:N0} گره کپی شد؛ {result.SkippedSourceKnotCount:N0} گره به‌دلیل خروج منبع از محدوده نادیده گرفته شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("اجرای مُهر کپی ناموفق بود", exception);
         }
     }
 
