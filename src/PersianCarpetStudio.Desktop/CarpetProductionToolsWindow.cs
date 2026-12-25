@@ -31,6 +31,13 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _offsetDistance = new() { Text = "0.5" };
     private readonly CheckBox _pauseForColorChange = new() { Content = "توقف برای تعویض رنگ", IsChecked = false };
     private readonly TextBlock _vectorResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _editPathIndex = new();
+    private readonly ComboBox _joinPathIndex = new();
+    private readonly TextBox _editPointIndex = new() { Text = "0" };
+    private readonly TextBox _editPointX = new() { Text = "0" };
+    private readonly TextBox _editPointY = new() { Text = "0" };
+    private readonly TextBox _joinGap = new() { Text = "2" };
+    private readonly TextBox _simplifyTolerance = new() { Text = "0.1" };
 
     private readonly ComboBox _floatColor = new();
     private readonly ComboBox _floatReplacement = new();
@@ -165,6 +172,14 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("سرعت حرکت بدون بافت (میلی‌متر بر ثانیه)", _travelSpeed));
         panel.Children.Add(Field("فاصلهٔ آفست مسیر (گره؛ مثبت = بیرون)", _offsetDistance));
         panel.Children.Add(_pauseForColorChange);
+        AddHeading(panel, "ویرایش گره‌ها و اتصال مسیرها");
+        panel.Children.Add(Field("مسیر انتخاب‌شده", _editPathIndex));
+        panel.Children.Add(Field("شمارهٔ گره (از صفر)", _editPointIndex));
+        panel.Children.Add(Field("مختصات جدید X", _editPointX));
+        panel.Children.Add(Field("مختصات جدید Y", _editPointY));
+        panel.Children.Add(Field("مسیر دوم برای اتصال", _joinPathIndex));
+        panel.Children.Add(Field("حداکثر فاصله برای اتصال (گره)", _joinGap));
+        panel.Children.Add(Field("تلرانس ساده‌سازی (گره)", _simplifyTolerance));
 
         AddEnumItems(_vectorMode,
         [
@@ -184,6 +199,13 @@ public sealed class CarpetProductionToolsWindow : Window
         actions.Children.Add(CreateButton("بهینه‌سازی ترتیب حرکت", Optimize_Click));
         actions.Children.Add(CreateButton("آفست مسیرهای بسته", OffsetPaths_Click));
         actions.Children.Add(CreateButton("استخراج خط مرکزی", ExtractCenterline_Click));
+        actions.Children.Add(CreateButton("افزودن گره", AddVectorNode_Click));
+        actions.Children.Add(CreateButton("جابه‌جایی گره", MoveVectorNode_Click));
+        actions.Children.Add(CreateButton("حذف گره", DeleteVectorNode_Click));
+        actions.Children.Add(CreateButton("وارونه‌کردن مسیر", ReverseVectorPath_Click));
+        actions.Children.Add(CreateButton("تقسیم مسیر", SplitVectorPath_Click));
+        actions.Children.Add(CreateButton("اتصال دو مسیر", JoinVectorPaths_Click));
+        actions.Children.Add(CreateButton("ساده‌سازی مسیر", SimplifyVectorPath_Click));
         actions.Children.Add(CreateButton("ذخیرهٔ مسیر SVG", ExportSvg_Click));
         actions.Children.Add(CreateButton("ذخیرهٔ G-code عمومی", ExportGCode_Click));
         panel.Children.Add(actions);
@@ -445,6 +467,7 @@ public sealed class CarpetProductionToolsWindow : Window
                 MinimumComponentKnots = minimum
             });
             _vectorPaths = result.Paths;
+            RefreshVectorPathSelectors();
             _vectorResult.Text =
                 $"تعداد ناحیه‌ها: {result.ComponentCount:N0}\n" +
                 $"ناحیه‌های کوچک حذف‌شده: {result.OmittedSmallComponentCount:N0}\n" +
@@ -478,6 +501,7 @@ public sealed class CarpetProductionToolsWindow : Window
                     TravelSpeedMmPerSecond = travelSpeed
                 });
             _vectorPaths = result.Paths;
+            RefreshVectorPathSelectors();
             _vectorResult.Text =
                 $"مسیرها: {_vectorPaths.Count:N0}\n" +
                 $"حرکت بدون بافت قبل: {result.BeforeTravelLengthMm:N1} میلی‌متر\n" +
@@ -494,6 +518,189 @@ public sealed class CarpetProductionToolsWindow : Window
         {
             ShowError("خطا در بهینه‌سازی مسیر", exception);
         }
+    }
+
+    private void RefreshVectorPathSelectors()
+    {
+        _editPathIndex.Items.Clear();
+        _joinPathIndex.Items.Clear();
+        for (var index = 0; index < _vectorPaths.Count; index++)
+        {
+            var path = _vectorPaths[index];
+            var label = $"{index}: {path.Kind}، {path.Points.Count} گره، رنگ {path.PaletteIndex}";
+            _editPathIndex.Items.Add(new ComboBoxItem { Content = label, Tag = index });
+            _joinPathIndex.Items.Add(new ComboBoxItem { Content = label, Tag = index });
+        }
+        if (_vectorPaths.Count > 0)
+        {
+            _editPathIndex.SelectedIndex = 0;
+            _joinPathIndex.SelectedIndex = _vectorPaths.Count > 1 ? 1 : 0;
+        }
+    }
+
+    private int SelectedVectorPathIndex(ComboBox combo) =>
+        combo.SelectedItem is ComboBoxItem { Tag: int value } ? value : -1;
+
+    private bool TryGetSelectedVectorPath(out int pathIndex, out CarpetVectorPath path)
+    {
+        pathIndex = SelectedVectorPathIndex(_editPathIndex);
+        if ((uint)pathIndex >= (uint)_vectorPaths.Count)
+        {
+            path = null!;
+            _vectorResult.Text = "ابتدا مسیرها را بسازید و یک مسیر انتخاب کنید.";
+            return false;
+        }
+        path = _vectorPaths[pathIndex];
+        return true;
+    }
+
+    private bool TryGetPointIndex(CarpetVectorPath path, out int index)
+    {
+        if (TryReadInt(_editPointIndex, "شمارهٔ گره", out index) &&
+            (uint)index < (uint)path.Points.Count)
+            return true;
+        _vectorResult.Text = $"شمارهٔ گره باید بین صفر و {path.Points.Count - 1} باشد.";
+        return false;
+    }
+
+    private void AddVectorNode_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetSelectedVectorPath(out var pathIndex, out var path) ||
+            !TryGetPointIndex(path, out var index) ||
+            !TryReadCoordinate(_editPointX, "مختصات X", out var x) ||
+            !TryReadCoordinate(_editPointY, "مختصات Y", out var y))
+            return;
+        try
+        {
+            var segment = Math.Min(index, path.Points.Count - 2);
+            var edited = CarpetVectorPathEditor.AddPoint(path, segment,
+                new CarpetVectorPoint(x, y), _document.Grid.Width, _document.Grid.Height);
+            ReplaceVectorPath(pathIndex, edited);
+            _vectorResult.Text = $"گره پس از شمارهٔ {segment} افزوده شد؛ مسیر اکنون {edited.Points.Count} گره دارد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("افزودن گره ناموفق بود", exception);
+        }
+    }
+
+    private void MoveVectorNode_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetSelectedVectorPath(out var pathIndex, out var path) ||
+            !TryGetPointIndex(path, out var index) ||
+            !TryReadCoordinate(_editPointX, "مختصات X", out var x) ||
+            !TryReadCoordinate(_editPointY, "مختصات Y", out var y))
+            return;
+        try
+        {
+            var edited = CarpetVectorPathEditor.MovePoint(path, index,
+                new CarpetVectorPoint(x, y), _document.Grid.Width, _document.Grid.Height);
+            ReplaceVectorPath(pathIndex, edited);
+            _vectorResult.Text = $"گره {index} جابه‌جا شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("جابه‌جایی گره ناموفق بود", exception);
+        }
+    }
+
+    private void DeleteVectorNode_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetSelectedVectorPath(out var pathIndex, out var path) ||
+            !TryGetPointIndex(path, out var index))
+            return;
+        try
+        {
+            var edited = CarpetVectorPathEditor.RemovePoint(path, index);
+            ReplaceVectorPath(pathIndex, edited);
+            _vectorResult.Text = $"گره {index} حذف شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("حذف گره ناموفق بود", exception);
+        }
+    }
+
+    private void ReverseVectorPath_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetSelectedVectorPath(out var pathIndex, out var path)) return;
+        ReplaceVectorPath(pathIndex, CarpetVectorPathEditor.Reverse(path));
+        _vectorResult.Text = "جهت مسیر انتخاب‌شده وارونه شد.";
+    }
+
+    private void SplitVectorPath_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetSelectedVectorPath(out var pathIndex, out var path) ||
+            !TryGetPointIndex(path, out var index))
+            return;
+        try
+        {
+            var split = CarpetVectorPathEditor.Split(path, index);
+            var paths = _vectorPaths.ToList();
+            paths[pathIndex] = split.First;
+            paths.Insert(pathIndex + 1, split.Second);
+            _vectorPaths = paths.AsReadOnly();
+            RefreshVectorPathSelectors();
+            _editPathIndex.SelectedIndex = pathIndex;
+            _vectorResult.Text = $"مسیر در گره {index} به دو مسیر مستقل تقسیم شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("تقسیم مسیر ناموفق بود", exception);
+        }
+    }
+
+    private void JoinVectorPaths_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetSelectedVectorPath(out var firstIndex, out var first)) return;
+        var secondIndex = SelectedVectorPathIndex(_joinPathIndex);
+        if ((uint)secondIndex >= (uint)_vectorPaths.Count || firstIndex == secondIndex)
+        {
+            _vectorResult.Text = "برای اتصال باید دو مسیر متفاوت انتخاب شوند.";
+            return;
+        }
+        if (!TryReadDouble(_joinGap, "حداکثر فاصلهٔ اتصال", out var gap)) return;
+        try
+        {
+            var joined = CarpetVectorPathEditor.Join(first, _vectorPaths[secondIndex], gap);
+            var paths = _vectorPaths.ToList();
+            paths[firstIndex] = joined;
+            paths.RemoveAt(secondIndex);
+            _vectorPaths = paths.AsReadOnly();
+            RefreshVectorPathSelectors();
+            _editPathIndex.SelectedIndex = Math.Min(firstIndex, _vectorPaths.Count - 1);
+            _vectorResult.Text = "دو مسیر به یک مسیر باز متصل شدند.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("اتصال مسیرها ناموفق بود", exception);
+        }
+    }
+
+    private void SimplifyVectorPath_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetSelectedVectorPath(out var pathIndex, out var path) ||
+            !TryReadDouble(_simplifyTolerance, "تلرانس ساده‌سازی", out var tolerance))
+            return;
+        try
+        {
+            var edited = CarpetVectorPathEditor.Simplify(path, tolerance);
+            ReplaceVectorPath(pathIndex, edited);
+            _vectorResult.Text = $"ساده‌سازی انجام شد؛ تعداد گره‌ها از {path.Points.Count} به {edited.Points.Count} رسید.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("ساده‌سازی مسیر ناموفق بود", exception);
+        }
+    }
+
+    private void ReplaceVectorPath(int index, CarpetVectorPath path)
+    {
+        var paths = _vectorPaths.ToArray();
+        paths[index] = path;
+        _vectorPaths = Array.AsReadOnly(paths);
+        RefreshVectorPathSelectors();
+        _editPathIndex.SelectedIndex = index;
     }
 
     private void OffsetPaths_Click(object sender, RoutedEventArgs e)
@@ -522,6 +729,7 @@ public sealed class CarpetProductionToolsWindow : Window
                 }
             }
             _vectorPaths = output.AsReadOnly();
+            RefreshVectorPathSelectors();
             _vectorResult.Text += $"\nآفست روی {offsetCount:N0} مسیر بسته اعمال شد.";
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -549,6 +757,7 @@ public sealed class CarpetProductionToolsWindow : Window
         {
             var result = CarpetSkeletonizer.Create(_document.Grid, selected, background);
             _vectorPaths = result.CenterlinePaths;
+            RefreshVectorPathSelectors();
             _vectorResult.Text =
                 $"تعداد گره‌های خط مرکزی: {result.SkeletonPixelCount:N0}\n" +
                 $"تعداد مسیرهای خط مرکزی: {_vectorPaths.Count:N0}\n" +
