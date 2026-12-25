@@ -15,16 +15,16 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
     {
         ArgumentNullException.ThrowIfNull(reference);
         ArgumentNullException.ThrowIfNull(candidate);
-        Title = "Carpet resize quality comparison";
+        Title = "مقایسهٔ کیفیت تغییر اندازهٔ فرش";
         Width = 1180; Height = 860; MinWidth = 820; MinHeight = 620;
         Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
         Foreground = Brushes.White;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         if (reference.Grid.Width != candidate.Grid.Width || reference.Grid.Height != candidate.Grid.Height)
-            throw new ArgumentException("The two projects must have identical knot-grid dimensions. Resize both maps to the same dimensions before comparing.");
+            throw new ArgumentException("ابعاد شبکهٔ گره در دو پروژه باید یکسان باشد. پیش از مقایسه، اندازهٔ هر دو نقشه را یکسان کنید.");
         if (!reference.Palette.ToArray().SequenceEqual(candidate.Palette.ToArray()))
-            throw new ArgumentException("The two projects must use the same palette colors in the same order.");
+            throw new ArgumentException("هر دو پروژه باید رنگ‌های پالت یکسان و با ترتیب یکسان داشته باشند.");
 
         // Automatically inferred regions are shown as review-only proposals. Saved regions remain
         // authoritative; identical proposals are not duplicated in the report.
@@ -38,45 +38,45 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
             s.Region.Name, s.Region.Kind, s.Region.X, s.Region.Y, s.Region.Width, s.Region.Height)).ToHashSet();
         var regionsForReport = reference.Regions.Concat(suggestions.Select(s => s.Region));
         var report = CarpetResizeQualityAnalyzer.Analyze(reference.Grid, candidate.Grid, 1, regionsForReport);
-        var root = new DockPanel { Margin = new Thickness(18) };
+        var root = new DockPanel { Margin = new Thickness(18), FlowDirection = FlowDirection.RightToLeft };
         var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        heading.Children.Add(new TextBlock { Text = "RESIZE QUALITY REPORT", FontSize = 21, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)) });
-        heading.Children.Add(new TextBlock { Text = $"Both maps: {reference.Grid.Width:N0} × {reference.Grid.Height:N0} knots | Exact palette-index comparison", Margin = new Thickness(0, 5, 0, 0), Foreground = Brushes.LightGray });
+        heading.Children.Add(new TextBlock { Text = "گزارش کیفیت تغییر اندازه", FontSize = 21, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)) });
+        heading.Children.Add(new TextBlock { Text = $"ابعاد هر دو نقشه: {reference.Grid.Width:N0} × {reference.Grid.Height:N0} گره | مقایسهٔ دقیق شناسهٔ رنگ‌ها", Margin = new Thickness(0, 5, 0, 0), Foreground = Brushes.LightGray });
         DockPanel.SetDock(heading, Dock.Top); root.Children.Add(heading);
 
-        var footer = new TextBlock { Text = "Regional scores compare identical knot coordinates in each map. Boundary continuity is a structural diagnostic, not an artistic-quality score. Suggested regions should be visually reviewed.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightGray, Margin = new Thickness(0, 12, 0, 0) };
+        var footer = new TextBlock { Text = "امتیاز بخش‌ها مختصات یکسان گره‌ها را مقایسه می‌کند. پیوستگی مرزها شاخص ساختاری است، نه امتیاز زیبایی‌شناختی. بخش‌های پیشنهادی باید چشمی بازبینی شوند.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightGray, Margin = new Thickness(0, 12, 0, 0) };
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
 
-        var content = new Grid();
+        var content = new Grid { FlowDirection = FlowDirection.LeftToRight };
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        content.Children.Add(CreatePreview(reference, referenceLabel, "ORIGINAL / REFERENCE"));
-        var candidatePanel = CreatePreview(candidate, candidateLabel, "RESIZED / CANDIDATE");
+        content.Children.Add(CreatePreview(reference, referenceLabel, "نقشهٔ اصلی / مرجع"));
+        var candidatePanel = CreatePreview(candidate, candidateLabel, "نقشهٔ تغییراندازه‌یافته / نامزد");
         Grid.SetColumn(candidatePanel, 1); content.Children.Add(candidatePanel);
 
-        var metrics = new Grid { Margin = new Thickness(0, 12, 0, 0) };
+        var metrics = new Grid { Margin = new Thickness(0, 12, 0, 0), FlowDirection = FlowDirection.RightToLeft };
         metrics.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         metrics.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         for (var row = 0; row < 5; row++) metrics.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        AddMetric(metrics, 0, 0, "Exact knot match", $"{report.ExactMatchPercent:0.00}%");
-        AddMetric(metrics, 0, 1, "Outer border match", $"{report.BorderExactMatchPercent:0.00}%");
-        AddMetric(metrics, 1, 0, "Horizontal transitions", $"{report.ReferenceHorizontalTransitions:N0} → {report.CandidateHorizontalTransitions:N0} (Δ {report.HorizontalTransitionDifference:N0})");
-        AddMetric(metrics, 1, 1, "Vertical transitions", $"{report.ReferenceVerticalTransitions:N0} → {report.CandidateVerticalTransitions:N0} (Δ {report.VerticalTransitionDifference:N0})");
-        AddMetric(metrics, 2, 0, "Row-to-row boundary continuity", $"{report.ReferenceHorizontalSeamContinuityPercent:0.0}% → {report.CandidateHorizontalSeamContinuityPercent:0.0}%");
-        AddMetric(metrics, 2, 1, "Column-to-column boundary continuity", $"{report.ReferenceVerticalSeamContinuityPercent:0.0}% → {report.CandidateVerticalSeamContinuityPercent:0.0}%");
-        AddMetric(metrics, 3, 0, "Used palette colors", $"{report.ReferenceUsedColors:N0} → {report.CandidateUsedColors:N0}", 2);
+        AddMetric(metrics, 0, 0, "تطابق دقیق گره‌ها", $"{report.ExactMatchPercent:0.00}%");
+        AddMetric(metrics, 0, 1, "تطابق حاشیهٔ بیرونی", $"{report.BorderExactMatchPercent:0.00}%");
+        AddMetric(metrics, 1, 0, "تغییرات افقی", $"{report.ReferenceHorizontalTransitions:N0} → {report.CandidateHorizontalTransitions:N0} (Δ {report.HorizontalTransitionDifference:N0})");
+        AddMetric(metrics, 1, 1, "تغییرات عمودی", $"{report.ReferenceVerticalTransitions:N0} → {report.CandidateVerticalTransitions:N0} (Δ {report.VerticalTransitionDifference:N0})");
+        AddMetric(metrics, 2, 0, "پیوستگی مرز بین ردیف‌ها", $"{report.ReferenceHorizontalSeamContinuityPercent:0.0}% → {report.CandidateHorizontalSeamContinuityPercent:0.0}%");
+        AddMetric(metrics, 2, 1, "پیوستگی مرز بین ستون‌ها", $"{report.ReferenceVerticalSeamContinuityPercent:0.0}% → {report.CandidateVerticalSeamContinuityPercent:0.0}%");
+        AddMetric(metrics, 3, 0, "تعداد رنگ‌های استفاده‌شده", $"{report.ReferenceUsedColors:N0} → {report.CandidateUsedColors:N0}", 2);
 
-        var regionalPanel = new StackPanel { Margin = new Thickness(4) };
-        regionalPanel.Children.Add(new TextBlock { Text = "REGIONAL QUALITY", Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)), FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 8, 2, 4) });
+        var regionalPanel = new StackPanel { Margin = new Thickness(4), FlowDirection = FlowDirection.RightToLeft };
+        regionalPanel.Children.Add(new TextBlock { Text = "کیفیت بخش‌های فرش", Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)), FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 8, 2, 4) });
         if (report.RegionMetrics.Count == 0)
-            regionalPanel.Children.Add(new TextBlock { Text = "No saved semantic regions. Add or accept region suggestions to enable this breakdown.", Foreground = Brushes.LightGray, TextWrapping = TextWrapping.Wrap });
+            regionalPanel.Children.Add(new TextBlock { Text = "هنوز بخشی ثبت نشده است. برای مشاهدهٔ این گزارش، بخش‌ها را اضافه یا پیشنهادهای شناسایی‌شده را تأیید کنید.", Foreground = Brushes.LightGray, TextWrapping = TextWrapping.Wrap });
         foreach (var region in report.RegionMetrics)
         {
             var key = (region.Name, region.Kind, region.X, region.Y, region.Width, region.Height);
             var isSuggested = suggestedKeys.Contains(key);
-            var prefix = isSuggested ? "SUGGESTED — REVIEW: " : "SAVED REGION: ";
+            var prefix = isSuggested ? "پیشنهادی — نیازمند بازبینی: " : "بخش ثبت‌شده: ";
             regionalPanel.Children.Add(new TextBlock
             {
                 Text = $"{prefix}{region.Name} ({region.Kind}) — exact match {region.ExactMatchPercent:0.0}% | H transitions {region.ReferenceHorizontalTransitions:N0} → {region.CandidateHorizontalTransitions:N0} | V transitions {region.ReferenceVerticalTransitions:N0} → {region.CandidateVerticalTransitions:N0}",
@@ -91,7 +91,7 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
                     s.Region.Width == region.Width && s.Region.Height == region.Height);
                 regionalPanel.Children.Add(new TextBlock
                 {
-                    Text = $"Heuristic confidence: {suggestion.Confidence:P0}. {suggestion.Evidence}",
+                    Text = $"اطمینان الگوریتم: {suggestion.Confidence:P0}. {suggestion.Evidence}",
                     Foreground = Brushes.LightGray,
                     FontSize = 11,
                     TextWrapping = TextWrapping.Wrap,
@@ -115,12 +115,12 @@ public sealed class CarpetResizeQualityComparisonWindow : Window
 
     private static FrameworkElement CreatePreview(CarpetDocument document, string fileName, string label)
     {
-        var panel = new DockPanel { Margin = new Thickness(5) };
+        var panel = new DockPanel { Margin = new Thickness(5), FlowDirection = FlowDirection.RightToLeft };
         var title = new StackPanel { Margin = new Thickness(4, 0, 4, 6) };
         title.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)) });
         title.Children.Add(new TextBlock { Text = fileName, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Brushes.LightGray });
         DockPanel.SetDock(title, Dock.Top); panel.Children.Add(title);
-        var image = new Image { Source = CarpetRenderer.Render(document), Stretch = Stretch.Uniform, SnapsToDevicePixels = true };
+        var image = new Image { Source = CarpetRenderer.Render(document), Stretch = Stretch.Uniform, SnapsToDevicePixels = true, FlowDirection = FlowDirection.LeftToRight };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
         panel.Children.Add(new Border { Background = new SolidColorBrush(Color.FromRgb(13, 32, 56)), Padding = new Thickness(8), Child = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = image } });
         return panel;
