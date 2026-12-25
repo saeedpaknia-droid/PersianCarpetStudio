@@ -42,12 +42,22 @@ public static class CarpetSkeletonizer
 
         var width = source.Width;
         var height = source.Height;
+        // A one-cell empty border allows edge-touching carpet regions to be thinned
+        // exactly like interior regions instead of treating the image frame as a wall.
+        var paddedWidth = checked(width + 2);
+        var paddedHeight = checked(height + 2);
+        var paddedMask = new bool[checked(paddedWidth * paddedHeight)];
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+            paddedMask[(y + 1) * paddedWidth + x + 1] =
+                source.GetColorIndex(x, y) == foregroundPaletteIndex;
+
+        var iterations = Thin(paddedMask, paddedWidth, paddedHeight, cancellationToken);
         var mask = new bool[checked(width * height)];
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
-            mask[y * width + x] = source.GetColorIndex(x, y) == foregroundPaletteIndex;
+            mask[y * width + x] = paddedMask[(y + 1) * paddedWidth + x + 1];
 
-        var iterations = Thin(mask, width, height, cancellationToken);
         var output = new KnotGrid(width, height, backgroundPaletteIndex);
         var count = 0;
         for (var index = 0; index < mask.Length; index++)
