@@ -5,7 +5,7 @@
         MinHeight="700" MinWidth="1120" WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
         UseLayoutRounding="True" SnapsToDevicePixels="True" Background="{StaticResource CanvasBackground}"
         Foreground="#FFF1EEE8" PreviewKeyDown="MainWindow_PreviewKeyDown">
-    <Grid Margin="12">
+    <Grid Margin="12" FlowDirection="LeftToRight">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -27,32 +27,118 @@
                     <TextBlock Text="ویرایش دقیق • حفظ رنگ‌ها • خروجی حرفه‌ای" Foreground="{StaticResource TextSecondary}" FontSize="11" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
-            <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="10" Padding="7" Margin="0,0,0,5">
-                <WrapPanel VerticalAlignment="Center">
-                    <Button Content="تصویر جدید / باز کردن تصویر" Padding="14,8" Click="OpenImage_Click"/>
-                    <Button Content="باز کردن پروژه" Padding="14,8" Click="OpenProject_Click"/>
-                    <Button Content="ذخیره پروژه" Padding="14,8" Click="SaveProject_Click"/>
-                    <Border Width="1" Height="26" Margin="8,3" Background="{StaticResource PanelBorder}"/>
-                    <Button Content="خروجی تصویر" Click="ExportImage_Click"/>
-                    <Button Content="خروجی ناحیه انتخاب‌شده" Click="ExportSelection_Click"/>
-                    <Button Content="خروجی بخش‌ها" Click="ExportAllRegions_Click"/>
-                    <Button Content="پیش‌نمایش چاپ" Click="PrintPreview_Click"/>
-                    <Button Content="چاپ / PDF" Click="Print_Click"/>
+            <Menu FlowDirection="RightToLeft" Margin="2,0,2,6">
+                <MenuItem Header="فایل">
+                    <MenuItem Header="تصویر جدید / باز کردن تصویر" Click="OpenImage_Click"/>
+                    <MenuItem Header="باز کردن پروژه" Click="OpenProject_Click"/>
+                    <MenuItem Header="ذخیره پروژه" Click="SaveProject_Click"/>
+                    <Separator/>
+                    <MenuItem Header="خروجی تصویر" Click="ExportImage_Click"/>
+                    <MenuItem Header="خروجی انتخاب" Click="ExportSelection_Click"/>
+                    <MenuItem Header="خروجی بخش‌ها" Click="ExportAllRegions_Click"/>
+                    <Separator/>
+                    <MenuItem Header="پیش‌نمایش چاپ" Click="PrintPreview_Click"/>
+                    <MenuItem Header="چاپ / PDF" Click="Print_Click"/>
+                </MenuItem>
+                <MenuItem Header="ویرایش">
+                    <MenuItem Header="واگرد" InputGestureText="Ctrl+Z" Click="Undo_Click"/>
+                    <MenuItem Header="ازنو" InputGestureText="Ctrl+Y" Click="Redo_Click"/>
+                    <MenuItem Header="کپی انتخاب" Click="CopySelection_Click"/>
+                    <MenuItem Header="برش انتخاب" Click="CutSelection_Click"/>
+                    <MenuItem Header="چسباندن انتخاب" Click="PasteSelection_Click"/>
+                </MenuItem>
+                <MenuItem Header="نمایش">
+                    <MenuItem Header="نمایش کامل نقشه" InputGestureText="Ctrl+0" Click="FitMap_Click"/>
+                    <MenuItem Header="بزرگ‌نمایی" InputGestureText="Ctrl++" Click="ZoomIn_Click"/>
+                    <MenuItem Header="کوچک‌نمایی" InputGestureText="Ctrl+-" Click="ZoomOut_Click"/>
+                    <MenuItem Header="بازنشانی بزرگ‌نمایی" Click="ResetZoom_Click"/>
+                    <MenuItem Header="پیش‌نمایش سه‌بعدی" Click="Preview3D_Click"/>
+                </MenuItem>
+                <MenuItem Header="طراحی">
+                    <MenuItem Header="مداد گره" Click="Pencil_Click"/>
+                    <MenuItem Header="نمونه‌بردار رنگ" Click="Eyedropper_Click"/>
+                    <MenuItem Header="رنگ‌آمیزی ناحیه" Click="FloodFill_Click"/>
+                    <MenuItem Header="انتخاب مستطیلی" Click="Selection_Click"/>
+                    <MenuItem Header="لغو انتخاب" Click="ClearSelection_Click"/>
+                </MenuItem>
+                <MenuItem Header="ابزارها">
+                    <MenuItem Header="تحلیل نقشه" Click="Analyze_Click"/>
+                    <MenuItem Header="تغییر اندازه هوشمند" Click="SmartResize_Click"/>
+                    <MenuItem Header="بزرگ‌نمایی آزمایشی هوش مصنوعی" Click="ReconstructWithAiModel_Click"/>
+                    <MenuItem Header="مدیریت نخ و موجودی" Click="ManageYarnProfiles_Click"/>
+                </MenuItem>
+            </Menu>
+            <Border FlowDirection="RightToLeft" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="10" Padding="7" Margin="0,0,0,5">
+                <WrapPanel VerticalAlignment="Center" FlowDirection="RightToLeft">
+                    <Button Style="{StaticResource ToolbarButton}" ToolTip="ساخت نقشه از تصویر (BMP / PNG)" Click="OpenImage_Click">
+                        <StackPanel><TextBlock Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets" FontSize="21"/><TextBlock Text="تصویر جدید" FontSize="10"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButton}" ToolTip="باز کردن پروژه pcstudio" Click="OpenProject_Click">
+                        <StackPanel><TextBlock Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets" FontSize="21"/><TextBlock Text="باز کردن پروژه" FontSize="10"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButton}" ToolTip="ذخیره پروژه" Click="SaveProject_Click">
+                        <StackPanel><TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="21"/><TextBlock Text="ذخیره" FontSize="10"/></StackPanel>
+                    </Button>
+                    <Border Width="1" Height="38" Margin="7,3" Background="{StaticResource PanelBorder}"/>
+                    <Button Style="{StaticResource ToolbarButton}" ToolTip="خروجی تصویر" Click="ExportImage_Click">
+                        <StackPanel><TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="21"/><TextBlock Text="خروجی تصویر" FontSize="10"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButton}" ToolTip="خروجی انتخاب" Click="ExportSelection_Click">
+                        <StackPanel><TextBlock Text="&#xE8B0;" FontFamily="Segoe MDL2 Assets" FontSize="21"/><TextBlock Text="خروجی انتخاب" FontSize="10"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButton}" ToolTip="خروجی بخش‌ها" Click="ExportAllRegions_Click">
+                        <StackPanel><TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="21"/><TextBlock Text="خروجی بخش‌ها" FontSize="10"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButton}" ToolTip="پیش‌نمایش چاپ" Click="PrintPreview_Click">
+                        <StackPanel><TextBlock Text="&#xE8A1;" FontFamily="Segoe MDL2 Assets" FontSize="21"/><TextBlock Text="پیش‌نمایش چاپ" FontSize="10"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButton}" ToolTip="چاپ یا ذخیره PDF" Click="Print_Click">
+                        <StackPanel><TextBlock Text="&#xE749;" FontFamily="Segoe MDL2 Assets" FontSize="21"/><TextBlock Text="چاپ / PDF" FontSize="10"/></StackPanel>
+                    </Button>
                 </WrapPanel>
             </Border>
-            <Border Background="#FF0A1B30" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="5">
-                <WrapPanel VerticalAlignment="Center">
-                    <TextBlock Text="نمایش" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="9,0,8,0"/>
-                    <Button Content="نمایش کامل نقشه" ToolTip="نمایش کامل نقشه در فضای کار (Ctrl+0)" Click="FitMap_Click"/>
-                    <Button Content="کوچک‌نمایی −" ToolTip="کوچک‌نمایی (Ctrl+-)" Click="ZoomOut_Click"/>
-                    <Button Content="بزرگ‌نمایی +" ToolTip="بزرگ‌نمایی (Ctrl++)" Click="ZoomIn_Click"/>
-                    <Button Content="بازنشانی بزرگ‌نمایی (۱۰۰٪)" Click="ResetZoom_Click"/>
-                    <Border Width="1" Height="24" Margin="8,3" Background="{StaticResource PanelBorder}"/>
-                    <TextBlock Text="ویرایش" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="5,0,8,0"/>
-                    <Button Content="واگرد" Click="Undo_Click"/>
-                    <Button Content="ازنو" Click="Redo_Click"/>
-                    <Button Content="پیش‌نمایش سه‌بعدی" Click="Preview3D_Click"/>
-                    <Button Content="تحلیل نقشه" Click="Analyze_Click"/>
+            <Border FlowDirection="RightToLeft" Background="#FF0A1B30" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="5">
+                <WrapPanel VerticalAlignment="Center" FlowDirection="RightToLeft">
+                    <TextBlock Text="نمایش" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="9,0,5,0"/>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="نمایش کامل نقشه (Ctrl+0)" Click="FitMap_Click">
+                        <StackPanel><TextBlock Text="&#xE740;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="نمای کامل" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="کوچک‌نمایی (Ctrl+-)" Click="ZoomOut_Click">
+                        <StackPanel><TextBlock Text="&#xE71F;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="کوچک‌نمایی" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="بزرگ‌نمایی (Ctrl++)" Click="ZoomIn_Click">
+                        <StackPanel><TextBlock Text="&#xE8A3;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="بزرگ‌نمایی" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="بازنشانی بزرگ‌نمایی" Click="ResetZoom_Click">
+                        <StackPanel><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="۱۰۰٪" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Border Width="1" Height="36" Margin="5,3" Background="{StaticResource PanelBorder}"/>
+                    <TextBlock Text="ابزارها" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="5,0"/>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="انتخاب مستطیلی" Click="Selection_Click">
+                        <StackPanel><TextBlock Text="&#xE8B0;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="انتخاب" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="مداد گره" Click="Pencil_Click">
+                        <StackPanel><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="مداد" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="نمونه‌بردار رنگ" Click="Eyedropper_Click">
+                        <StackPanel><TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="نمونه‌رنگ" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="رنگ‌آمیزی ناحیه" Click="FloodFill_Click">
+                        <StackPanel><TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="پرکردن" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Border Width="1" Height="36" Margin="5,3" Background="{StaticResource PanelBorder}"/>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="واگرد" Click="Undo_Click">
+                        <StackPanel><TextBlock Text="&#xE7A7;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="واگرد" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="ازنو" Click="Redo_Click">
+                        <StackPanel><TextBlock Text="&#xE7A6;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="ازنو" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="پیش‌نمایش سه‌بعدی" Click="Preview3D_Click">
+                        <StackPanel><TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="نمای ۳بعدی" FontSize="9"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolbarButtonSmall}" ToolTip="تحلیل نقشه" Click="Analyze_Click">
+                        <StackPanel><TextBlock Text="&#xE9D2;" FontFamily="Segoe MDL2 Assets" FontSize="19"/><TextBlock Text="تحلیل" FontSize="9"/></StackPanel>
+                    </Button>
                 </WrapPanel>
             </Border>
         </StackPanel>
@@ -62,7 +148,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="306"/>
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="0,0,10,0">
+            <Border Grid.Column="0" FlowDirection="RightToLeft" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="0,0,10,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,12">
@@ -131,7 +217,7 @@
                 </StackPanel>
                 </ScrollViewer>
             </Border>
-            <Border Grid.Column="1" Background="#FF07111E" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="11" Padding="9">
+            <Border Grid.Column="1" FlowDirection="LeftToRight" Background="#FF07111E" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="11" Padding="9">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -155,18 +241,12 @@
                 </ScrollViewer>
                 </Grid>
             </Border>
-            <Border Grid.Column="2" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="10,0,0,0">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel>
-                    <TextBlock Text="پروژه" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
-                    <TextBlock Text="نام" Foreground="#FFB8BEC8"/>
-                    <TextBlock x:Name="ProjectNameValue" Text="—" Margin="0,3,0,10" TextWrapping="Wrap"/>
-                    <TextBlock Text="عرض (گره)" Foreground="#FFB8BEC8"/>
-                    <TextBlock x:Name="WidthValue" Text="—" Margin="0,3,0,8"/>
-                    <TextBlock Text="ارتفاع (گره)" Foreground="#FFB8BEC8"/>
-                    <TextBlock x:Name="HeightValue" Text="—" Margin="0,3,0,8"/>
-                    <TextBlock Text="تعداد رنگ‌های پالت" Foreground="#FFB8BEC8"/>
-                    <TextBlock x:Name="PaletteValue" Text="—" Margin="0,3,0,12"/>
+            <Border Grid.Column="2" FlowDirection="RightToLeft" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="10,0,0,0">
+                <TabControl SelectedIndex="0" FlowDirection="RightToLeft" Margin="0,0,0,2">
+                    <TabControl SelectedIndex="0" FlowDirection="RightToLeft" Margin="0,0,0,2">
+                        <TabItem Header="رنگ‌ها" ToolTip="مدیریت پالت و شماره رنگ‌ها">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="4">
                     <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,10">
                         <StackPanel>
                             <TextBlock Text="نمای کلی پالت" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Margin="0,0,0,5"/>
@@ -185,19 +265,13 @@
                     <Button Content="اعمال رنگ به گره‌های انتخاب‌شده" Padding="7" Margin="0,2,0,4" Click="ApplyPaletteColor_Click"/>
                     <Button Content="افزودن این رنگ به پالت" Padding="7" Margin="0,2,0,4" Click="AddPaletteColor_Click"/>
                     <Button Content="حذف رنگ انتخاب‌شده (در صورت عدم استفاده)" Padding="7" Margin="0,2,0,4" Click="RemoveUnusedPaletteColor_Click"/>
-                    <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,10">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,5">
-                                <TextBlock Text="پیش‌نمایش برجستگی سه‌بعدی" Foreground="{StaticResource AccentBrush}" FontWeight="Bold"/>
-                                <TextBlock Text="زنده" Foreground="#FF9BC9A8" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right"/>
-                            </DockPanel>
-                            <Border Background="#FF090F19" CornerRadius="6" Padding="4">
-                                <ContentControl x:Name="Carpet3DThumbnailHost" MinHeight="120"/>
-                            </Border>
-                            <TextBlock Text="نمایش سبک و نمونه‌برداری‌شده از برجستگی؛ نقشه گره‌ها و شماره رنگ‌های اصلی تغییر نمی‌کنند." Foreground="{StaticResource TextSecondary}" FontSize="9" TextWrapping="Wrap" Margin="0,6,0,4"/>
-                            <Button Content="باز کردن نمای سه‌بعدی تعاملی" Click="Preview3D_Click"/>
-                        </StackPanel>
-                    </Border>
+
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="بخش‌ها و لایه‌ها" ToolTip="مدیریت ترنج، لچک، حاشیه و نواحی فرش">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="4">
                     <Separator Margin="0,6"/>
                     <TextBlock Text="بخش‌های فرش" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,6"/>
                     <TextBox x:Name="RegionNameBox" Text="ترنج" Margin="0,2,0,5" Padding="5"/>
@@ -256,6 +330,37 @@
                     <Button Content="ساخت قاب داخلی در بخش انتخاب‌شده" Padding="8" Margin="0,2,0,5" Click="CreateInnerFrame_Click"/>
                     <Button Content="حذف بخش انتخاب‌شده" Padding="8" Margin="0,2,0,5" Click="RemoveRegion_Click"/>
                     <TextBlock x:Name="RegionCountValue" Text="بخش‌ها: ۰" Foreground="#FFB8BEC8" Margin="0,3,0,8"/>
+
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="تنظیمات" ToolTip="مشخصات پروژه، پیش‌نمایش، تغییر اندازه و مصرف نخ">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="4">
+                    <TextBlock Text="پروژه" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
+                    <TextBlock Text="نام" Foreground="#FFB8BEC8"/>
+                    <TextBlock x:Name="ProjectNameValue" Text="—" Margin="0,3,0,10" TextWrapping="Wrap"/>
+                    <TextBlock Text="عرض (گره)" Foreground="#FFB8BEC8"/>
+                    <TextBlock x:Name="WidthValue" Text="—" Margin="0,3,0,8"/>
+                    <TextBlock Text="ارتفاع (گره)" Foreground="#FFB8BEC8"/>
+                    <TextBlock x:Name="HeightValue" Text="—" Margin="0,3,0,8"/>
+                    <TextBlock Text="تعداد رنگ‌های پالت" Foreground="#FFB8BEC8"/>
+                    <TextBlock x:Name="PaletteValue" Text="—" Margin="0,3,0,12"/>
+
+                    <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,10">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,5">
+                                <TextBlock Text="پیش‌نمایش برجستگی سه‌بعدی" Foreground="{StaticResource AccentBrush}" FontWeight="Bold"/>
+                                <TextBlock Text="زنده" Foreground="#FF9BC9A8" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Border Background="#FF090F19" CornerRadius="6" Padding="4">
+                                <ContentControl x:Name="Carpet3DThumbnailHost" MinHeight="120"/>
+                            </Border>
+                            <TextBlock Text="نمایش سبک و نمونه‌برداری‌شده از برجستگی؛ نقشه گره‌ها و شماره رنگ‌های اصلی تغییر نمی‌کنند." Foreground="{StaticResource TextSecondary}" FontSize="9" TextWrapping="Wrap" Margin="0,6,0,4"/>
+                            <Button Content="باز کردن نمای سه‌بعدی تعاملی" Click="Preview3D_Click"/>
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock Text="تغییر اندازه شبکه (نزدیک‌ترین همسایه)" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,8"/>
                     <TextBlock Text="عرض جدید"/>
                     <TextBox x:Name="ResizeWidthBox" Text="1000" Margin="0,3,0,7" Padding="5"/>
@@ -276,6 +381,7 @@
                     <TextBlock Text="لایه‌های قاب مستطیلی را تشخیص می‌دهد و ضخامت بالا، پایین، چپ و راست را بدون تغییر نقشه گره گزارش می‌کند." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,4,2,2"/>
                     <Button Content="مقایسه کیفیت تغییر اندازه (دو پروژه)" Padding="9" Margin="0,5,0,0" Click="CompareResizeQuality_Click"/>
                     <Separator Margin="0,10"/>
+
                     <TextBlock Text="مصرف نخ" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,6"/>
                     <TextBlock Text="کالیبراسیون: گرم برای هر ۱۰۰۰ گره" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap"/>
                     <TextBox x:Name="YarnGramsPerThousandBox" Text="" Padding="5" Margin="0,3,0,6"/>
@@ -294,8 +400,11 @@
                     <TextBlock Text="برای برآورد دقیق‌تر، مقدار کالیبراسیون نخ را وارد کنید." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,5,0,0"/>
                     <TextBlock Text="تراکم (گره در ۷ سانتی‌متر)" Foreground="#FFB8BEC8" Margin="0,14,0,3"/>
                     <TextBlock x:Name="DensityValue" Text="—"/>
-                </StackPanel>
-                </ScrollViewer>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                    </TabControl>
+                </TabControl>
             </Border>
         </Grid>
         <Border Grid.Row="2" Background="#FF0A1B30" BorderBrush="{StaticResource PanelBorder}"
