@@ -1893,12 +1893,18 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"{frame.Colors.Count} رنگ، {(frame.WithinColorLimit ? "مجاز" : "بیش از حد مجاز")}");
             var assignments = plan.Assignments.Select(item =>
                 $"رنگ {item.PaletteIndex} ← Plant {item.PlantSlot}");
+            var histogram = CarpetCrossPlantingHistogram.Analyze(report);
+            var histogramLines = histogram.Colors.Select(item =>
+                $"رنگ {item.PaletteIndex}: {item.TotalKnots:N0} گره، " +
+                $"{item.FrameCount} قاب، {item.PercentageOfCarpet:P1} از کل، " +
+                $"میانگین {item.AverageKnotsPerFrame:N1} گره در قاب‌های دارای رنگ");
             _crossPlantingResult.Text =
                 $"تعداد قاب‌ها: {report.FrameCount}\n" +
                 $"قاب‌های بیش از ظرفیت رنگ: {report.FramesOverColorLimit}\n" +
                 $"Plant موردنیاز: {plan.RequiredPlantSlots} از {plan.AvailablePlantSlots}؛ " +
                 $"{(plan.FitsAvailablePlants ? "در ظرفیت دستگاه" : "بیش از ظرفیت دستگاه")}\n\n" +
                 "تخصیص پایدار رنگ به Plant:\n" + string.Join("\n", assignments) +
+                "\n\nراهنمای مصرف رنگ (Histogram):\n" + string.Join("\n", histogramLines) +
                 "\n\nگزارش قاب‌ها:\n" + string.Join("\n", lines);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
