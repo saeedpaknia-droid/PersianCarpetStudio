@@ -1,0 +1,76 @@
+using PersianCarpetStudio.Core;
+using Xunit;
+
+namespace PersianCarpetStudio.Core.Tests;
+
+public sealed class CarpetPrintLayoutTests
+{
+    [Fact]
+    public void Plan_ProducesSinglePageForMapThatFitsAtActualKnotScale()
+    {
+        var result = CarpetPrintLayout.Plan(80, 100,
+            new CarpetDensity(35, 35),
+            new CarpetPrintLayoutOptions
+            {
+                PaperWidthMillimeters = 210,
+                PaperHeightMillimeters = 297,
+                MarginMillimeters = 10,
+                OverlapMillimeters = 5,
+                ScalePercent = 100
+            });
+
+        Assert.Equal(1, result.Columns);
+        Assert.Equal(1, result.Rows);
+        Assert.Single(result.Tiles);
+        Assert.Equal(80, result.Tiles[0].WidthKnots);
+        Assert.Equal(100, result.Tiles[0].HeightKnots);
+        Assert.Equal(70d / 35 * 80, result.Tiles[0].PhysicalWidthMillimeters, 6);
+    }
+
+    [Fact]
+    public void Plan_TilesLargeMapWithConfiguredOverlap()
+    {
+        var result = CarpetPrintLayout.Plan(300, 400,
+            new CarpetDensity(35, 35),
+            new CarpetPrintLayoutOptions
+            {
+                PaperWidthMillimeters = 210,
+                PaperHeightMillimeters = 297,
+                MarginMillimeters = 10,
+                OverlapMillimeters = 10,
+                ScalePercent = 100
+            });
+
+        Assert.True(result.Columns > 1);
+        Assert.True(result.Rows > 1);
+        Assert.Equal(result.Columns * result.Rows, result.Tiles.Count);
+        Assert.Equal(1, result.Tiles[0].PageNumber);
+        Assert.Equal(2, result.Tiles[1].PageNumber);
+        Assert.True(result.Tiles[1].StartX < result.Tiles[0].WidthKnots);
+        Assert.True(result.Tiles[result.Columns].StartY < result.Tiles[0].HeightKnots);
+    }
+
+    [Fact]
+    public void Plan_LandscapeChangesAvailableKnotCapacity()
+    {
+        var density = new CarpetDensity(35, 35);
+        var portrait = CarpetPrintLayout.Plan(200, 200, density,
+            new CarpetPrintLayoutOptions { Landscape = false });
+        var landscape = CarpetPrintLayout.Plan(200, 200, density,
+            new CarpetPrintLayoutOptions { Landscape = true });
+
+        Assert.Equal(portrait.Columns, landscape.Rows);
+        Assert.Equal(portrait.Rows, landscape.Columns);
+    }
+
+    [Fact]
+    public void Plan_RejectsInvalidScaleAndOverlap()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPrintLayout.Plan(
+            10, 10, new CarpetDensity(35, 35),
+            new CarpetPrintLayoutOptions { ScalePercent = 0 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPrintLayout.Plan(
+            10, 10, new CarpetDensity(35, 35),
+            new CarpetPrintLayoutOptions { OverlapMillimeters = 500 }));
+    }
+}
