@@ -113,11 +113,11 @@ public sealed class CarpetPrintDataTests
 
         Assert.Equal(12, report.TotalKnots);
         Assert.Equal(3, report.Entries.Count);
-        Assert.Equal(1, report.Entries[0].PaletteIndex);
-        Assert.Equal(3, report.Entries[0].KnotCount);
-        Assert.Equal(25, report.Entries[0].Percentage, 6);
-        Assert.Equal(0, report.Entries[1].PaletteIndex);
-        Assert.Equal(8, report.Entries[1].KnotCount);
+        Assert.Equal(0, report.Entries[0].PaletteIndex);
+        Assert.Equal(8, report.Entries[0].KnotCount);
+        Assert.Equal(1, report.Entries[1].PaletteIndex);
+        Assert.Equal(3, report.Entries[1].KnotCount);
+        Assert.Equal(25, report.Entries[1].Percentage, 6);
         Assert.Equal(2, report.Entries[2].PaletteIndex);
         Assert.Equal(1, report.Entries[2].KnotCount);
     }
