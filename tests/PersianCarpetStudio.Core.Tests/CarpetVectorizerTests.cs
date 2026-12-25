@@ -70,6 +70,32 @@ public sealed class CarpetVectorizerTests
     }
 
     [Fact]
+    public void Vectorize_AngledFillCreatesDiagonalStrokes()
+    {
+        var grid = new KnotGrid(6, 6, 1);
+
+        var result = CarpetVectorizer.Vectorize(grid, new CarpetVectorizationOptions
+        {
+            Mode = CarpetVectorizationMode.Fill,
+            PaletteIndex = 1,
+            FillDirection = CarpetVectorFillDirection.Angled,
+            FillAngleDegrees = 45
+        });
+
+        Assert.NotEmpty(result.Paths);
+        Assert.Contains(result.Paths, path =>
+            Math.Abs(path.Points[^1].X - path.Points[0].X) > 0.5 &&
+            Math.Abs(path.Points[^1].Y - path.Points[0].Y) > 0.5);
+        Assert.All(result.Paths, path =>
+        {
+            Assert.InRange(path.Points[0].X, 0, grid.Width);
+            Assert.InRange(path.Points[0].Y, 0, grid.Height);
+            Assert.InRange(path.Points[^1].X, 0, grid.Width);
+            Assert.InRange(path.Points[^1].Y, 0, grid.Height);
+        });
+    }
+
+    [Fact]
     public void Vectorize_OmitsComponentsSmallerThanConfiguredKnotCount()
     {
         var grid = new KnotGrid(3, 3);
