@@ -666,9 +666,10 @@ public sealed class CarpetProductionToolsWindow : Window
             var paths = _vectorPaths.ToList();
             paths[firstIndex] = joined;
             paths.RemoveAt(secondIndex);
+            var resultingIndex = firstIndex > secondIndex ? firstIndex - 1 : firstIndex;
             _vectorPaths = paths.AsReadOnly();
             RefreshVectorPathSelectors();
-            _editPathIndex.SelectedIndex = Math.Min(firstIndex, _vectorPaths.Count - 1);
+            _editPathIndex.SelectedIndex = Math.Min(resultingIndex, _vectorPaths.Count - 1);
             _vectorResult.Text = "دو مسیر به یک مسیر باز متصل شدند.";
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -680,7 +681,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private void SimplifyVectorPath_Click(object sender, RoutedEventArgs e)
     {
         if (!TryGetSelectedVectorPath(out var pathIndex, out var path) ||
-            !TryReadDouble(_simplifyTolerance, "تلرانس ساده‌سازی", out var tolerance))
+            !TryReadNonNegativeDouble(_simplifyTolerance, "تلرانس ساده‌سازی", out var tolerance))
             return;
         try
         {
@@ -710,7 +711,7 @@ public sealed class CarpetProductionToolsWindow : Window
             _vectorResult.Text = "ابتدا مسیرها را بسازید.";
             return;
         }
-        if (!TryReadDouble(_offsetDistance, "فاصلهٔ آفست", out var distance)) return;
+        if (!TryReadFiniteDouble(_offsetDistance, "فاصلهٔ آفست", out var distance)) return;
 
         try
         {
@@ -1341,6 +1342,26 @@ public sealed class CarpetProductionToolsWindow : Window
             return true;
         MessageBox.Show($"مقدار «{label}» باید عدد صحیح باشد.", "ورودی نامعتبر",
             MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    private static bool TryReadFiniteDouble(TextBox box, string label, out double value)
+    {
+        if (double.TryParse(box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
+            double.IsFinite(value))
+            return true;
+        MessageBox.Show($"مقدار «{label}» باید یک عدد محدود باشد (با نقطه برای اعشار).",
+            "ورودی نامعتبر", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    private static bool TryReadNonNegativeDouble(TextBox box, string label, out double value)
+    {
+        if (double.TryParse(box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
+            double.IsFinite(value) && value >= 0)
+            return true;
+        MessageBox.Show($"مقدار «{label}» باید صفر یا مثبت باشد (با نقطه برای اعشار).",
+            "ورودی نامعتبر", MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
     }
 
