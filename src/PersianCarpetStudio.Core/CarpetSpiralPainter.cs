@@ -52,7 +52,7 @@ public static class CarpetSpiralPainter
         var estimatedLength = 2 * Math.PI * turns * (startRadius + endRadius) / 2;
         var sampleCount = Math.Clamp((int)Math.Ceiling(estimatedLength * 4), 16, 1_000_000);
         var stroke = new List<(int X, int Y)>(Math.Min(sampleCount, 100_000));
-        var previous = ((int)Math.Round(centerX), (int)Math.Round(centerY));
+        var previous = (X: (int)Math.Round(centerX), Y: (int)Math.Round(centerY));
         for (var sample = 0; sample <= sampleCount; sample++)
         {
             var t = sample / (double)sampleCount;
