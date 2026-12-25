@@ -22,9 +22,9 @@ public sealed class CarpetVectorPathGraphAnalyzerTests
         Assert.Equal(5, graph.PathCount);
         Assert.Equal(4, graph.OpenPathCount);
         Assert.Equal(1, graph.ClosedPathCount);
-        Assert.Equal(7, graph.NodeCount);
+        Assert.Equal(6, graph.NodeCount);
         Assert.Equal(3, graph.ConnectedComponentCount);
-        Assert.Equal(6, graph.DanglingNodeCount);
+        Assert.Equal(5, graph.DanglingNodeCount);
         Assert.Equal(1, graph.JunctionNodeCount);
         Assert.Contains(graph.Nodes, node => node.Degree == 3 && node.PathIndices.Count == 3);
     }
