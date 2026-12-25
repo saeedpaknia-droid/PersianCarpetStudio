@@ -1442,6 +1442,10 @@ public sealed class CarpetProductionToolsWindow : Window
             var converted = new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
             var width = converted.PixelWidth;
             var height = converted.PixelHeight;
+            if (width <= 0 || height <= 0 || width > 4096 || height > 4096 ||
+                (long)width * height > CarpetMotifLibraryFile.MaximumMotifKnots)
+                throw new ArgumentOutOfRangeException(nameof(dialog.FileName),
+                    "ابعاد تصویر از حد مجاز واردسازی نقش (حداکثر ۴۰۹۶ در هر ضلع و ۴ میلیون گره) بیشتر است.");
             var stride = checked(width * 4);
             var bgra = new byte[checked(stride * height)];
             converted.CopyPixels(bgra, stride, 0);
