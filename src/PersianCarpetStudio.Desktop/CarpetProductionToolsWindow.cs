@@ -314,6 +314,7 @@ public sealed class CarpetProductionToolsWindow : Window
         actions.Children.Add(CreateButton("اتصال دو مسیر", JoinVectorPaths_Click));
         actions.Children.Add(CreateButton("ساده‌سازی مسیر", SimplifyVectorPath_Click));
         actions.Children.Add(CreateButton("ذخیرهٔ مسیر SVG", ExportSvg_Click));
+        actions.Children.Add(CreateButton("ذخیرهٔ مسیر DXF", ExportDxf_Click));
         actions.Children.Add(CreateButton("ذخیرهٔ G-code عمومی", ExportGCode_Click));
         panel.Children.Add(actions);
         panel.Children.Add(ResultCard(_vectorResult, "نتیجهٔ مسیرها"));
@@ -1759,6 +1760,37 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
             ShowError("خطا در ذخیرهٔ SVG", exception);
+        }
+    }
+
+    private void ExportDxf_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vectorPaths.Count == 0)
+        {
+            _vectorResult.Text = "ابتدا مسیرها را بسازید.";
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "ذخیرهٔ مسیرهای فرش به صورت DXF",
+            Filter = "AutoCAD DXF R2000 (*.dxf)|*.dxf",
+            DefaultExt = ".dxf",
+            AddExtension = true,
+            FileName = Path.GetFileNameWithoutExtension(_document.Name) + ".dxf"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var dxf = CarpetDxfExporter.ToDxf(_vectorPaths, _document.Palette,
+                _document.Grid.Width, _document.Grid.Height, _document.Density);
+            File.WriteAllText(dialog.FileName, dxf, new System.Text.UTF8Encoding(false));
+            _vectorResult.Text += $"\nفایل DXF (میلی‌متر) ذخیره شد: {dialog.FileName}";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError("خطا در ذخیرهٔ DXF", exception);
         }
     }
 
