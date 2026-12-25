@@ -144,9 +144,9 @@
         </StackPanel>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="250"/>
+                <ColumnDefinition Width="218"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="306"/>
+                <ColumnDefinition Width="326"/>
             </Grid.ColumnDefinitions>
             <Border Grid.Column="0" FlowDirection="RightToLeft" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="0,0,10,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -160,6 +160,8 @@
                             <TextBlock Text="نمای کلی نقشه در کنار بوم اصلی" FontSize="10" Foreground="{StaticResource TextSecondary}" Margin="0,6,0,0"/>
                         </StackPanel>
                     </Border>
+                    <Expander Header="ابزارهای اصلی" IsExpanded="True" Foreground="{StaticResource AccentBrush}" Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" Padding="6" Margin="0,0,0,8">
+                        <StackPanel>
                     <TextBlock Text="ابزارهای ویرایش" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
                     <Button Content="مداد گره" Padding="9" Margin="0,3" Click="Pencil_Click"/>
                     <TextBlock Text="ترسیم قرینه" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,14,0,6"/>
@@ -170,6 +172,11 @@
                     <Button Content="انتخاب مستطیلی" Padding="9" Margin="0,3" Click="Selection_Click"/>
                     <Button Content="لغو انتخاب" Padding="9" Margin="0,3" Click="ClearSelection_Click"/>
                     <Button Content="رنگ‌آمیزی انتخاب" Padding="9" Margin="0,3" Click="FillSelection_Click"/>
+
+                        </StackPanel>
+                    </Expander>
+                    <Expander Header="تکرار نقش، حاشیه و تبدیل‌ها" IsExpanded="False" Foreground="{StaticResource AccentBrush}" Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" Padding="6" Margin="0,0,0,8">
+                        <StackPanel>
                     <TextBlock Text="تکرار نقش انتخاب‌شده" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,5"/>
                     <TextBlock Text="تعداد نسخه‌های اضافه" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="RepeatCountBox" Text="3" Padding="5" Margin="0,2,0,5"/>
@@ -214,6 +221,9 @@
                     <Button Content="واگرد" Padding="9" Margin="0,3" Click="Undo_Click"/>
                     <Button Content="ازنو" Padding="9" Margin="0,3" Click="Redo_Click"/>
 
+
+                        </StackPanel>
+                    </Expander>
                 </StackPanel>
                 </ScrollViewer>
             </Border>
