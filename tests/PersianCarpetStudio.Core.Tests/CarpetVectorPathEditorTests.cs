@@ -63,6 +63,27 @@ public sealed class CarpetVectorPathEditorTests
     }
 
     [Fact]
+    public void SimplifyClosedContourPreservesClosingEdgeAndAtLeastThreeVertices()
+    {
+        var source = new CarpetVectorPath(0, CarpetVectorPathKind.Outline, true,
+        [
+            new CarpetVectorPoint(0, 0),
+            new CarpetVectorPoint(1, 0),
+            new CarpetVectorPoint(2, 0),
+            new CarpetVectorPoint(2, 2),
+            new CarpetVectorPoint(0, 2),
+            new CarpetVectorPoint(0, 0)
+        ]);
+
+        var simplified = CarpetVectorPathEditor.Simplify(source, toleranceKnots: 0.1);
+
+        Assert.True(simplified.IsClosed);
+        Assert.Equal(simplified.Points[0], simplified.Points[^1]);
+        Assert.True(simplified.Points.Count >= 4);
+        Assert.True(Math.Abs(simplified.SignedArea) > 0);
+    }
+
+    [Fact]
     public void RemovePointRejectsDeletingTheLastRequiredVertex()
     {
         var source = OpenPath((0, 0), (1, 0));
