@@ -5,7 +5,6 @@ on:
     branches:
       - "work/carpet-training-dataset-pipeline"
     paths:
-      - "Gali.zip"
       - "data/raw/**"
       - "training/**"
       - ".github/workflows/python-training-tests.yml"
@@ -13,13 +12,12 @@ on:
     branches:
       - "work/carpet-training-dataset-pipeline"
     paths:
-      - "Gali.zip"
       - "data/raw/**"
       - "training/**"
       - ".github/workflows/python-training-tests.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: training-pipeline-${{ github.ref }}
@@ -46,23 +44,6 @@ jobs:
         run: python -m compileall -q training
       - name: Run training pipeline unit tests
         run: python -m unittest discover -s training/tests -p "test_*.py" -v
-      - name: Configure Git commit identity
-        if: github.event_name == 'push'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Remove generated Python bytecode before clean-tree import
-        if: github.event_name == 'push'
-        run: find training -type d -name __pycache__ -prune -exec rm -rf {} +
-      - name: Synchronize branch before raw asset import
-        if: github.event_name == 'push'
-        run: |
-          git fetch origin "$GITHUB_REF_NAME"
-          git reset --hard "origin/$GITHUB_REF_NAME"
-      - name: Verify, extract, commit, push, and read back all BMP files
-        if: github.event_name == 'push'
-        run: python training/import_raw_gali_archive.py --archive Gali.zip --push
-
       - name: Build visual review package from verified raw BMP files
         if: github.event_name == 'push'
         run: python training/build_visual_pair_review.py --manifest data/raw/manifest.json --repository-root . --output-dir visual-review

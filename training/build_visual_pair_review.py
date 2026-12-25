@@ -155,6 +155,10 @@ def build_review(
             raise ValueError(f"Unsupported raw asset role: {role!r}")
         if not isinstance(design, str) or not design.strip():
             raise ValueError("Every raw asset must have a non-empty design")
+        # Assets intentionally omitted from the public repository (for example,
+        # the private Moris archive) are metadata only and must not be processed.
+        if item.get("payloadStoredInRepository", True) is False:
+            continue
         if role == "original":
             if design in originals:
                 raise ValueError(f"Duplicate original for design {design!r}")

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "datasetStatus": "raw_assets_ingested_verified",
+  "datasetStatus": "available_payloads_verified",
   "sourceArchive": {
     "fileName": "Gali.zip",
     "sha256": "c6c35c05b5e2baf9d5bec1a16cc7f1e3167dff549fe81a6ef2cee72064d664fd",
@@ -15,12 +15,12 @@
     "ingestedCommit": "2ffb0ef32e90a1065c7ba73ef929e85004bcb6e6"
   },
   "summary": {
-    "designCount": 7,
-    "originalCount": 7,
-    "derivativeCount": 16,
+    "designCount": 6,
+    "originalCount": 6,
+    "derivativeCount": 15,
     "originalsIndexedMode": "P",
     "derivativesMode": "RGB",
-    "exactTotalImageBytes": 128521760
+    "exactTotalImageBytes": 119780594
   },
   "files": [
     {
@@ -328,7 +328,7 @@
       "height": 2001,
       "bytes": 2865520,
       "sha256": "540e20dfdcb95bdf513de59c502eee2d59475784d0372ba1f8af458ed4a93956",
-      "payloadStoredInRepository": true,
+      "payloadStoredInRepository": false,
       "payloadVerifiedLocally": false
     },
     {
@@ -342,7 +342,7 @@
       "height": 1714,
       "bytes": 5875646,
       "sha256": "00f3c1820ec84d53f6c3fe87dd7df9c00de89065d268b47ae7af59958bc4181e",
-      "payloadStoredInRepository": true,
+      "payloadStoredInRepository": false,
       "payloadVerifiedLocally": false
     }
   ],
@@ -359,8 +359,9 @@
       "expectedBmpCount": 2,
       "actualBmpCount": 2,
       "totalImageBytes": 8741166,
-      "storedInRepository": true,
-      "verification": "ZIP CRC and full image decode passed; both extracted BMP payloads were read back from GitHub and SHA-256 verified."
+      "storedInRepository": false,
+      "verification": "ZIP CRC and full image decode passed; both extracted BMP payloads were read back from GitHub and SHA-256 verified.",
+      "removalNote": "The archive and its extracted BMP payloads were intentionally removed from the public repository; historical hash and size metadata are retained."
     }
   ]
 }

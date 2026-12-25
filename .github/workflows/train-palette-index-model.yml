@@ -1,34 +1,35 @@
 name: Train experimental palette-index ONNX model
 
 on:
-  push:
-    branches:
-      - "work/carpet-training-dataset-pipeline"
-    paths:
-      - "training/palette_index_model.py"
-      - "training/train_palette_index_model.py"
-      - "training/tests/model_engine_tests.py"
-      - "data/raw/manifest.json"
-      - "data/raw/**"
-      - ".github/workflows/train-palette-index-model.yml"
-  pull_request:
-    branches:
-      - "work/carpet-training-dataset-pipeline"
-    paths:
-      - "training/palette_index_model.py"
-      - "training/train_palette_index_model.py"
-      - "training/tests/model_engine_tests.py"
-      - "data/raw/manifest.json"
-      - "data/raw/**"
-      - ".github/workflows/train-palette-index-model.yml"
   workflow_dispatch:
+    inputs:
+      epochs:
+        description: "Training epochs (long CPU run)"
+        required: true
+        default: 1000
+        type: number
+      steps_per_epoch:
+        description: "Training batches per epoch"
+        required: true
+        default: 200
+        type: number
+      calibration_steps:
+        description: "Calibration batches per evaluation"
+        required: true
+        default: 64
+        type: number
+      final_test_steps:
+        description: "Independent final-test batches"
+        required: true
+        default: 128
+        type: number
 
 permissions:
   contents: read
 
 concurrency:
-  group: palette-index-model-${{ github.run_id }}
-  cancel-in-progress: false
+  group: palette-index-model
+  cancel-in-progress: true
 
 jobs:
   train-model:
@@ -54,10 +55,10 @@ jobs:
             --manifest data/raw/manifest.json \
             --repository-root . \
             --output-dir trained-model \
-            --epochs 1000 \
-            --steps-per-epoch 200 \
-            --calibration-steps 64 \
-            --final-test-steps 128 \
+            --epochs ${{ inputs.epochs }} \
+            --steps-per-epoch ${{ inputs.steps_per_epoch }} \
+            --calibration-steps ${{ inputs.calibration_steps }} \
+            --final-test-steps ${{ inputs.final_test_steps }} \
             --patch-size 32 \
             --channels 16 \
             --learning-rate 0.001 \
