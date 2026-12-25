@@ -61,12 +61,14 @@ public sealed class CarpetMotifBorderPlacerTests
     [Fact]
     public void Apply_RejectsInvalidSidesPaletteIndicesAndOversizedBorder()
     {
-        var source = new KnotGrid(3, 3);
+        var source = new KnotGrid(3, 2);
         Assert.Throws<ArgumentOutOfRangeException>(() => CarpetMotifBorderPlacer.Apply(source, Motif(), 5,
             new CarpetMotifBorderOptions(CarpetMotifBorderSides.None)));
         Assert.Throws<ArgumentException>(() => CarpetMotifBorderPlacer.Apply(source, new KnotGrid(2, 2, 5), 5,
             new CarpetMotifBorderOptions(CarpetMotifBorderSides.Top)));
         Assert.Throws<ArgumentException>(() => CarpetMotifBorderPlacer.Apply(source, Motif(), 5,
             new CarpetMotifBorderOptions(CarpetMotifBorderSides.Top)));
+        Assert.Throws<ArgumentException>(() => CarpetMotifBorderPlacer.Apply(new KnotGrid(4, 6), Motif(), 5,
+            new CarpetMotifBorderOptions(CarpetMotifBorderSides.Left | CarpetMotifBorderSides.Right)));
     }
 }
