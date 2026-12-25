@@ -89,10 +89,7 @@ public static class CarpetPointPaperRemover
             if (horizontalRows.Count == 0 && verticalColumns.Count == 0) continue;
             var markedRows = horizontalRows.Count;
             var markedColumns = verticalColumns.Count;
-            var coveredCells = (long)markedRows * source.Width +
-                               (long)markedColumns * source.Height -
-                               (long)markedRows * markedColumns;
-            var score = coveredCells / ((double)source.Width * source.Height);
+            var score = horizontalRows.Concat(verticalColumns).Average();
             candidates.Add(new CarpetPaperColorCandidate(
                 paletteIndex,
                 score,
