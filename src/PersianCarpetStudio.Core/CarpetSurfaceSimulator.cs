@@ -7,21 +7,46 @@ public enum CarpetSurfaceKind
     DoublePile
 }
 
-/// <summary>Physical surface settings for one palette entry, expressed in millimeters.</summary>
+public enum CarpetYarnMaterialKind
+{
+    Wool,
+    Silk,
+    Cotton,
+    Synthetic,
+    Blend
+}
+
+/// <summary>Physical and optical yarn settings for one indexed palette material.</summary>
 public sealed record CarpetSurfaceProfile(
     int PaletteIndex,
     CarpetSurfaceKind Kind,
     double PileHeightMillimeters,
     double LoopHeightMillimeters,
-    double DoublePileHeightMillimeters)
+    double DoublePileHeightMillimeters,
+    CarpetYarnMaterialKind Material = CarpetYarnMaterialKind.Wool,
+    double YarnDiameterMillimeters = 0.25,
+    double Roughness = 0.72,
+    double Sheen = 0.15,
+    double CompressionModulusKPa = 120,
+    double MaximumCompressionRatio = 0.35,
+    double PileDirectionDegrees = 0)
 {
-    public double ResolveHeight() => Kind switch
+    public double ResolveHeight() => ResolveHeight(0);
+
+    public double ResolveHeight(double appliedPressureKPa)
     {
-        CarpetSurfaceKind.Pile => PileHeightMillimeters,
-        CarpetSurfaceKind.Loop => LoopHeightMillimeters,
-        CarpetSurfaceKind.DoublePile => DoublePileHeightMillimeters,
-        _ => throw new ArgumentOutOfRangeException(nameof(Kind))
-    };
+        var nominalHeight = Kind switch
+        {
+            CarpetSurfaceKind.Pile => PileHeightMillimeters,
+            CarpetSurfaceKind.Loop => LoopHeightMillimeters,
+            CarpetSurfaceKind.DoublePile => DoublePileHeightMillimeters,
+            _ => throw new ArgumentOutOfRangeException(nameof(Kind))
+        };
+        if (appliedPressureKPa <= 0 || nominalHeight <= 0) return nominalHeight;
+        var compression = appliedPressureKPa /
+            (appliedPressureKPa + CompressionModulusKPa) * MaximumCompressionRatio;
+        return nominalHeight * (1 - compression);
+    }
 }
 
 public sealed record CarpetSurfaceMaterialUsage(
@@ -41,6 +66,11 @@ public sealed record CarpetSurfaceSimulationResult(
     double AverageHeightMillimeters,
     IReadOnlyList<CarpetSurfaceMaterialUsage> MaterialUsage)
 {
+    public IReadOnlyDictionary<int, CarpetSurfaceProfile> MaterialProfiles { get; init; } =
+        new Dictionary<int, CarpetSurfaceProfile>();
+
+    public double AppliedPressureKPa { get; init; }
+
     public double GetHeight(int x, int y)
     {
         if ((uint)x >= (uint)Width) throw new ArgumentOutOfRangeException(nameof(x));
@@ -65,13 +95,16 @@ public static class CarpetSurfaceSimulator
     public static CarpetSurfaceSimulationResult Simulate(
         CarpetDocument document,
         IReadOnlyDictionary<int, CarpetSurfaceProfile> profiles,
-        double backingHeightMillimeters = 1.0)
+        double backingHeightMillimeters = 1.0,
+        double appliedPressureKPa = 0)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(profiles);
         if (!double.IsFinite(backingHeightMillimeters) || backingHeightMillimeters < 0 ||
             backingHeightMillimeters > 20)
             throw new ArgumentOutOfRangeException(nameof(backingHeightMillimeters));
+        if (!double.IsFinite(appliedPressureKPa) || appliedPressureKPa < 0 || appliedPressureKPa > 5000)
+            throw new ArgumentOutOfRangeException(nameof(appliedPressureKPa));
 
         foreach (var pair in profiles)
         {
@@ -80,10 +113,17 @@ public static class CarpetSurfaceSimulator
                 (uint)pair.Key >= (uint)document.Palette.Count)
                 throw new ArgumentException("Surface profiles must use matching, valid palette indices.", nameof(profiles));
             if (!Enum.IsDefined(profile.Kind) ||
+                !Enum.IsDefined(profile.Material) ||
                 !ValidHeight(profile.PileHeightMillimeters) ||
                 !ValidHeight(profile.LoopHeightMillimeters) ||
-                !ValidHeight(profile.DoublePileHeightMillimeters))
-                throw new ArgumentException("Surface profile heights must be finite values between 0 and 30 mm.", nameof(profiles));
+                !ValidHeight(profile.DoublePileHeightMillimeters) ||
+                !double.IsFinite(profile.YarnDiameterMillimeters) || profile.YarnDiameterMillimeters is < 0.05 or > 3 ||
+                !UnitInterval(profile.Roughness) ||
+                !UnitInterval(profile.Sheen) ||
+                !double.IsFinite(profile.CompressionModulusKPa) || profile.CompressionModulusKPa is < 1 or > 10000 ||
+                !double.IsFinite(profile.MaximumCompressionRatio) || profile.MaximumCompressionRatio is < 0 or > 0.8 ||
+                !double.IsFinite(profile.PileDirectionDegrees))
+                throw new ArgumentException("Surface heights, yarn dimensions and material properties are outside their supported ranges.", nameof(profiles));
         }
 
         var count = checked(document.Grid.Width * document.Grid.Height);
@@ -101,7 +141,7 @@ public static class CarpetSurfaceSimulator
             if (!profiles.TryGetValue(index, out var profile))
                 throw new ArgumentException($"No surface profile is defined for palette index {index}.", nameof(profiles));
 
-            var surfaceHeight = profile.ResolveHeight();
+            var surfaceHeight = profile.ResolveHeight(appliedPressureKPa);
             var height = checked(backingHeightMillimeters + surfaceHeight);
             var offset = checked(y * document.Grid.Width + x);
             heights[offset] = height;
@@ -131,9 +171,17 @@ public static class CarpetSurfaceSimulator
             minimum,
             maximum,
             total / totalKnots,
-            Array.AsReadOnly(materialUsage));
+            Array.AsReadOnly(materialUsage))
+        {
+            MaterialProfiles = new System.Collections.ObjectModel.ReadOnlyDictionary<int, CarpetSurfaceProfile>(
+                profiles.ToDictionary(pair => pair.Key, pair => pair.Value)),
+            AppliedPressureKPa = appliedPressureKPa
+        };
     }
 
     private static bool ValidHeight(double value) =>
         double.IsFinite(value) && value >= 0 && value <= 30;
+
+    private static bool UnitInterval(double value) =>
+        double.IsFinite(value) && value >= 0 && value <= 1;
 }
