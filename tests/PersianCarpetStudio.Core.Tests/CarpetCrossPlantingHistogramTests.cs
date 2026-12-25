@@ -25,12 +25,12 @@ public sealed class CarpetCrossPlantingHistogramTests
         var histogram = CarpetCrossPlantingColorHistogram.Analyze(report);
 
         Assert.Equal(20, histogram.TotalKnots);
-        Assert.Equal(new[] { 0, 2, 1 }, histogram.Colors.Select(item => item.PaletteIndex));
-        Assert.Equal(8, histogram.Colors[0].TotalKnots);
-        Assert.Equal(2, histogram.Colors[0].FrameCount);
-        Assert.Equal(0.4, histogram.Colors[0].PercentageOfCarpet, 10);
-        Assert.Equal(4, histogram.Colors[0].AverageKnotsPerFrame, 10);
-        Assert.Equal(0.5, histogram.Colors[1].PercentageOfCarpet, 10);
+        Assert.Equal(new[] { 2, 0, 1 }, histogram.Colors.Select(item => item.PaletteIndex));
+        Assert.Equal(10, histogram.Colors[0].TotalKnots);
+        Assert.Equal(1, histogram.Colors[0].FrameCount);
+        Assert.Equal(0.5, histogram.Colors[0].PercentageOfCarpet, 10);
+        Assert.Equal(10, histogram.Colors[0].AverageKnotsPerFrame, 10);
+        Assert.Equal(0.4, histogram.Colors[1].PercentageOfCarpet, 10);
         Assert.Equal(1, histogram.Colors[2].FrameCount);
     }
 
