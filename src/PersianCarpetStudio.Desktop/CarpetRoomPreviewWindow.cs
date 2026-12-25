@@ -171,7 +171,7 @@ public sealed class CarpetRoomPreviewWindow : Window
             scene.Children.Add(new GeometryModel3D(mesh, material) { BackMaterial = material });
         }
 
-        var Point3D Transform(double x, double y, double z)
+        Point3D Transform(double x, double y, double z)
         {
             var rotatedX = x * cos - y * sin + room.CarpetCenterXMeters;
             var rotatedY = x * sin + y * cos + room.CarpetCenterYMeters;
