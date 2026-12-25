@@ -100,6 +100,11 @@ public static class CarpetPatternFilter
     {
         var startX = centerX - rule.Width / 2;
         var startY = centerY - rule.Height / 2;
+        if (!allowPartialWindows &&
+            (startX < 0 || startY < 0 ||
+             startX + rule.Width > source.Width || startY + rule.Height > source.Height))
+            return false;
+
         for (var patternY = 0; patternY < rule.Height; patternY++)
         for (var patternX = 0; patternX < rule.Width; patternX++)
         {
