@@ -99,6 +99,8 @@ public static class CarpetRegionSelector
             throw new ArgumentOutOfRangeException(nameof(replacementPaletteIndex));
         if (source.Width != selection.Width || source.Height != selection.Height)
             throw new ArgumentException("ابعاد نقشه با انتخاب ذخیره‌شده یکسان نیست.", nameof(selection));
+        if (selection.SourcePaletteIndex < 0)
+            throw new ArgumentException("انتخاب، رنگ مبدأ معتبری ندارد.", nameof(selection));
 
         var output = new KnotGrid(source.Width, source.Height);
         var selected = new bool[checked(source.Width * source.Height)];
@@ -106,6 +108,11 @@ public static class CarpetRegionSelector
         {
             if ((uint)index >= (uint)selected.Length)
                 throw new ArgumentException("انتخاب شامل اندیس خارج از نقشه است.", nameof(selection));
+            var x = index % source.Width;
+            var y = index / source.Width;
+            if (source.GetColorIndex(x, y) != selection.SourcePaletteIndex)
+                throw new InvalidOperationException(
+                    "نقشه پس از ایجاد انتخاب تغییر کرده است؛ دوباره ناحیه را انتخاب کنید.");
             selected[index] = true;
         }
 
