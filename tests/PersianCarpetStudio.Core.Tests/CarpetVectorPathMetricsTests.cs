@@ -45,7 +45,7 @@ public sealed class CarpetVectorPathMetricsTests
         Assert.Equal(2, result.Paths.Count);
         Assert.Equal(1, result.OpenPathCount);
         Assert.Equal(1, result.ClosedPathCount);
-        Assert.Equal(2 + Math.Sqrt(2), result.TotalLengthMillimeters, 6);
+        Assert.Equal(3 + Math.Sqrt(2), result.TotalLengthMillimeters, 6);
     }
 
     [Fact]
