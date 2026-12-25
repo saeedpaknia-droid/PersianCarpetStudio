@@ -58,6 +58,7 @@
                 <TabItem Header="تحلیل و تولید">
                     <WrapPanel Margin="4" VerticalAlignment="Center">
                         <Button Content="پیش‌نمایش سه‌بعدی" Click="Preview3D_Click"/>
+                        <Button Content="نمایش فرش در اتاق" Click="PreviewRoom_Click"/>
                         <Button Content="تحلیل نقشه" Click="Analyze_Click"/>
                         <Button Content="ابزارهای تولید / RoboTuft" Click="ProductionTools_Click"/>
                     </WrapPanel>
