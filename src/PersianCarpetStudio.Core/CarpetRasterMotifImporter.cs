@@ -90,7 +90,7 @@ public static class CarpetRasterMotifImporter
             }
 
             (currentError, nextError) = (nextError, currentError);
-            Array.Clear(nextError);
+            Array.Clear(nextError, 0, nextError.Length);
         }
 
         var count = checked((long)width * height);
