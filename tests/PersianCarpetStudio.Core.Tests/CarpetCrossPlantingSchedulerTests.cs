@@ -78,4 +78,38 @@ public sealed class CarpetCrossPlantingSchedulerTests
                     new CarpetPlantSlotAssignment(1, 1)
                 ])));
     }
+
+    [Fact]
+    public void Build_RejectsInvalidOrDuplicateFrameMetadata()
+    {
+        var plan = new CarpetCrossPlantingPlan(1, 1, [new CarpetPlantSlotAssignment(0, 1)]);
+        var duplicateFrames = new CarpetCrossPlantingReport(5, 2,
+        [
+            new CarpetCrossPlantingFrameUsage(1, 0, 5, [new CarpetCrossPlantingColorUsage(0, 1)], true),
+            new CarpetCrossPlantingFrameUsage(1, 5, 10, [new CarpetCrossPlantingColorUsage(0, 1)], true)
+        ]);
+        var invalidRows = new CarpetCrossPlantingReport(5, 2,
+        [
+            new CarpetCrossPlantingFrameUsage(1, 5, 5, [new CarpetCrossPlantingColorUsage(0, 1)], true)
+        ]);
+
+        Assert.Throws<ArgumentException>(() => CarpetCrossPlantingScheduler.Build(duplicateFrames, plan));
+        Assert.Throws<ArgumentException>(() => CarpetCrossPlantingScheduler.Build(invalidRows, plan));
+    }
+
+    [Fact]
+    public void Build_RejectsDuplicatePaletteEntriesWithinAFrame()
+    {
+        var report = new CarpetCrossPlantingReport(5, 2,
+        [
+            new CarpetCrossPlantingFrameUsage(1, 0, 5,
+            [
+                new CarpetCrossPlantingColorUsage(0, 1),
+                new CarpetCrossPlantingColorUsage(0, 2)
+            ], true)
+        ]);
+        var plan = new CarpetCrossPlantingPlan(1, 1, [new CarpetPlantSlotAssignment(0, 1)]);
+
+        Assert.Throws<ArgumentException>(() => CarpetCrossPlantingScheduler.Build(report, plan));
+    }
 }
