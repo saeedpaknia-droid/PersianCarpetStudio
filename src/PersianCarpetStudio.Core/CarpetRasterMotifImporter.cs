@@ -23,6 +23,7 @@ public sealed record CarpetRasterMotifImportResult(
 public static class CarpetRasterMotifImporter
 {
     private readonly record struct Lab(double L, double A, double B);
+    private sealed record KdNode(int Index, Lab Color, int Axis, KdNode? Left, KdNode? Right);
 
     public static CarpetRasterMotifImportResult ImportRgba(
         int width,
@@ -46,6 +47,7 @@ public static class CarpetRasterMotifImporter
             throw new ArgumentException("RGBA data length does not match the raster dimensions.", nameof(rgba));
 
         var paletteLab = palette.ToArray().Select(ToLab).ToArray();
+        var paletteTree = BuildTree(paletteLab, Enumerable.Range(0, paletteLab.Length).ToArray(), 0);
         var grid = new KnotGrid(width, height);
         var currentError = new Lab[width + 2];
         var nextError = new Lab[width + 2];
@@ -72,10 +74,10 @@ public static class CarpetRasterMotifImporter
                 var adjusted = options.UseFloydSteinbergDithering
                     ? Add(originalLab, currentError[x + 1])
                     : originalLab;
-                var nearest = FindNearest(adjusted, paletteLab);
-                grid.SetColorIndex(x, y, nearest.Index);
+                var nearestIndex = FindNearest(adjusted, paletteTree!);
+                grid.SetColorIndex(x, y, nearestIndex);
 
-                var delta = DeltaE(originalLab, paletteLab[nearest.Index]);
+                var delta = DeltaE(originalLab, paletteLab[nearestIndex]);
                 totalDelta += delta;
                 maximumDelta = Math.Max(maximumDelta, delta);
 
@@ -103,21 +105,68 @@ public static class CarpetRasterMotifImporter
             options.UseFloydSteinbergDithering);
     }
 
-    private static (int Index, double Distance) FindNearest(Lab target, IReadOnlyList<Lab> palette)
+    private static KdNode? BuildTree(Lab[] palette, int[] indices, int depth)
     {
-        var bestIndex = 0;
-        var bestDistance = double.PositiveInfinity;
-        for (var index = 0; index < palette.Count; index++)
+        if (indices.Length == 0) return null;
+        var axis = depth % 3;
+        Array.Sort(indices, (left, right) =>
         {
-            var distance = DeltaE(target, palette[index]);
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                bestIndex = index;
-            }
-        }
-        return (bestIndex, bestDistance);
+            var comparison = AxisValue(palette[left], axis).CompareTo(AxisValue(palette[right], axis));
+            return comparison != 0 ? comparison : left.CompareTo(right);
+        });
+        var middle = indices.Length / 2;
+        var leftIndices = indices[..middle];
+        var rightIndices = indices[(middle + 1)..];
+        return new KdNode(
+            indices[middle],
+            palette[indices[middle]],
+            axis,
+            BuildTree(palette, leftIndices, depth + 1),
+            BuildTree(palette, rightIndices, depth + 1));
     }
+
+    private static int FindNearest(Lab target, KdNode root)
+    {
+        var bestIndex = root.Index;
+        var bestDistanceSquared = DistanceSquared(target, root.Color);
+        Search(root);
+        return bestIndex;
+
+        void Search(KdNode? node)
+        {
+            if (node is null) return;
+            var distanceSquared = DistanceSquared(target, node.Color);
+            if (distanceSquared < bestDistanceSquared - 1e-12 ||
+                (Math.Abs(distanceSquared - bestDistanceSquared) <= 1e-12 && node.Index < bestIndex))
+            {
+                bestDistanceSquared = distanceSquared;
+                bestIndex = node.Index;
+            }
+
+            var delta = AxisValue(target, node.Axis) - AxisValue(node.Color, node.Axis);
+            var near = delta <= 0 ? node.Left : node.Right;
+            var far = delta <= 0 ? node.Right : node.Left;
+            Search(near);
+            if (delta * delta <= bestDistanceSquared + 1e-12)
+                Search(far);
+        }
+    }
+
+    private static double DistanceSquared(Lab first, Lab second)
+    {
+        var dl = first.L - second.L;
+        var da = first.A - second.A;
+        var db = first.B - second.B;
+        return dl * dl + da * da + db * db;
+    }
+
+    private static double AxisValue(Lab value, int axis) => axis switch
+    {
+        0 => value.L,
+        1 => value.A,
+        2 => value.B,
+        _ => throw new ArgumentOutOfRangeException(nameof(axis))
+    };
 
     private static double DeltaE(Lab first, Lab second)
     {
