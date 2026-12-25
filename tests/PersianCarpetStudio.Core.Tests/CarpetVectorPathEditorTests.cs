@@ -32,8 +32,10 @@ public sealed class CarpetVectorPathEditorTests
         var joined = CarpetVectorPathEditor.Join(first, second, maximumGapKnots: 2);
         var reversed = CarpetVectorPathEditor.Reverse(first);
 
-        Assert.Equal(new CarpetVectorPoint(1, 0), joined.Points[0]);
+        Assert.Equal(new CarpetVectorPoint(0, 0), joined.Points[0]);
         Assert.Equal(new CarpetVectorPoint(3, 0), joined.Points[^1]);
+        Assert.Equal(new CarpetVectorPoint(1, 0), joined.Points[1]);
+        Assert.Equal(new CarpetVectorPoint(2, 0), joined.Points[2]);
         Assert.Equal(new CarpetVectorPoint(1, 0), reversed.Points[0]);
         Assert.Equal(new CarpetVectorPoint(0, 0), reversed.Points[^1]);
     }
