@@ -18,12 +18,14 @@ public sealed class CarpetRoomPreviewWindow : Window
     public CarpetRoomPreviewWindow(
         CarpetDocument document,
         IReadOnlyDictionary<int, CarpetSurfaceProfile> profiles,
-        CarpetRoomSceneOptions? options = null)
+        CarpetRoomSceneOptions? options = null,
+        double appliedPressureKPa = 0)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(profiles);
         _layout = CarpetRoomSceneSimulator.Simulate(document, options);
-        var surface = CarpetSurfaceSimulator.Simulate(document, profiles);
+        var surface = CarpetSurfaceSimulator.Simulate(
+            document, profiles, appliedPressureKPa: appliedPressureKPa);
         Title = $"نمایش فرش در اتاق — {document.Name}";
         Width = 1180;
         Height = 820;
@@ -38,7 +40,7 @@ public sealed class CarpetRoomPreviewWindow : Window
         scene.Children.Add(new DirectionalLight(Color.FromRgb(105, 105, 105), new Vector3D(0.7, 0.3, -0.4)));
 
         AddRoom(scene, _layout);
-        AddCarpet(scene, document, surface, _layout);
+        AddCarpet(scene, document, surface, _layout, profiles);
 
         var viewport = new Viewport3D { ClipToBounds = true, Camera = _camera = new PerspectiveCamera
         {
@@ -117,7 +119,8 @@ public sealed class CarpetRoomPreviewWindow : Window
         Model3DGroup scene,
         CarpetDocument document,
         CarpetSurfaceSimulationResult surface,
-        CarpetRoomSceneResult room)
+        CarpetRoomSceneResult room,
+        IReadOnlyDictionary<int, CarpetSurfaceProfile> profiles)
     {
         var grid = document.Grid;
         var meshes = new Dictionary<int, MeshGeometry3D>();
@@ -160,8 +163,11 @@ public sealed class CarpetRoomPreviewWindow : Window
             brush.Freeze();
             var material = new MaterialGroup();
             material.Children.Add(new DiffuseMaterial(brush));
+            var profile = profiles[paletteIndex];
+            var specularAlpha = (byte)Math.Round(profile.Sheen * 180);
+            var specularPower = 2 + (1 - profile.Roughness) * 38;
             material.Children.Add(new SpecularMaterial(
-                new SolidColorBrush(Color.FromArgb(95, 255, 255, 255)), 10));
+                new SolidColorBrush(Color.FromArgb(specularAlpha, 255, 255, 255)), specularPower));
             scene.Children.Add(new GeometryModel3D(mesh, material) { BackMaterial = material });
         }
 
