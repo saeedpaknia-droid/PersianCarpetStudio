@@ -74,16 +74,16 @@ public static class CarpetToolpathOptimizer
 
         var best = Measure(paths, order, options.StartPointKnots,
             xMillimetersPerKnot, yMillimetersPerKnot, options, cancellationToken);
-        var orderingApplied = !searchSkipped &&
-                              best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
-        if (!orderingApplied)
+        if (best.ProductionTimeSeconds + 1e-9 >= before.ProductionTimeSeconds)
         {
+            // Greedy construction can be worse than the user's input order. Start local
+            // search from the original route instead of skipping 2-opt completely.
             order = identityOrder;
             best = before;
         }
 
         var twoOptApplied = false;
-        if (orderingApplied && paths.Count >= 3 && paths.Count <= options.TwoOptPathLimit)
+        if (paths.Count >= 3 && paths.Count <= options.TwoOptPathLimit)
         {
             for (var pass = 0; pass < options.TwoOptPasses; pass++)
             {
@@ -108,6 +108,7 @@ public static class CarpetToolpathOptimizer
             }
         }
 
+        var orderingApplied = best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
         var percentage = before.ProductionTimeSeconds <= 0
             ? 0
             : Math.Max(0, (before.ProductionTimeSeconds - best.ProductionTimeSeconds) /
