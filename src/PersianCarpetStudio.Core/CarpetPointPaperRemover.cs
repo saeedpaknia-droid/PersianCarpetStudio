@@ -22,6 +22,14 @@ public sealed record CarpetPointPaperRemovalResult(
     IReadOnlyList<int> DetectedHorizontalRows,
     IReadOnlyList<int> DetectedVerticalColumns);
 
+public sealed record CarpetPaperColorCandidate(
+    int PaletteIndex,
+    double Score,
+    int HorizontalLineCount,
+    int VerticalLineCount,
+    double MaximumHorizontalCoverage,
+    double MaximumVerticalCoverage);
+
 /// <summary>
 /// Removes explicitly selected paper-color scan lines after detecting rows/columns
 /// with sufficient coverage. Replacements are voted from the nearest unaffected
@@ -29,6 +37,78 @@ public sealed record CarpetPointPaperRemovalResult(
 /// </summary>
 public static class CarpetPointPaperRemover
 {
+    /// <summary>
+    /// Ranks palette colors by how strongly they form continuous horizontal/vertical paper-like scan lines.
+    /// The caller still confirms the selected color before removal.
+    /// </summary>
+    public static IReadOnlyList<CarpetPaperColorCandidate> DetectPaperColors(
+        KnotGrid source,
+        int paletteCount,
+        double minimumLineCoverageRatio = 0.65,
+        CarpetPaperGridDirections directions = CarpetPaperGridDirections.Both,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (paletteCount is < 1 or > CarpetPalette.MaximumWeavingColorCount)
+            throw new ArgumentOutOfRangeException(nameof(paletteCount));
+        if (!double.IsFinite(minimumLineCoverageRatio) || minimumLineCoverageRatio is <= 0 or > 1)
+            throw new ArgumentOutOfRangeException(nameof(minimumLineCoverageRatio));
+        if (directions == 0 || (directions & ~CarpetPaperGridDirections.Both) != 0)
+            throw new ArgumentOutOfRangeException(nameof(directions));
+
+        var candidates = new List<CarpetPaperColorCandidate>();
+        for (var paletteIndex = 0; paletteIndex < paletteCount; paletteIndex++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var horizontalRows = new List<double>();
+            var verticalColumns = new List<double>();
+            if ((directions & CarpetPaperGridDirections.Horizontal) != 0)
+            {
+                for (var y = 0; y < source.Height; y++)
+                {
+                    var count = 0;
+                    for (var x = 0; x < source.Width; x++)
+                        if (source.GetColorIndex(x, y) == paletteIndex) count++;
+                    var coverage = count / (double)source.Width;
+                    if (coverage >= minimumLineCoverageRatio) horizontalRows.Add(coverage);
+                }
+            }
+
+            if ((directions & CarpetPaperGridDirections.Vertical) != 0)
+            {
+                for (var x = 0; x < source.Width; x++)
+                {
+                    var count = 0;
+                    for (var y = 0; y < source.Height; y++)
+                        if (source.GetColorIndex(x, y) == paletteIndex) count++;
+                    var coverage = count / (double)source.Height;
+                    if (coverage >= minimumLineCoverageRatio) verticalColumns.Add(coverage);
+                }
+            }
+
+            if (horizontalRows.Count == 0 && verticalColumns.Count == 0) continue;
+            var markedRows = horizontalRows.Count;
+            var markedColumns = verticalColumns.Count;
+            var coveredCells = (long)markedRows * source.Width +
+                               (long)markedColumns * source.Height -
+                               (long)markedRows * markedColumns;
+            var score = coveredCells / ((double)source.Width * source.Height);
+            candidates.Add(new CarpetPaperColorCandidate(
+                paletteIndex,
+                score,
+                markedRows,
+                markedColumns,
+                horizontalRows.Count == 0 ? 0 : horizontalRows.Max(),
+                verticalColumns.Count == 0 ? 0 : verticalColumns.Max()));
+        }
+
+        return Array.AsReadOnly(candidates
+            .OrderByDescending(candidate => candidate.Score)
+            .ThenByDescending(candidate => candidate.HorizontalLineCount + candidate.VerticalLineCount)
+            .ThenBy(candidate => candidate.PaletteIndex)
+            .ToArray());
+    }
+
     public static CarpetPointPaperRemovalResult Remove(
         KnotGrid source,
         CarpetPointPaperRemovalOptions options,
