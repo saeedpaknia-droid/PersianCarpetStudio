@@ -55,6 +55,33 @@ public sealed class CarpetToolpathOptimizerTests
     }
 
     [Fact]
+    public void Optimize_ThreeOptNeverWorsensTheMeasuredRoute()
+    {
+        var paths = new[]
+        {
+            OpenPath(20, 21),
+            OpenPath(1, 2),
+            OpenPath(18, 19),
+            OpenPath(3, 4),
+            OpenPath(10, 11),
+            OpenPath(8, 9)
+        };
+
+        var result = CarpetToolpathOptimizer.Optimize(paths, new CarpetDensity(30, 30),
+            new CarpetToolpathOptimizationOptions
+            {
+                TwoOptPasses = 1,
+                ThreeOptPasses = 1,
+                ThreeOptPathLimit = 12
+            });
+
+        Assert.Equal(paths.Length, result.Paths.Count);
+        Assert.True(result.AfterProductionTimeSeconds <= result.BeforeProductionTimeSeconds + 1e-9);
+        Assert.True(result.AfterTravelLengthMm <= result.BeforeTravelLengthMm + 1e-9);
+        Assert.True(result.OptimizationPercentage >= 0);
+    }
+
+    [Fact]
     public void Optimize_RejectsInvalidMachineSpeeds()
     {
         var path = OpenPath(1, 2);
