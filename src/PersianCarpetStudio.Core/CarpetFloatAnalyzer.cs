@@ -158,6 +158,7 @@ public static class CarpetFloatAnalyzer
             throw new ArgumentException("Float runs cannot contain null entries.", nameof(floats));
 
         var affected = new HashSet<int>();
+        var runByCell = new Dictionary<int, CarpetFloatRun>();
         foreach (var run in floats)
         {
             ValidateRun(source, run);
@@ -165,8 +166,10 @@ public static class CarpetFloatAnalyzer
             {
                 var x = run.Direction == CarpetFloatDirections.Horizontal ? offset : run.FixedCoordinate;
                 var y = run.Direction == CarpetFloatDirections.Horizontal ? run.FixedCoordinate : offset;
-                if (source.GetColorIndex(x, y) == run.PaletteIndex)
-                    affected.Add(checked(y * source.Width + x));
+                if (source.GetColorIndex(x, y) != run.PaletteIndex) continue;
+                var index = checked(y * source.Width + x);
+                affected.Add(index);
+                runByCell.TryAdd(index, run);
             }
         }
 
@@ -176,7 +179,7 @@ public static class CarpetFloatAnalyzer
         {
             var x = index % source.Width;
             var y = index / source.Width;
-            var run = floats.First(item => Contains(item, x, y));
+            var run = runByCell[index];
             var replacement = options.Strategy switch
             {
                 CarpetFloatRepairStrategy.ExplicitColor => options.ReplacementPaletteIndex!.Value,
