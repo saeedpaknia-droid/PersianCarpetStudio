@@ -187,8 +187,15 @@ report in the `synthetic-index-preserving-candidates` artifact.
 
 ## Experimental ONNX model
 
-The workflow `.github/workflows/train-palette-index-model.yml` trains a
-palette-index restoration CNN from the six SHA-256-verified indexed original
+The workflow `.github/workflows/train-palette-index-model.yml` is **manual-dispatch
+only** because full training is a long CPU workload. It no longer runs
+automatically on pull requests or ordinary pushes. Launch it from the GitHub
+Actions tab with **Run workflow** and set `epochs`, `steps_per_epoch`,
+`calibration_steps`, and `final_test_steps` as needed (defaults: 1000,
+200, 64, and 128). Only one manual training run is allowed at a time; a newer
+manual run replaces an older one.
+
+It trains a palette-index restoration CNN from the six SHA-256-verified indexed original
 maps in `data/raw/manifest.json`. It keeps three disjoint project partitions:
 four designs for training, one whole design for calibration, and a different
 whole design for independent final testing. Each training target is an
