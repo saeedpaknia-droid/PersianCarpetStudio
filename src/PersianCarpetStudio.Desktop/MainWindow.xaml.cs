@@ -2799,7 +2799,8 @@ public partial class MainWindow : Window
         if (profileDialog.ShowDialog() != true || profileDialog.Profiles is null) return;
         try
         {
-            var preview = new Carpet3DPreviewWindow(_currentDocument, profileDialog.Profiles) { Owner = this };
+            var preview = new Carpet3DPreviewWindow(
+                _currentDocument, profileDialog.Profiles, profileDialog.AppliedPressureKPa) { Owner = this };
             preview.Show();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
@@ -2826,7 +2827,8 @@ public partial class MainWindow : Window
                 CarpetCenterXMeters = roomWidth / 2,
                 CarpetCenterYMeters = roomLength / 2
             };
-            var preview = new CarpetRoomPreviewWindow(_currentDocument, profileDialog.Profiles, options) { Owner = this };
+            var preview = new CarpetRoomPreviewWindow(
+                _currentDocument, profileDialog.Profiles, options, profileDialog.AppliedPressureKPa) { Owner = this };
             preview.Show();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
