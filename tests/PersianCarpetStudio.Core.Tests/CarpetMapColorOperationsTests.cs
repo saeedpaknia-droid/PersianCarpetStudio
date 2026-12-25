@@ -65,6 +65,24 @@ public sealed class CarpetMapColorOperationsTests
     }
 
     [Fact]
+    public void ReplaceAndSwap_RejectSourceIndicesOutsidePalette()
+    {
+        var replaceGrid = new KnotGrid(2, 1);
+        replaceGrid.SetColorIndex(0, 0, 0);
+        replaceGrid.SetColorIndex(1, 0, 3);
+        Assert.Throws<ArgumentException>(() =>
+            CarpetMapColorOperations.ReplaceIndex(replaceGrid, 0, 1, 2));
+        Assert.Equal(new[] { 0, 3 }, replaceGrid.ToArray());
+
+        var swapGrid = new KnotGrid(2, 1);
+        swapGrid.SetColorIndex(0, 0, 1);
+        swapGrid.SetColorIndex(1, 0, 3);
+        Assert.Throws<ArgumentException>(() =>
+            CarpetMapColorOperations.SwapIndexes(swapGrid, 0, 1, 2));
+        Assert.Equal(new[] { 1, 3 }, swapGrid.ToArray());
+    }
+
+    [Fact]
     public void ShiftRange_RejectsPaletteLargerThanWeavingLimit()
     {
         var grid = new KnotGrid(1, 1);
