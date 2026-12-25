@@ -1351,6 +1351,7 @@ public sealed class CarpetProductionToolsWindow : Window
             ("فقط افقی", CarpetPaperGridDirections.Horizontal),
             ("فقط عمودی", CarpetPaperGridDirections.Vertical)
         ]);
+        panel.Children.Add(CreateButton("تشخیص خودکار رنگ کاغذ", DetectPaperColor_Click));
         panel.Children.Add(CreateButton("شناسایی و حذف خطوط کاغذ", RemovePaperGrid_Click));
         panel.Children.Add(ResultCard(_paperRemovalResult, "گزارش حذف خطوط"));
         return Tab("حذف کاغذ شطرنجی", panel);
@@ -2989,6 +2990,34 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             ShowError("تشخیص لبه ناموفق بود", exception);
+        }
+    }
+
+    private void DetectPaperColor_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!TryReadDouble(_paperCoverage, "حداقل نسبت پوشش خط", out var coverage))
+                return;
+            var directions = SelectedEnum<CarpetPaperGridDirections>(_paperDirection);
+            var candidates = CarpetPointPaperRemover.DetectPaperColors(
+                _document.Grid, _document.Palette.Count, coverage, directions);
+            if (candidates.Count == 0)
+            {
+                _paperRemovalResult.Text = "رنگی با الگوی سطر/ستون کاغذی پیدا نشد. آستانه یا جهت بررسی را تغییر دهید.";
+                return;
+            }
+
+            var best = candidates[0];
+            _paperColor.SelectedIndex = best.PaletteIndex;
+            _paperRemovalResult.Text =
+                $"رنگ پیشنهادی کاغذ: اندیس {best.PaletteIndex}، امتیاز پوشش {best.Score:P1}، " +
+                $"سطرهای افقی: {best.HorizontalLineCount:N0}، ستون‌های عمودی: {best.VerticalLineCount:N0}. " +
+                "رنگ فقط پیشنهاد شده است؛ برای حذف، دکمهٔ جداگانه را بزنید.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OperationCanceledException)
+        {
+            ShowError("تشخیص رنگ کاغذ ناموفق بود", exception);
         }
     }
 
