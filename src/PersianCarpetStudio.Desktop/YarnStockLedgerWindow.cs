@@ -119,9 +119,9 @@ public sealed class YarnStockLedgerWindow : Window
             _kind.Items.Add(new ComboBoxItem { Content = MovementKindLabel(item), Tag = item });
         _kind.SelectedIndex = 0;
 
-        for (var index = 0; index < document.پالت.Count; index++)
+        for (var index = 0; index < document.Palette.Count; index++)
         {
-            var color = document.پالت[index];
+            var color = document.Palette[index];
             document.YarnProfiles.TryGetValue(index, out var profile);
             _palette.Items.Add(new ComboBoxItem
             {
@@ -244,7 +244,7 @@ public sealed class YarnStockLedgerWindow : Window
                 item.UnitPricePerKilogram.ToString("N0", CultureInfo.CurrentCulture),
                 item.SupplierName,
                 item.ReferenceNumber,
-                item.یادداشت))
+                item.Note))
             .ToArray();
 
         var balances = YarnStockReportExporter.GetBalanceSummary(BuildCurrentDocument())
@@ -261,7 +261,7 @@ public sealed class YarnStockLedgerWindow : Window
     }
 
     private CarpetDocument BuildCurrentDocument() =>
-        new(_document.Name, _document.Grid, _document.پالت, _document.Density,
+        new(_document.Name, _document.Grid, _document.Palette, _document.Density,
             _document.Regions, _document.YarnProfiles, _movements);
 
     private void ExportCsv_Click(object sender, RoutedEventArgs e)
