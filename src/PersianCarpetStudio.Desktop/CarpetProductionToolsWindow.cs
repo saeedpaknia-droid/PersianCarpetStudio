@@ -576,9 +576,10 @@ public sealed class CarpetProductionToolsWindow : Window
                 SelectedInt(_repeatGapColor));
             var sourceGrid = _savedMotifGrid ?? _document.Grid;
             var grid = CarpetPatternRepeater.Repeat(sourceGrid, _document.Palette.Count, options);
-            _document = RebuildDocument(grid, _document.Palette);
+            _document = new CarpetDocument(_document.Name, grid, _document.Palette, _document.Density,
+                yarnProfiles: _document.YarnProfiles, yarnStockMovements: _document.YarnStockMovements);
             UpdatedDocument = _document;
-            _patternRepeatResult.Text = $"نقشهٔ جدید ساخته شد: {grid.Width:N0} × {grid.Height:N0} گره. تعداد قطعات: {columns * rows:N0}. منبع: {_savedMotifName ?? "نقشهٔ فعال"}. اندیس رنگ‌های نقش حفظ شده است.";
+            _patternRepeatResult.Text = $"نقشهٔ جدید ساخته شد: {grid.Width:N0} × {grid.Height:N0} گره. تعداد قطعات: {columns * rows:N0}. منبع: {_savedMotifName ?? "نقشهٔ فعال"}. اندیس رنگ‌ها و مشخصات نخ حفظ شدند؛ نواحی معنایی نقشهٔ قبلی به طرح جدید منتقل نشدند.";
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
