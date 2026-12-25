@@ -507,7 +507,8 @@ public sealed class CarpetProductionToolsWindow : Window
             ("افقی", CarpetGradientDirection.Horizontal),
             ("عمودی", CarpetGradientDirection.Vertical),
             ("مورب", CarpetGradientDirection.Diagonal),
-            ("شعاعی", CarpetGradientDirection.Radial)
+            ("شعاعی", CarpetGradientDirection.Radial),
+            ("کانتور / حلقه‌های هم‌مرکز", CarpetGradientDirection.Contour)
         ]);
         panel.Children.Add(CreateButton("اعمال گرادیان دو‌رنگ", ApplyGradient_Click));
         panel.Children.Add(CreateButton("اعمال گرادیان چندتوقفی", ApplyMultiStopGradient_Click));
