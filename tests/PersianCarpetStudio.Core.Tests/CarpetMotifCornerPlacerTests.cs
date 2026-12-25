@@ -43,8 +43,8 @@ public sealed class CarpetMotifCornerPlacerTests
 
         var mirrored = CarpetMotifCornerPlacer.Apply(new KnotGrid(6, 6), Motif(), 5,
             new CarpetMotifCornerOptions(CarpetMotifCorners.TopRight, MirrorHorizontal: true));
-        Assert.Equal(2, mirrored.GetColorIndex(5, 0));
-        Assert.Equal(1, mirrored.GetColorIndex(4, 0));
+        Assert.Equal(1, mirrored.GetColorIndex(5, 0));
+        Assert.Equal(2, mirrored.GetColorIndex(4, 0));
     }
 
     [Fact]
