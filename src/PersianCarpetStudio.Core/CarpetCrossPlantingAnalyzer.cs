@@ -41,13 +41,16 @@ public static class CarpetCrossPlantingAnalyzer
         for (var startY = 0; startY < grid.Height; startY += plantHeightKnots, frameNumber++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var endY = Math.Min(grid.Height, startY + plantHeightKnots);
+            var endY = (int)Math.Min(grid.Height, (long)startY + plantHeightKnots);
             var counts = new long[document.Palette.Count];
             for (var y = startY; y < endY; y++)
             for (var x = 0; x < grid.Width; x++)
             {
                 if ((x & 0x3FFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-                counts[grid.GetColorIndex(x, y)]++;
+                var paletteIndex = grid.GetColorIndex(x, y);
+                if ((uint)paletteIndex >= (uint)counts.Length)
+                    throw new InvalidDataException($"Knot ({x}, {y}) references palette index {paletteIndex}, outside the document palette.");
+                counts[paletteIndex]++;
             }
 
             var colors = Enumerable.Range(0, counts.Length)
