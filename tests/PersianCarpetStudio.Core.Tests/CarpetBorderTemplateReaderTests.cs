@@ -38,6 +38,22 @@ public sealed class CarpetBorderTemplateReaderTests
     }
 
     [Fact]
+    public void ToBooriaText_RoundTripsBorderMetadata()
+    {
+        var template = new CarpetBorderTemplate(
+        [
+            new CarpetBorderTemplateEntry(0, 10, 10, 0, false, 0, 0),
+            new CarpetBorderTemplateEntry(99, 8, 9, 2, true, 7, 8438004)
+        ]);
+
+        var parsed = CarpetBorderTemplateReader.ParseBooriaText(
+            CarpetBorderTemplateReader.ToBooriaText(template));
+
+        Assert.Equal(template, parsed);
+        Assert.Equal(template.Entries, parsed.Entries);
+    }
+
+    [Fact]
     public void ParseBooriaText_RejectsMissingEntrySections()
     {
         const string text = """
