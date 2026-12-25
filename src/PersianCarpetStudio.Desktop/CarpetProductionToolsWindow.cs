@@ -61,11 +61,14 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _gradientWidth;
     private readonly TextBox _gradientHeight;
     private readonly TextBox _gradientSteps = new() { Text = "16" };
+    private readonly TextBlock _gradientResult = new() { TextWrapping = TextWrapping.Wrap };
 
     private readonly ComboBox _cleanupColor = new();
     private readonly TextBox _smallComponentLimit = new() { Text = "1" };
     private readonly TextBox _neighborVotes = new() { Text = "5" };
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
+    private CarpetColorDictionary? _colorDictionary;
+    private readonly TextBlock _interopResult = new() { TextWrapping = TextWrapping.Wrap };
 
     public CarpetProductionToolsWindow(CarpetDocument document)
     {
@@ -103,10 +106,9 @@ public sealed class CarpetProductionToolsWindow : Window
         var returnButton = CreateButton("اعمال تغییرات و بازگشت", (_, _) =>
         {
             DialogResult = UpdatedDocument is not null;
-            Close();
         });
         footer.Children.Add(returnButton);
-        var closeButton = CreateButton("بستن بدون اعمال", (_, _) => { DialogResult = false; Close(); });
+        var closeButton = CreateButton("بستن بدون اعمال", (_, _) => { DialogResult = false; });
         footer.Children.Add(closeButton);
         DockPanel.SetDock(footer, Dock.Bottom);
         root.Children.Add(footer);
@@ -120,6 +122,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateHarmonyTab());
         tabs.Items.Add(CreateGradientTab());
         tabs.Items.Add(CreateCleanupTab());
+        tabs.Items.Add(CreateInteropTab());
         root.Children.Add(tabs);
         Content = root;
     }
@@ -299,6 +302,7 @@ public sealed class CarpetProductionToolsWindow : Window
             ("شعاعی", CarpetGradientDirection.Radial)
         ]);
         panel.Children.Add(CreateButton("اعمال گرادیان به محدوده", ApplyGradient_Click));
+        panel.Children.Add(ResultCard(_gradientResult, "نتیجهٔ گرادیان"));
         return Tab("گرادیان رنگ", panel);
     }
 
@@ -314,6 +318,20 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("اجرای فیلتر همسایگی", ApplyNeighborFilter_Click));
         panel.Children.Add(ResultCard(_cleanupResult, "گزارش پاک‌سازی"));
         return Tab("پاک‌سازی نقشه", panel);
+    }
+
+    private TabItem CreateInteropTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "ورود و خروج فایل‌های Booria");
+        AddNote(panel, "فایل‌های متنی پالت (.pal)، فرهنگ رنگ (.bcd) و فرادادهٔ حاشیه (.brd) قابل خواندن هستند. تصاویر و داده‌های اختصاصی نقوش به‌صورت خودکار به کد داخلی تبدیل نمی‌شوند.");
+        panel.Children.Add(CreateButton("ورود پالت از فایل PAL", ImportPalette_Click));
+        panel.Children.Add(CreateButton("ذخیرهٔ پالت به فرمت PAL", ExportPalette_Click));
+        panel.Children.Add(CreateButton("بارگذاری فرهنگ رنگ BCD", ImportColorDictionary_Click));
+        panel.Children.Add(CreateButton("تطبیق نام رنگ‌های پالت", MatchColorDictionary_Click));
+        panel.Children.Add(CreateButton("خواندن فرادادهٔ حاشیه BRD", ReadBorderMetadata_Click));
+        panel.Children.Add(ResultCard(_interopResult, "وضعیت ورود و خروج"));
+        return Tab("ورود / خروج Booria", panel);
     }
 
     private void RefreshPaletteControls()
@@ -592,7 +610,8 @@ public sealed class CarpetProductionToolsWindow : Window
 
         if (assignments.Count == 0)
         {
-            _crossPlantingResult.Text = "حداقل برای یک رنگ شمارهٔ ماسوره وارد کنید.";
+            MessageBox.Show(this, "حداقل برای یک رنگ شمارهٔ ماسوره وارد کنید.", "نقشهٔ ماسوره",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -608,7 +627,6 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"ترتیب {assignments.Count} رنگ بر اساس جایگاه ماسوره اعمال شد. نقشه، پروفایل نخ و گردش موجودی همراه پالت جابه‌جا شدند.",
                 "نقشهٔ ماسوره", MessageBoxButton.OK, MessageBoxImage.Information);
             DialogResult = true;
-            Close();
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
@@ -716,7 +734,7 @@ public sealed class CarpetProductionToolsWindow : Window
                 SelectedEnum<CarpetGradientDirection>(_gradientDirection));
             _document = result.Document;
             UpdatedDocument = _document;
-            _cleanupResult.Text = $"گرادیان اعمال شد. {result.ChangedKnotCount:N0} گره تغییر کرد و {result.Document.Palette.Count} رنگ در پالت وجود دارد.";
+            _gradientResult.Text = $"گرادیان اعمال شد. {result.ChangedKnotCount:N0} گره تغییر کرد و {result.Document.Palette.Count} رنگ در پالت وجود دارد.";
             RefreshPaletteControls();
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
@@ -758,6 +776,111 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             ShowError("فیلتر همسایگی ناموفق بود", exception);
+        }
+    }
+
+    private void ImportPalette_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "انتخاب فایل پالت Booria",
+            Filter = "Booria palette (*.pal)|*.pal|Text files (*.txt)|*.txt|All files (*.*)|*.*"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var imported = CarpetPaletteFileParser.ParseBooriaText(File.ReadAllText(dialog.FileName));
+            var merged = _document.Palette.ToArray().Concat(imported.ToArray()).Distinct().ToArray();
+            if (merged.Length > CarpetPalette.MaximumWeavingColorCount)
+                throw new InvalidOperationException($"ترکیب پالت بیش از حد مجاز {CarpetPalette.MaximumWeavingColorCount} رنگ دارد.");
+            _document = RebuildDocument(_document.Grid, new CarpetPalette(merged));
+            UpdatedDocument = _document;
+            RefreshPaletteControls();
+            _interopResult.Text = $"{imported.Count} رنگ از فایل وارد شد. پالت فعلی {_document.Palette.Count} رنگ یکتا دارد.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or ArgumentException or InvalidOperationException)
+        {
+            ShowError("ورود پالت ناموفق بود", exception);
+        }
+    }
+
+    private void ExportPalette_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "ذخیرهٔ پالت Booria",
+            Filter = "Booria palette (*.pal)|*.pal",
+            DefaultExt = ".pal",
+            AddExtension = true,
+            FileName = Path.GetFileNameWithoutExtension(_document.Name) + ".pal"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dialog.FileName, CarpetPaletteFileParser.ToBooriaText(_document.Palette),
+                new System.Text.UTF8Encoding(false));
+            _interopResult.Text = $"پالت با {_document.Palette.Count} رنگ ذخیره شد: {dialog.FileName}";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError("ذخیرهٔ پالت ناموفق بود", exception);
+        }
+    }
+
+    private void ImportColorDictionary_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "انتخاب فرهنگ رنگ Booria",
+            Filter = "Booria color dictionary (*.bcd)|*.bcd|Text files (*.txt)|*.txt|All files (*.*)|*.*"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            _colorDictionary = CarpetColorDictionary.ParseBooriaText(File.ReadAllText(dialog.FileName));
+            _interopResult.Text = $"فرهنگ رنگ بارگذاری شد: {_colorDictionary.Entries.Count} نام رنگ.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
+        {
+            ShowError("بارگذاری فرهنگ رنگ ناموفق بود", exception);
+        }
+    }
+
+    private void MatchColorDictionary_Click(object sender, RoutedEventArgs e)
+    {
+        if (_colorDictionary is null)
+        {
+            _interopResult.Text = "ابتدا فایل فرهنگ رنگ BCD را بارگذاری کنید.";
+            return;
+        }
+        var matches = Enumerable.Range(0, _document.Palette.Count).Select(index =>
+        {
+            var color = _document.Palette[index];
+            var match = _colorDictionary.FindNearest(color);
+            return $"{index}: #{color.Red:X2}{color.Green:X2}{color.Blue:X2}  ←  {match.Name}";
+        });
+        _interopResult.Text = string.Join("\n", matches);
+    }
+
+    private void ReadBorderMetadata_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "انتخاب فایل فرادادهٔ حاشیه Booria",
+            Filter = "Booria border metadata (*.brd)|*.brd|Text files (*.txt)|*.txt|All files (*.*)|*.*"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var template = CarpetBorderTemplateReader.ParseBooriaText(File.ReadAllText(dialog.FileName));
+            _interopResult.Text = $"اجزای حاشیه: {template.Entries.Count}\n" +
+                string.Join("\n", template.Entries.Select((entry, index) =>
+                    $"{index}: رنگ {entry.ColorIndex}، اندازه {entry.Width}×{entry.Height}، فاصله {entry.Rest}، شفافیت {(entry.TransparencyEnabled ? "روشن" : "خاموش")}")) +
+                "\nاین فایل فقط فراداده است و تصویر اصلی نقش را دربر ندارد.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
+        {
+            ShowError("خواندن فایل حاشیه ناموفق بود", exception);
         }
     }
 
