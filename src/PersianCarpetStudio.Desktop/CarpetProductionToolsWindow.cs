@@ -83,6 +83,12 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _smallComponentLimit = new() { Text = "1" };
     private readonly TextBox _neighborVotes = new() { Text = "5" };
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _regionSeedX = new() { Text = "0" };
+    private readonly TextBox _regionSeedY = new() { Text = "0" };
+    private readonly ComboBox _regionConnectivity = new();
+    private readonly ComboBox _regionReplacement = new();
+    private readonly TextBlock _regionSelectionResult = new() { TextWrapping = TextWrapping.Wrap };
+    private CarpetRegionSelection? _regionSelection;
     private readonly ComboBox _paperColor = new();
     private readonly ComboBox _edgeColor = new();
     private readonly ComboBox _edgeBackground = new();
@@ -199,6 +205,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateHarmonyTab());
         tabs.Items.Add(CreateGradientTab());
         tabs.Items.Add(CreateCleanupTab());
+        tabs.Items.Add(CreateRegionSelectionTab());
         tabs.Items.Add(CreatePaperRemovalTab());
         tabs.Items.Add(CreatePatternRepeatTab());
         tabs.Items.Add(CreateBorderWizardTab());
@@ -442,6 +449,71 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("تشخیص لبه‌های طرح", DetectEdges_Click));
         panel.Children.Add(ResultCard(_cleanupResult, "گزارش پاک‌سازی و لبه‌ها"));
         return Tab("پاک‌سازی نقشه", panel);
+    }
+
+    private TabItem CreateRegionSelectionTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "انتخاب ناحیهٔ پیوسته (Magic Wand)");
+        AddNote(panel, "مختصات یک گره را وارد کنید. نرم‌افزار تمام گره‌های هم‌رنگ و متصل به آن را با اتصال چهارجهته یا هشت‌جهته انتخاب می‌کند. سپس می‌توانید فقط همان ناحیه را با رنگی از پالت جایگزین کنید.");
+        panel.Children.Add(Field("مختصات X نقطهٔ شروع", _regionSeedX));
+        panel.Children.Add(Field("مختصات Y نقطهٔ شروع", _regionSeedY));
+        AddEnumItems(_regionConnectivity,
+        [
+            ("اتصال چهارجهته", CarpetRegionConnectivity.Four),
+            ("اتصال هشت‌جهته", CarpetRegionConnectivity.Eight)
+        ]);
+        panel.Children.Add(Field("نوع اتصال ناحیه", _regionConnectivity));
+        panel.Children.Add(CreateButton("انتخاب ناحیه از نقطهٔ شروع", SelectConnectedRegion_Click));
+        panel.Children.Add(Field("رنگ جایگزین", _regionReplacement));
+        panel.Children.Add(CreateButton("جایگزینی رنگ ناحیهٔ انتخاب‌شده", ReplaceSelectedRegion_Click));
+        panel.Children.Add(ResultCard(_regionSelectionResult, "گزارش انتخاب ناحیه"));
+        return Tab("انتخاب ناحیه", panel);
+    }
+
+    private void SelectConnectedRegion_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_regionSeedX, "مختصات X", out var x) ||
+            !TryReadInt(_regionSeedY, "مختصات Y", out var y))
+            return;
+        try
+        {
+            _regionSelection = CarpetRegionSelector.Select(_document.Grid, x, y,
+                SelectedEnum<CarpetRegionConnectivity>(_regionConnectivity));
+            _regionSelectionResult.Text =
+                $"انتخاب انجام شد: {_regionSelection.KnotCount:N0} گره از رنگ شمارهٔ {_regionSelection.SourcePaletteIndex}.\n" +
+                $"محدوده: X {_regionSelection.MinimumX} تا {_regionSelection.MaximumX}، Y {_regionSelection.MinimumY} تا {_regionSelection.MaximumY}.\n" +
+                "نقشه هنوز تغییر نکرده است؛ برای اعمال رنگ جایگزین دکمهٔ بعدی را بزنید.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            _regionSelection = null;
+            ShowError("انتخاب ناحیه ناموفق بود", exception);
+        }
+    }
+
+    private void ReplaceSelectedRegion_Click(object sender, RoutedEventArgs e)
+    {
+        if (_regionSelection is null)
+        {
+            _regionSelectionResult.Text = "ابتدا یک ناحیه را از نقطهٔ شروع انتخاب کنید.";
+            return;
+        }
+        try
+        {
+            var replacement = SelectedInt(_regionReplacement);
+            if ((uint)replacement >= (uint)_document.Palette.Count)
+                throw new ArgumentOutOfRangeException(nameof(replacement), "رنگ جایگزین در پالت سند وجود ندارد.");
+            var grid = CarpetRegionSelector.Replace(_document.Grid, _regionSelection, replacement);
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _regionSelectionResult.Text = $"رنگ {_regionSelection.KnotCount:N0} گرهٔ انتخاب‌شده به رنگ شمارهٔ {replacement} تغییر کرد.";
+            _regionSelection = null;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("جایگزینی ناحیه ناموفق بود", exception);
+        }
     }
 
     private TabItem CreatePaperRemovalTab()
@@ -804,6 +876,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_gradientStart);
         PopulatePalette(_gradientEnd);
         PopulatePalette(_cleanupColor);
+        PopulatePalette(_regionReplacement);
         PopulatePalette(_paperColor);
         PopulatePalette(_edgeColor);
         PopulatePalette(_edgeBackground);
@@ -821,6 +894,8 @@ public sealed class CarpetProductionToolsWindow : Window
         _gradientStart.SelectedIndex = 0;
         _gradientEnd.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _cleanupColor.SelectedIndex = 0;
+        _regionReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _regionSelection = null;
         _paperColor.SelectedIndex = 0;
         _edgeColor.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
         _edgeBackground.SelectedIndex = 0;
