@@ -34,13 +34,17 @@ public static class CarpetMapCleanup
         KnotGrid source,
         int maximumComponentKnots,
         int? paletteIndex = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        CarpetNeighborConnectivity connectivity = CarpetNeighborConnectivity.FourWay)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (maximumComponentKnots < 1)
             throw new ArgumentOutOfRangeException(nameof(maximumComponentKnots));
         if (paletteIndex is < 0)
             throw new ArgumentOutOfRangeException(nameof(paletteIndex));
+        if (!Enum.IsDefined(connectivity))
+            throw new ArgumentOutOfRangeException(nameof(connectivity));
+        var componentNeighbors = connectivity == CarpetNeighborConnectivity.FourWay ? FourNeighbors : EightNeighbors;
 
         var width = source.Width;
         var height = source.Height;
@@ -74,7 +78,7 @@ public static class CarpetMapCleanup
                 component.Add(current);
                 var x = current % width;
                 var y = current / width;
-                foreach (var offset in FourNeighbors)
+                foreach (var offset in componentNeighbors)
                 {
                     var nx = x + offset.X;
                     var ny = y + offset.Y;
