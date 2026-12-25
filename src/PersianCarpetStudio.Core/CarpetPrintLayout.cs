@@ -62,7 +62,7 @@ public static class CarpetPrintLayout
         var paperWidth = options.Landscape ? options.PaperHeightMillimeters : options.PaperWidthMillimeters;
         var paperHeight = options.Landscape ? options.PaperWidthMillimeters : options.PaperHeightMillimeters;
         var printableWidth = paperWidth - 2 * options.MarginMillimeters;
-        var printableHeight = paperHeight - 2 * options.MarginMillimeters;
+        var printableHeight = paperHeight - 2 * options.MarginMillimeters - 18; // reserve title and tile metadata
         var scale = options.ScalePercent / 100d;
         var knotWidth = 70d / density.Horizontal * scale;
         var knotHeight = 70d / density.Vertical * scale;
@@ -75,6 +75,8 @@ public static class CarpetPrintLayout
         var columns = widthKnots <= capacityX ? 1 : checked((int)Math.Ceiling((widthKnots - capacityX) / (double)stepX) + 1);
         var rows = heightKnots <= capacityY ? 1 : checked((int)Math.Ceiling((heightKnots - capacityY) / (double)stepY) + 1);
         var pageCount = checked(columns * rows);
+        if (pageCount > 10_000)
+            throw new ArgumentOutOfRangeException(nameof(widthKnots), "Print plan exceeds 10,000 pages; reduce scale or use larger paper.");
         var tiles = new List<CarpetPrintTile>(pageCount);
 
         for (var row = 0; row < rows; row++)
