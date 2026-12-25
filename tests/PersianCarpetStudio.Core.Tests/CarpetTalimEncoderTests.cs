@@ -44,7 +44,8 @@ public sealed class CarpetTalimEncoderTests
         var result = CarpetTalimEncoder.Encode(document, new CarpetTalimOptions { WeaverCount = 2 });
 
         Assert.Contains(result.Instructions, item => item.Row == 1 && item.Weaver == 1 && item.StartColumn == 1 && item.Length == 2);
-        Assert.Contains(result.Instructions, item => item.Row == 1 && item.Weaver == 2 && item.StartColumn == 4 && item.Length == 2);
+        Assert.Contains(result.Instructions, item => item.Row == 1 && item.Weaver == 2 && item.StartColumn == 4 && item.Length == 1);
+        Assert.Contains(result.Instructions, item => item.Row == 1 && item.Weaver == 2 && item.StartColumn == 5 && item.Length == 2);
         Assert.DoesNotContain(result.Instructions, item => item.Weaver > 2);
     }
 
