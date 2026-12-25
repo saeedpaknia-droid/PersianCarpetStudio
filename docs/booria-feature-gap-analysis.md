@@ -141,3 +141,10 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 - Added tests for crop-local color accounting, percentages and out-of-map tile rejection.
 
 - Every poster sheet now includes a nominal 50 mm calibration ruler. Before production use, print at 100% / actual size and measure this bar; adjust printer-driver scaling if it is not exactly 50 mm.
+
+
+### Float inspection controls
+
+- The production Float tab now lets the operator inspect horizontal and vertical runs together, or restrict analysis to horizontal-only / vertical-only directions.
+- This exposes the direction filter already supported by the Core analyzer instead of forcing both directions in every inspection.
+- Repair remains a separate explicit action and creates a copied grid; the original document is not modified in place.
