@@ -12,7 +12,7 @@ public enum CarpetVectorFillDirection
     Horizontal,
     Vertical,
     Angled,
-    Spiral
+    NestedContours
 }
 
 public enum CarpetVectorPathKind
@@ -339,7 +339,7 @@ public static class CarpetVectorizer
         return points;
     }
 
-    private static void AddSpiralFillPath(
+    private static void AddNestedContourFillPaths(
         KnotGrid grid,
         List<int> component,
         int colorIndex,
@@ -518,7 +518,7 @@ public static class CarpetVectorizer
             AddAngledFillPaths(grid, component, colorIndex, angleDegrees, output, cancellationToken);
             return;
         }
-        if (direction == CarpetVectorFillDirection.Spiral)
+        if (direction == CarpetVectorFillDirection.NestedContours)
         {
             AddSpiralFillPath(grid, component, colorIndex, output, cancellationToken);
             return;
