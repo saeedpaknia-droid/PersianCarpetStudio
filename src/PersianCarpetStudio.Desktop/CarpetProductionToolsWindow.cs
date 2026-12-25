@@ -303,6 +303,7 @@ public sealed class CarpetProductionToolsWindow : Window
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
         actions.Children.Add(CreateButton("ساخت مسیرها", Vectorize_Click));
         actions.Children.Add(CreateButton("اندازه‌گیری دقیق مسیرها", MeasureVectorPaths_Click));
+        actions.Children.Add(CreateButton("تحلیل گراف مسیرها", AnalyzeVectorGraph_Click));
         actions.Children.Add(CreateButton("بهینه‌سازی ترتیب حرکت", Optimize_Click));
         actions.Children.Add(CreateButton("آفست مسیرهای بسته", OffsetPaths_Click));
         actions.Children.Add(CreateButton("استخراج خط مرکزی", ExtractCenterline_Click));
@@ -1760,6 +1761,31 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
             ShowError("خطا در ذخیرهٔ SVG", exception);
+        }
+    }
+
+    private void AnalyzeVectorGraph_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vectorPaths.Count == 0)
+        {
+            _vectorResult.Text = "ابتدا مسیرها را بسازید.";
+            return;
+        }
+
+        try
+        {
+            var graph = CarpetVectorPathGraphAnalyzer.Analyze(_vectorPaths);
+            _vectorResult.Text =
+                $"گراف مسیرها: {graph.PathCount} مسیر (باز: {graph.OpenPathCount}، بسته: {graph.ClosedPathCount})\\n" +
+                $"گره‌های اتصال: {graph.NodeCount}\\n" +
+                $"اجزای جدا از هم: {graph.ConnectedComponentCount}\\n" +
+                $"انتهای آزاد: {graph.DanglingNodeCount}\\n" +
+                $"اتصال‌های شاخه‌ای (درجهٔ بیشتر از ۲): {graph.JunctionNodeCount}\\n" +
+                "این گزارش اتصال هندسی انتهای مسیرها را با تلرانس ۰٫۰۱ گره بررسی می‌کند.";
+        }
+        catch (ArgumentException exception)
+        {
+            ShowError("خطا در تحلیل گراف مسیرها", exception);
         }
     }
 
