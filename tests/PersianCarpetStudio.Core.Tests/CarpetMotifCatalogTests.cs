@@ -74,7 +74,8 @@ public sealed class CarpetMotifCatalogTests
         {
             var path = WriteMotif(folder, "نمونه", 2, 3);
             var item = Assert.Single(CarpetMotifCatalog.Scan(folder).Items);
-            WriteMotif(folder, "نمونه", 2, 3);
+            var changedPalette = new CarpetPalette([new PaletteColor(11, 20, 30), new PaletteColor(200, 190, 180)]);
+            File.WriteAllText(path, CarpetMotifLibraryFile.Serialize("نمونه", new KnotGrid(2, 3), changedPalette));
 
             var error = Assert.Throws<InvalidDataException>(() => CarpetMotifCatalog.Load(item));
 
