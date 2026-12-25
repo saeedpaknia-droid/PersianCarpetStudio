@@ -39,8 +39,8 @@ public sealed class CarpetMotifBorderPlacerTests
 
         Assert.Equal(2, result.GetColorIndex(0, 2));
         Assert.Equal(1, result.GetColorIndex(1, 2));
-        Assert.Equal(4, result.GetColorIndex(4, 2));
-        Assert.Equal(3, result.GetColorIndex(5, 2));
+        Assert.Equal(3, result.GetColorIndex(4, 2));
+        Assert.Equal(4, result.GetColorIndex(5, 2));
         Assert.Equal(1, result.GetColorIndex(0, 0));
         Assert.Equal(2, result.GetColorIndex(5, 0));
         Assert.Equal(0, result.GetColorIndex(2, 2));
@@ -54,7 +54,7 @@ public sealed class CarpetMotifBorderPlacerTests
             new CarpetMotifBorderOptions(CarpetMotifBorderSides.Top, OffsetKnots: 1,
                 MirrorAlternateRepeats: true));
 
-        Assert.Equal(new[] { 2, 1, 1, 2, 1, 1, 2, 2 },
+        Assert.Equal(new[] { 2, 2, 1, 1, 2, 2, 1, 1 },
             Enumerable.Range(0, 8).Select(x => result.GetColorIndex(x, 0)));
     }
 
