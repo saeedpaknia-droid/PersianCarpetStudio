@@ -97,6 +97,19 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _neighborVotes = new() { Text = "5" };
     private readonly ComboBox _neighborConnectivity = new();
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _patternFilterTemplate = new()
+    {
+        Text = "* 1 *\\n1 0 1\\n* 1 *",
+        AcceptsReturn = true,
+        Height = 76,
+        TextWrapping = TextWrapping.Wrap
+    };
+    private readonly ComboBox _patternFilterReplacement = new();
+    private readonly CheckBox _patternFilterPartial = new()
+    {
+        Content = "اجازهٔ تطبیق ناقص در لبهٔ نقشه",
+        IsChecked = false
+    };
     private readonly ComboBox _conditionalTarget = new();
     private readonly ComboBox _conditionalReplacement = new();
     private readonly ComboBox _conditionalNeighbor = new();
@@ -607,6 +620,12 @@ public sealed class CarpetProductionToolsWindow : Window
         _neighborConnectivity.SelectedIndex = 1;
         panel.Children.Add(Field("حداقل رأی همسایه‌ها", _neighborVotes));
         panel.Children.Add(CreateButton("اجرای فیلتر همسایگی", ApplyNeighborFilter_Click));
+        AddHeading(panel, "فیلتر الگوی همسایگی (Pattern Filter)");
+        AddNote(panel, "الگوی ۳×۳ را در سه سطر وارد کنید؛ عددها اندیس رنگ پالت و * خانهٔ آزاد است. فقط رنگ خانهٔ مرکزی با رنگ جایگزین عوض می‌شود. تطبیق از نقشهٔ اولیه انجام می‌شود.");
+        panel.Children.Add(Field("الگوی سه‌درسه (نمونه: * 1 * / 1 0 1 / * 1 *)", _patternFilterTemplate));
+        panel.Children.Add(Field("رنگ جایگزین مرکز الگو", _patternFilterReplacement));
+        panel.Children.Add(_patternFilterPartial);
+        panel.Children.Add(CreateButton("اجرای فیلتر الگو", ApplyPatternFilter_Click));
         AddHeading(panel, "جایگزینی شرطی رنگ بر اساس همسایه‌ها");
         AddNote(panel, "فقط گره‌های رنگ هدف تغییر می‌کنند که دست‌کم به تعداد تعیین‌شده، همسایه‌ای با رنگ شرط داشته باشند. شرط بر اساس نقشهٔ اولیه سنجیده می‌شود.");
         panel.Children.Add(Field("رنگ هدف", _conditionalTarget));
@@ -624,6 +643,40 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("تشخیص لبه‌های طرح", DetectEdges_Click));
         panel.Children.Add(ResultCard(_cleanupResult, "گزارش پاک‌سازی و لبه‌ها"));
         return Tab("پاک‌سازی نقشه", panel);
+    }
+
+    private void ApplyPatternFilter_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var rows = _patternFilterTemplate.Text
+                .Split(['\\r', '\\n', '/', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(row => row.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .ToArray();
+            if (rows.Length == 0 || rows.Any(row => row.Length == 0) ||
+                rows.Any(row => row.Length != rows[0].Length))
+                throw new FormatException("الگو باید سطرهایی با تعداد خانهٔ یکسان داشته باشد.");
+            if ((rows[0].Length & 1) == 0 || (rows.Length & 1) == 0)
+                throw new FormatException("تعداد سطر و ستون الگو باید فرد باشد.");
+            var pattern = rows.SelectMany(row => row).Select(token =>
+                token == "*" ? (int?)null :
+                int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+                    ? value
+                    : throw new FormatException($"مقدار الگو معتبر نیست: {token}")).ToArray();
+            var rule = new CarpetPatternFilterRule(
+                rows[0].Length, rows.Length, pattern, SelectedInt(_patternFilterReplacement));
+            var result = CarpetPatternFilter.Apply(
+                _document.Grid, _document.Palette.Count, [rule],
+                _patternFilterPartial.IsChecked == true);
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _cleanupResult.Text =
+                $"تطبیق الگو: {result.RuleMatchCounts[0]:N0} گره؛ تغییر رنگ واقعی: {result.ChangedKnotCount:N0} گره.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException or OverflowException)
+        {
+            ShowError("فیلتر الگو ناموفق بود", exception);
+        }
     }
 
     private void ConditionalReplace_Click(object sender, RoutedEventArgs e)
@@ -1902,6 +1955,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_gradientStart);
         PopulatePalette(_gradientEnd);
         PopulatePalette(_cleanupColor);
+        PopulatePalette(_patternFilterReplacement);
         PopulatePalette(_conditionalTarget);
         PopulatePalette(_conditionalReplacement);
         PopulatePalette(_conditionalNeighbor);
@@ -1932,6 +1986,7 @@ public sealed class CarpetProductionToolsWindow : Window
         _gradientStart.SelectedIndex = 0;
         _gradientEnd.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _cleanupColor.SelectedIndex = 0;
+        _patternFilterReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _regionReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _curveColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _clipboardTransparentColor.SelectedIndex = 0;
