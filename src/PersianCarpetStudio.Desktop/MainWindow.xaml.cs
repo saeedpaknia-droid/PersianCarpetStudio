@@ -514,9 +514,9 @@ public partial class MainWindow : Window
                     Width = 104,
                     Height = 54,
                     Stretch = Stretch.Uniform,
-                    SnapsToDevicePixels = true,
-                    RenderOptions = { BitmapScalingMode = BitmapScalingMode.Fant }
+                    SnapsToDevicePixels = true
                 };
+                RenderOptions.SetBitmapScalingMode(preview, BitmapScalingMode.Fant);
                 var content = new StackPanel { Width = 112, Margin = new Thickness(2) };
                 content.Children.Add(preview);
                 content.Children.Add(new TextBlock
