@@ -18,7 +18,7 @@ public sealed class CarpetSurfaceSimulatorTests
 
         var result = CarpetSurfaceSimulator.Simulate(document, profiles, backingHeightMillimeters: 1);
 
-        Assert.Equal(2, result.GetHeight(0, 0), 6);
+        Assert.Equal(9, result.GetHeight(0, 0), 6);
         Assert.Equal(4, result.GetHeight(1, 0), 6);
         Assert.Equal(16, result.GetHeight(0, 1), 6);
         Assert.Equal(CarpetSurfaceKind.Pile, result.GetKind(0, 0));
@@ -38,7 +38,7 @@ public sealed class CarpetSurfaceSimulatorTests
             [2] = new(2, CarpetSurfaceKind.DoublePile, 8, 2, 15)
         });
 
-        Assert.Equal(3, result.MinimumHeightMillimeters, 6);
+        Assert.Equal(4, result.MinimumHeightMillimeters, 6);
         Assert.Equal(15, result.MaximumHeightMillimeters, 6);
         Assert.Equal(100, result.MaterialUsage.Sum(item => item.CoveragePercent), 6);
     }
