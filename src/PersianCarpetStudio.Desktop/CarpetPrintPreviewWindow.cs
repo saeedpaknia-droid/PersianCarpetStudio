@@ -226,6 +226,7 @@ public sealed class CarpetPrintPreviewWindow : Window
                 Margin = new Thickness(0, 4, 0, 0)
             });
 
+            document.Blocks.Add(CreateScaleCalibrationBar());
             if (showTileLegend)
                 AddTileColorLegend(document, carpet, tile);
         }
@@ -233,6 +234,42 @@ public sealed class CarpetPrintPreviewWindow : Window
         if (showLegend)
             AddColorLegend(document, carpet);
         return document;
+    }
+
+    private static BlockUIContainer CreateScaleCalibrationBar()
+    {
+        const double pointsPerMillimeter = 72d / 25.4d;
+        const double barWidth = 50 * pointsPerMillimeter;
+        var canvas = new Canvas
+        {
+            Width = barWidth,
+            Height = 22,
+            Margin = new Thickness(0, 3, 0, 2),
+            Background = Brushes.Transparent
+        };
+        canvas.Children.Add(new Line
+        {
+            X1 = 0, Y1 = 5, X2 = barWidth, Y2 = 5,
+            Stroke = Brushes.Black, StrokeThickness = 1.1
+        });
+        canvas.Children.Add(new Line
+        {
+            X1 = 0, Y1 = 1, X2 = 0, Y2 = 10,
+            Stroke = Brushes.Black, StrokeThickness = 1
+        });
+        canvas.Children.Add(new Line
+        {
+            X1 = barWidth, Y1 = 1, X2 = barWidth, Y2 = 10,
+            Stroke = Brushes.Black, StrokeThickness = 1
+        });
+        canvas.Children.Add(new TextBlock
+        {
+            Text = "خط‌کش کنترل مقیاس: ۵۰ میلی‌متر",
+            FontSize = 7,
+            Foreground = Brushes.Black
+        });
+        Canvas.SetTop(canvas.Children[^1], 10);
+        return new BlockUIContainer(canvas) { Margin = new Thickness(0) };
     }
 
     private static void AddCross(GeometryGroup geometry, double x, double y, double length)
