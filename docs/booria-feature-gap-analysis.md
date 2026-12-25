@@ -131,3 +131,11 @@ The previous print preview used fixed 1,500 × 1,900 pixel crops and scaled each
 - The map is printed at the configured physical knot scale rather than being stretched to a fixed preview rectangle.
 
 The printer dialog still controls the actual device/PDF destination. A physical ruler test on the target printer is required before using a printout as a production template; printer-driver scaling such as “fit to page” can change the physical scale.
+
+
+### Per-sheet production print report
+
+- Added exact CarpetPrintTileAnalyzer statistics for each poster page, counting only the palette indices inside that page's crop.
+- The print preview can show a compact per-page color table with swatches, palette indices, knot counts, percentages and RGB hex values. This lets a weaver prepare yarn for each physical sheet rather than relying only on the whole-carpet legend.
+- Added A3 paper preset and adjustable print margins alongside A4 / Letter, portrait / landscape, scale and overlap controls.
+- Added tests for crop-local color accounting, percentages and out-of-map tile rejection.
