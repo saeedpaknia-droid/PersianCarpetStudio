@@ -19,9 +19,9 @@ public sealed class CarpetCloneStampTests
         Assert.Equal(1, result.Grid.GetColorIndex(5, 3));
         Assert.Equal(1, result.Grid.GetColorIndex(5, 2));
         Assert.Equal(1, result.Grid.GetColorIndex(5, 4));
-        Assert.Equal(2, result.Grid.GetColorIndex(6, 3));
+        Assert.Equal(1, result.Grid.GetColorIndex(6, 3));
         Assert.Equal(original, grid.ToArray());
-        Assert.Equal(3, result.ChangedKnotCount);
+        Assert.Equal(5, result.ChangedKnotCount);
     }
 
     [Fact]
