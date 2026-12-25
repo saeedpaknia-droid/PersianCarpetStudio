@@ -2719,8 +2719,17 @@ public partial class MainWindow : Window
     private void Preview3D_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;
-        var preview = new Carpet3DPreviewWindow(_currentDocument) { Owner = this };
-        preview.Show();
+        var profileDialog = new CarpetSurfaceProfileWindow(_currentDocument) { Owner = this };
+        if (profileDialog.ShowDialog() != true || profileDialog.Profiles is null) return;
+        try
+        {
+            var preview = new Carpet3DPreviewWindow(_currentDocument, profileDialog.Profiles) { Owner = this };
+            preview.Show();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("3D surface preview failed", ex);
+        }
     }
 
     private void Analyze_Click(object sender, RoutedEventArgs e)
