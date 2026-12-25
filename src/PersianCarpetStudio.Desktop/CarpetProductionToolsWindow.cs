@@ -29,6 +29,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _stitchSpeed = new() { Text = "120" };
     private readonly TextBox _travelSpeed = new() { Text = "500" };
     private readonly TextBox _offsetDistance = new() { Text = "0.5" };
+    private readonly CheckBox _pauseForColorChange = new() { Content = "توقف برای تعویض رنگ", IsChecked = false };
     private readonly TextBlock _vectorResult = new() { TextWrapping = TextWrapping.Wrap };
 
     private readonly ComboBox _floatColor = new();
@@ -144,6 +145,7 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("سرعت بافت (میلی‌متر بر ثانیه)", _stitchSpeed));
         panel.Children.Add(Field("سرعت حرکت بدون بافت (میلی‌متر بر ثانیه)", _travelSpeed));
         panel.Children.Add(Field("فاصلهٔ آفست مسیر (گره؛ مثبت = بیرون)", _offsetDistance));
+        panel.Children.Add(_pauseForColorChange);
 
         AddEnumItems(_vectorMode,
         [
@@ -164,6 +166,7 @@ public sealed class CarpetProductionToolsWindow : Window
         actions.Children.Add(CreateButton("آفست مسیرهای بسته", OffsetPaths_Click));
         actions.Children.Add(CreateButton("استخراج خط مرکزی", ExtractCenterline_Click));
         actions.Children.Add(CreateButton("ذخیرهٔ مسیر SVG", ExportSvg_Click));
+        actions.Children.Add(CreateButton("ذخیرهٔ G-code عمومی", ExportGCode_Click));
         panel.Children.Add(actions);
         panel.Children.Add(ResultCard(_vectorResult, "نتیجهٔ مسیرها"));
         return Tab("RoboTuft / مسیر ماشین", panel);
@@ -516,6 +519,45 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             ShowError("استخراج خط مرکزی ناموفق بود", exception);
+        }
+    }
+
+    private void ExportGCode_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vectorPaths.Count == 0)
+        {
+            _vectorResult.Text = "ابتدا مسیرها را بسازید.";
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "ذخیرهٔ خروجی عمومی G-code",
+            Filter = "G-code (*.nc;*.gcode;*.tap)|*.nc;*.gcode;*.tap|All files (*.*)|*.*",
+            DefaultExt = ".nc",
+            AddExtension = true,
+            FileName = Path.GetFileNameWithoutExtension(_document.Name) + ".nc"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            if (!TryReadDouble(_stitchSpeed, "سرعت بافت", out var stitchSpeed)) return;
+            var gcode = CarpetGCodeExporter.ToGCode(_vectorPaths,
+                _document.Grid.Width, _document.Grid.Height, _document.Density,
+                new CarpetGCodeExportOptions
+                {
+                    StitchFeedRateMmPerMinute = stitchSpeed * 60,
+                    PauseForPaletteChanges = _pauseForColorChange.IsChecked == true
+                });
+            File.WriteAllText(dialog.FileName, gcode, new System.Text.UTF8Encoding(false));
+            _vectorResult.Text +=
+                $"\nG-code عمومی ذخیره شد: {dialog.FileName}\n" +
+                "هشدار: این خروجی استاندارد عمومی است؛ پیش از استفاده روی دستگاه واقعی باید مبدأ، سرعت، فرمان‌های تعویض نخ، محور‌ها و قالب کنترلر با پروفایل همان دستگاه بررسی و آزمایش شود.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError("ذخیرهٔ G-code ناموفق بود", exception);
         }
     }
 
