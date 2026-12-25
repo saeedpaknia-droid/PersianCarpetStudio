@@ -37,6 +37,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private readonly TextBox _margin = new() { Text = "10", Width = 50, Margin = new Thickness(4) };
     private readonly CheckBox _landscape = new() { Content = "افقی", Margin = new Thickness(5) };
     private readonly CheckBox _showGrid = new() { Content = "شبکهٔ گره‌ها", IsChecked = true, Margin = new Thickness(5) };
+    private readonly CheckBox _blackWhiteMap = new() { Content = "چاپ خاکستری / Black & White", Margin = new Thickness(5) };
     private readonly CheckBox _showMajorGrid = new() { Content = "خطوط اصلی", IsChecked = true, Margin = new Thickness(5) };
     private readonly CheckBox _halfGrid = new() { Content = "Half Grid / نیم‌خانه", Margin = new Thickness(5) };
     private readonly CheckBox _pointPaper = new() { Content = "Point Paper / شماره‌گذاری", Margin = new Thickness(5) };
@@ -145,6 +146,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
         AddField(mapPanel, "حاشیه (mm)", _margin);
         mapPanel.Children.Add(_landscape);
         mapPanel.Children.Add(_showGrid);
+        mapPanel.Children.Add(_blackWhiteMap);
         mapPanel.Children.Add(_showMajorGrid);
         mapPanel.Children.Add(_halfGrid);
         mapPanel.Children.Add(_pointPaper);
@@ -377,7 +379,9 @@ public sealed class CarpetPrintAdvancedWindow : Window
         var dividerThickness = ReadInt(_dividerThickness, "ضخامت خطوط جداکننده", 1, 30);
         var dividerBrush = ParseBrush(_dividerColor.Text);
         var dividerThicknessKnots = dividerThickness * 25.4 / (96d * Math.Min(plan.KnotWidthMillimeters, plan.KnotHeightMillimeters));
-        var source = CarpetRenderer.Render(_carpet);
+        BitmapSource source = CarpetRenderer.Render(_carpet);
+        if (_blackWhiteMap.IsChecked == true)
+            source = new FormatConvertedBitmap(source, PixelFormats.Gray8, null, 0);
         source.Freeze();
 
         var document = CreateDocument(options.Landscape ? options.PaperHeightMillimeters : options.PaperWidthMillimeters,
