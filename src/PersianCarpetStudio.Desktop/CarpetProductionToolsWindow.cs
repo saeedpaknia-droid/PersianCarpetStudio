@@ -77,6 +77,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _gradientWidth;
     private readonly TextBox _gradientHeight;
     private readonly TextBox _gradientSteps = new() { Text = "16" };
+    private readonly TextBox _gradientStops = new() { Text = "0:0; 1:1", AcceptsReturn = true, Height = 64, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _gradientResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _vintageIntensity = new() { Text = "0.65" };
     private readonly TextBox _vintageWarmth = new() { Text = "0.25" };
@@ -499,6 +500,8 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("عرض محدوده به گره", _gradientWidth));
         panel.Children.Add(Field("ارتفاع محدوده به گره", _gradientHeight));
         panel.Children.Add(Field("تعداد رنگ‌های میانی", _gradientSteps));
+        AddNote(panel, "برای گرادیان چندتوقفی، توقف‌ها را به‌شکل موقعیت:شماره‌رنگ وارد کنید؛ نمونه: 0:0; 0.5:2; 1:1. موقعیت‌ها باید از صفر تا یک و صعودی باشند.");
+        panel.Children.Add(Field("توقف‌های چندرنگ (موقعیت:اندیس پالت)", _gradientStops));
         AddEnumItems(_gradientDirection,
         [
             ("افقی", CarpetGradientDirection.Horizontal),
@@ -506,7 +509,8 @@ public sealed class CarpetProductionToolsWindow : Window
             ("مورب", CarpetGradientDirection.Diagonal),
             ("شعاعی", CarpetGradientDirection.Radial)
         ]);
-        panel.Children.Add(CreateButton("اعمال گرادیان به محدوده", ApplyGradient_Click));
+        panel.Children.Add(CreateButton("اعمال گرادیان دو‌رنگ", ApplyGradient_Click));
+        panel.Children.Add(CreateButton("اعمال گرادیان چندتوقفی", ApplyMultiStopGradient_Click));
         panel.Children.Add(ResultCard(_gradientResult, "نتیجهٔ گرادیان"));
         return Tab("گرادیان رنگ", panel);
     }
@@ -2250,6 +2254,45 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("اعمال گرادیان ناموفق بود", exception);
+        }
+    }
+
+    private void ApplyMultiStopGradient_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_gradientX, "مختصات X", out var x) ||
+            !TryReadInt(_gradientY, "مختصات Y", out var y) ||
+            !TryReadInt(_gradientWidth, "عرض محدوده", out var width) ||
+            !TryReadInt(_gradientHeight, "ارتفاع محدوده", out var height) ||
+            !TryReadInt(_gradientSteps, "تعداد رنگ‌ها", out var steps))
+            return;
+
+        try
+        {
+            var stops = new List<CarpetGradientStop>();
+            foreach (var token in _gradientStops.Text.Split(';',
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var pair = token.Split(':', StringSplitOptions.TrimEntries);
+                if (pair.Length != 2 ||
+                    !double.TryParse(pair[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var position) ||
+                    !int.TryParse(pair[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var paletteIndex))
+                    throw new ArgumentException($"توقف «{token}» معتبر نیست؛ قالب صحیح موقعیت:اندیس‌رنگ است.");
+                stops.Add(new CarpetGradientStop(position, paletteIndex));
+            }
+
+            var region = new CarpetRegion("Multi-stop gradient selection", CarpetRegionKind.Custom,
+                x, y, width, height, RegionResizePolicy.Independent);
+            var result = CarpetMultiStopGradient.Apply(_document, region, stops, steps,
+                SelectedEnum<CarpetGradientDirection>(_gradientDirection));
+            _document = result.Document;
+            UpdatedDocument = _document;
+            _gradientResult.Text =
+                $"گرادیان چندتوقفی با {stops.Count} توقف اعمال شد؛ {result.ChangedKnotCount:N0} گره تغییر کرد و پالت اکنون {_document.Palette.Count} رنگ دارد.";
+            RefreshPaletteControls();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("اعمال گرادیان چندتوقفی ناموفق بود", exception);
         }
     }
 
