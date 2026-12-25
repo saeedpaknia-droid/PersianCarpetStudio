@@ -48,6 +48,10 @@ def build_candidates(manifest_path: Path, repository_root: Path, output_dir: Pat
         role, design = item.get("role"), item.get("design")
         if role not in {"original", "derivative"} or not isinstance(design, str) or not design.strip():
             raise ValueError("each entry needs a supported role and non-empty design")
+        # Assets intentionally omitted from the public repository (for example,
+        # the private Moris archive) are metadata only and must not be processed.
+        if item.get("payloadStoredInRepository", True) is False:
+            continue
         if role == "original":
             if design in originals:
                 raise ValueError(f"duplicate original for design {design}")
