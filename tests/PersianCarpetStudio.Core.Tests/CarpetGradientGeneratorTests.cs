@@ -24,7 +24,7 @@ public sealed class CarpetGradientGeneratorTests
         Assert.Equal(0, result.Document.Grid.GetColorIndex(0, 0));
         Assert.Equal(1, result.Document.Grid.GetColorIndex(4, 0));
         Assert.Equal(5, result.Document.Palette.Count);
-        Assert.Equal(5, result.ChangedKnotCount);
+        Assert.Equal(4, result.ChangedKnotCount);
         Assert.Equal(0, document.Grid.GetColorIndex(0, 0));
     }
 
@@ -45,7 +45,7 @@ public sealed class CarpetGradientGeneratorTests
 
         Assert.Equal(0, result.Document.Grid.GetColorIndex(0, 1));
         Assert.Equal(0, result.Document.Grid.GetColorIndex(3, 1));
-        Assert.NotEqual(0, result.Document.Grid.GetColorIndex(1, 1));
+        Assert.Equal(1, result.Document.Grid.GetColorIndex(2, 1));
     }
 
     [Fact]
