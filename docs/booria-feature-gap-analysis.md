@@ -189,3 +189,14 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 - On load, exact RGBA colors are matched against the active document palette; missing colors are appended (up to 256 total) and motif cell indices are remapped without changing visual colors.
 - Repeating a loaded motif preserves yarn material profiles and stock movements. Old semantic regions are intentionally not carried into the newly tiled geometry because their coordinates no longer describe the repeated map.
 - This is a local single-file motif library format, not yet a searchable thumbnail catalog or a bundled cloud/shared collection.
+
+
+### Saved motif placement on carpet borders
+
+- Added `CarpetMotifBorderPlacer` to lay a previously loaded indexed motif into selected top, bottom, left and/or right border strips without rescaling its knot geometry.
+- Top/bottom strips repeat across the carpet width; left/right strips rotate the motif orientation so the motif's height becomes the repeat period.
+- Supports a starting phase offset, alternating mirrored repeats, and optional preservation of top/bottom corner ownership when side strips are also selected.
+- Added Core tests for top/bottom tiling, rotated side placement, corner precedence, phase/mirror behavior, invalid palette indices and border dimensions.
+- Added controls to the WPF Border Wizard tab. The user first loads a named motif in the motif-library tab, then selects sides and placement options. The operation retains the active document palette and knot dimensions.
+- Motif placement uses exact palette indices after the motif-library loader has remapped its RGBA colors to the active document palette. It does not scale or invent ornamental corner artwork.
+- Latest CI for this change is pending; do not treat the feature as validated until the workflow completes.
