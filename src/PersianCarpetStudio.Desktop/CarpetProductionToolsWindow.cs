@@ -1925,7 +1925,7 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"{frame.Colors.Count} رنگ، {(frame.WithinColorLimit ? "مجاز" : "بیش از حد مجاز")}");
             var assignments = plan.Assignments.Select(item =>
                 $"رنگ {item.PaletteIndex} ← Plant {item.PlantSlot}");
-            var histogram = CarpetCrossPlantingHistogram.Analyze(report);
+            var histogram = CarpetCrossPlantingColorHistogram.Analyze(report);
             var histogramLines = histogram.Colors.Select(item =>
                 $"رنگ {item.PaletteIndex}: {item.TotalKnots:N0} گره، " +
                 $"{item.FrameCount} قاب، {item.PercentageOfCarpet:P1} از کل، " +
