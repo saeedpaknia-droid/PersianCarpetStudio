@@ -27,35 +27,41 @@
                     <TextBlock Text="ویرایش دقیق • حفظ اندیس رنگ • خروجی حرفه‌ای" Foreground="{StaticResource TextSecondary}" FontSize="11" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
-            <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="10" Padding="7" Margin="0,0,0,5">
-                <WrapPanel VerticalAlignment="Center">
-                    <Button Content="New / Open image" Padding="14,8" Click="OpenImage_Click"/>
-                    <Button Content="Open project" Padding="14,8" Click="OpenProject_Click"/>
-                    <Button Content="Save project" Padding="14,8" Click="SaveProject_Click"/>
-                    <Border Width="1" Height="26" Margin="8,3" Background="{StaticResource PanelBorder}"/>
-                    <Button Content="Export image" Click="ExportImage_Click"/>
-                    <Button Content="Export selection" Click="ExportSelection_Click"/>
-                    <Button Content="Export regions" Click="ExportAllRegions_Click"/>
-                    <Button Content="Print preview" Click="PrintPreview_Click"/>
-                    <Button Content="Print / PDF" Click="Print_Click"/>
-                </WrapPanel>
-            </Border>
-            <Border Background="#FF172B40" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="5">
-                <WrapPanel VerticalAlignment="Center">
-                    <TextBlock Text="نمایش" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="9,0,8,0"/>
-                    <Button Content="Fit map" ToolTip="Fit the complete carpet map into the viewport (Ctrl+0)" Click="FitMap_Click"/>
-                    <Button Content="Zoom −" ToolTip="Zoom out (Ctrl+-)" Click="ZoomOut_Click"/>
-                    <Button Content="Zoom +" ToolTip="Zoom in (Ctrl++)" Click="ZoomIn_Click"/>
-                    <Button Content="Reset zoom (100%)" Click="ResetZoom_Click"/>
-                    <Border Width="1" Height="24" Margin="8,3" Background="{StaticResource PanelBorder}"/>
-                    <TextBlock Text="ویرایش" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="5,0,8,0"/>
-                    <Button Content="Undo" Click="Undo_Click"/>
-                    <Button Content="Redo" Click="Redo_Click"/>
-                    <Button Content="3D preview" Click="Preview3D_Click"/>
-                    <Button Content="Analyze map" Click="Analyze_Click"/>
-                    <Button Content="Production tools / RoboTuft" Click="ProductionTools_Click"/>
-                </WrapPanel>
-            </Border>
+            <TabControl Margin="0,0,0,5" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" Padding="4">
+                <TabItem Header="پرونده و چاپ">
+                    <WrapPanel Margin="4" VerticalAlignment="Center">
+                        <Button Content="تصویر جدید / باز کردن" Padding="12,8" Click="OpenImage_Click"/>
+                        <Button Content="باز کردن پروژه" Padding="12,8" Click="OpenProject_Click"/>
+                        <Button Content="ذخیره پروژه" Padding="12,8" Click="SaveProject_Click"/>
+                        <Separator Width="1" Margin="8,3"/>
+                        <Button Content="خروجی تصویر" Click="ExportImage_Click"/>
+                        <Button Content="خروجی انتخاب" Click="ExportSelection_Click"/>
+                        <Button Content="خروجی ناحیه‌ها" Click="ExportAllRegions_Click"/>
+                        <Button Content="پیش‌نمایش چاپ" Click="PrintPreview_Click"/>
+                        <Button Content="چاپ / PDF" Click="Print_Click"/>
+                    </WrapPanel>
+                </TabItem>
+                <TabItem Header="نمایش و ویرایش">
+                    <WrapPanel Margin="4" VerticalAlignment="Center">
+                        <TextBlock Text="نمایش نقشه" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0"/>
+                        <Button Content="نمایش کامل" ToolTip="Fit the complete carpet map into the viewport (Ctrl+0)" Click="FitMap_Click"/>
+                        <Button Content="بزرگ‌نمایی −" ToolTip="Zoom out (Ctrl+-)" Click="ZoomOut_Click"/>
+                        <Button Content="بزرگ‌نمایی +" ToolTip="Zoom in (Ctrl++)" Click="ZoomIn_Click"/>
+                        <Button Content="اندازه ۱۰۰٪" Click="ResetZoom_Click"/>
+                        <Separator Width="1" Margin="8,3"/>
+                        <TextBlock Text="ویرایش" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0"/>
+                        <Button Content="Undo" Click="Undo_Click"/>
+                        <Button Content="Redo" Click="Redo_Click"/>
+                    </WrapPanel>
+                </TabItem>
+                <TabItem Header="تحلیل و تولید">
+                    <WrapPanel Margin="4" VerticalAlignment="Center">
+                        <Button Content="پیش‌نمایش سه‌بعدی" Click="Preview3D_Click"/>
+                        <Button Content="تحلیل نقشه" Click="Analyze_Click"/>
+                        <Button Content="ابزارهای تولید / RoboTuft" Click="ProductionTools_Click"/>
+                    </WrapPanel>
+                </TabItem>
+            </TabControl>
         </StackPanel>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
