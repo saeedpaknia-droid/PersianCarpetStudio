@@ -36,7 +36,7 @@ This table is based on source files in `work/carpet-training-dataset-pipeline` (
 | Cross-planting frames and report | `CarpetCrossPlantingAnalyzer` | Present as frame-wise color-count reporting; plant-slot allocation and scheduling remain incomplete. |
 | Creel map / yarn-position mapping | `CarpetCreelMap` | Present; ordered palette remap preserves grid, yarn profiles and stock movements. |
 | Color harmony, color dictionary and saved schemes | `CarpetColorHarmonyGenerator`, `CarpetColorDictionary` | Present; vendor's complete swatch catalog and wheel UI not replicated. |
-| Point-paper removal, spot cleanup, neighborhood filters, thinning | `CarpetPointPaperRemover` plus spot cleanup, neighbor filter and `CarpetSkeletonizer` | Partial; edge-aware, clone, airbrush and selection-mask filters remain open. |
+| Point-paper removal, spot cleanup, neighborhood filters, thinning | `CarpetPointPaperRemover`, `CarpetEdgeDetector`, spot cleanup, neighbor filter and `CarpetSkeletonizer` | Partial; clone, airbrush and selection-mask filters remain open. |
 | Gradient, airbrush, curves, enhanced text and vector edit tools | gradient generator, vector path editing and production cleanup | Partial; airbrush, clone, curve editing, advanced text and warp/weft tools remain open. |
 | Carpet-in-room / material simulation | `Carpet3DPreviewWindow` | Partial; geometric relief exists, physical yarn/pile/loop materials and room placement remain open. |
 
@@ -108,3 +108,6 @@ GitHub Actions run `51818249039` on commit `fdfa83f497fa34b5e837a42778cb6e221d98
 - Added a profile-aware generic G-code export overload with pre-export work-envelope validation.
 - Exposed the profile fields in the WPF production tools export workflow.
 - This is not a vendor controller driver and does not emit needle, yarn, tension, Z, clamp or homing commands.
+
+
+- **Perceptual edge detection:** `CarpetEdgeDetector` compares adjacent palette colors in CIE Lab (Delta E 1976), optionally includes diagonal neighbors, and creates a separate two-color indexed edge mask. The WPF cleanup tab exposes the threshold and output palette slots.
