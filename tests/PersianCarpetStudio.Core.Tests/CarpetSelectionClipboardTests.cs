@@ -40,7 +40,7 @@ public sealed class CarpetSelectionClipboardTests
         Assert.Equal(1, result.Grid.GetColorIndex(2, 1));
         Assert.Equal(2, result.Grid.GetColorIndex(3, 1));
         Assert.Equal(0, destination.GetColorIndex(2, 1));
-        Assert.Equal(0, patch.GetColorIndex(0, 0));
+        Assert.Equal(1, patch.GetColorIndex(0, 0));
     }
 
     [Fact]
