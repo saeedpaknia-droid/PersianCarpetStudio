@@ -27,6 +27,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _minimumComponent = new() { Text = "1" };
     private readonly TextBox _stitchSpeed = new() { Text = "120" };
     private readonly TextBox _travelSpeed = new() { Text = "500" };
+    private readonly TextBox _offsetDistance = new() { Text = "0.5" };
     private readonly TextBlock _vectorResult = new() { TextWrapping = TextWrapping.Wrap };
 
     private readonly ComboBox _floatColor = new();
@@ -119,6 +120,7 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("حداقل تعداد گره برای هر ناحیه", _minimumComponent));
         panel.Children.Add(Field("سرعت بافت (میلی‌متر بر ثانیه)", _stitchSpeed));
         panel.Children.Add(Field("سرعت حرکت بدون بافت (میلی‌متر بر ثانیه)", _travelSpeed));
+        panel.Children.Add(Field("فاصلهٔ آفست مسیر (گره؛ مثبت = بیرون)", _offsetDistance));
 
         AddEnumItems(_vectorMode,
         [
@@ -135,6 +137,8 @@ public sealed class CarpetProductionToolsWindow : Window
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
         actions.Children.Add(CreateButton("ساخت مسیرها", Vectorize_Click));
         actions.Children.Add(CreateButton("بهینه‌سازی ترتیب حرکت", Optimize_Click));
+        actions.Children.Add(CreateButton("آفست مسیرهای بسته", OffsetPaths_Click));
+        actions.Children.Add(CreateButton("استخراج خط مرکزی", ExtractCenterline_Click));
         actions.Children.Add(CreateButton("ذخیرهٔ مسیر SVG", ExportSvg_Click));
         panel.Children.Add(actions);
         panel.Children.Add(ResultCard(_vectorResult, "نتیجهٔ مسیرها"));
@@ -357,6 +361,71 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             ShowError("خطا در بهینه‌سازی مسیر", exception);
+        }
+    }
+
+    private void OffsetPaths_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vectorPaths.Count == 0)
+        {
+            _vectorResult.Text = "ابتدا مسیرها را بسازید.";
+            return;
+        }
+        if (!TryReadDouble(_offsetDistance, "فاصلهٔ آفست", out var distance)) return;
+
+        try
+        {
+            var output = new List<CarpetVectorPath>(_vectorPaths.Count);
+            var offsetCount = 0;
+            foreach (var path in _vectorPaths)
+            {
+                if (path.Kind == CarpetVectorPathKind.Outline && path.IsClosed)
+                {
+                    output.Add(CarpetPolygonOffsetter.Offset(path, distance));
+                    offsetCount++;
+                }
+                else
+                {
+                    output.Add(path);
+                }
+            }
+            _vectorPaths = output.AsReadOnly();
+            _vectorResult.Text += $"\nآفست روی {offsetCount:N0} مسیر بسته اعمال شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("آفست مسیر نامعتبر است", exception);
+        }
+    }
+
+    private void ExtractCenterline_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = SelectedInt(_vectorColor);
+        if (selected < 0)
+        {
+            _vectorResult.Text = "برای استخراج خط مرکزی، یک رنگ مشخص انتخاب کنید.";
+            return;
+        }
+        var background = selected == 0 ? 1 : 0;
+        if (background >= _document.Palette.Count)
+        {
+            _vectorResult.Text = "برای نمایش خط مرکزی، پالت باید دست‌کم دو رنگ داشته باشد.";
+            return;
+        }
+
+        try
+        {
+            var result = CarpetSkeletonizer.Create(_document.Grid, selected, background);
+            _vectorPaths = result.CenterlinePaths;
+            _vectorResult.Text =
+                $"تعداد گره‌های خط مرکزی: {result.SkeletonPixelCount:N0}\n" +
+                $"تعداد مسیرهای خط مرکزی: {_vectorPaths.Count:N0}\n" +
+                $"تعداد تکرارهای نازک‌سازی: {result.IterationCount:N0}\n" +
+                "این خروجی یک تقریب هندسی از خط مرکزی است؛ نقشهٔ اصلی تغییر نکرده است.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("استخراج خط مرکزی ناموفق بود", exception);
         }
     }
 
