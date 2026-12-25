@@ -697,6 +697,7 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("رنگ دوم / رنگ جایگزین", _mapColorB));
         panel.Children.Add(CreateButton("یافتن و جایگزینی همهٔ موارد", ReplaceMapColor_Click));
         panel.Children.Add(CreateButton("جابه‌جایی دو رنگ در نقشه", SwapMapColors_Click));
+        panel.Children.Add(CreateButton("میانگین دو رنگ و افزودن به پالت", AverageMapColors_Click));
         AddHeading(panel, "جابجایی چرخه‌ای بازهٔ اندیس‌ها");
         panel.Children.Add(Field("اندیس شروع", _shiftFirst));
         panel.Children.Add(Field("اندیس پایان", _shiftLast));
@@ -739,6 +740,30 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("جابه‌جایی رنگ ناموفق بود", exception);
+        }
+    }
+
+    private void AverageMapColors_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var first = _document.Palette[SelectedInt(_mapColorA)];
+            var second = _document.Palette[SelectedInt(_mapColorB)];
+            var average = CarpetPaletteColorMath.Average([first, second]);
+            var result = CarpetPaletteEditor.AddColor(_document, average);
+            _document = result.Document;
+            if (!ReferenceEquals(_document, result.Document) || result.Index >= 0)
+                UpdatedDocument = _document;
+            RefreshPaletteControls();
+            _mapColorA.SelectedIndex = Math.Min(result.Index, _mapColorA.Items.Count - 1);
+            _mapColorB.SelectedIndex = Math.Min(result.Index, _mapColorB.Items.Count - 1);
+            _mapColorOpsResult.Text =
+                $"میانگین خطی دو رنگ محاسبه شد: #{average.Red:X2}{average.Green:X2}{average.Blue:X2}.\n" +
+                $"رنگ در اندیس {result.Index} {(result.Document.Palette.Count > _document.Palette.Count ? "افزوده شد" : "از قبل در پالت وجود داشت")}.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("میانگین‌گیری رنگ ناموفق بود", exception);
         }
     }
 
