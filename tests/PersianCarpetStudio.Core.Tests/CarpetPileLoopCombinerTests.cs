@@ -25,7 +25,7 @@ public sealed class CarpetPileLoopCombinerTests
     [Fact]
     public void Apply_SupportsAlternateRowFlipAndScale()
     {
-        var source = new KnotGrid(4, 2, 1);
+        var source = new KnotGrid(4, 4, 1);
         var definition = new CarpetPileLoopDefinition(1, 7, 8,
             CarpetPileLoopPattern.AlternatingKnots, Scale: 2, FlipOnAlternateRow: true);
 
@@ -33,9 +33,12 @@ public sealed class CarpetPileLoopCombinerTests
 
         Assert.Equal(7, result.GetColorIndex(0, 0));
         Assert.Equal(7, result.GetColorIndex(1, 0));
-        Assert.Equal(8, result.GetColorIndex(0, 1));
-        Assert.Equal(8, result.GetColorIndex(1, 1));
+        Assert.Equal(7, result.GetColorIndex(0, 1));
+        Assert.Equal(7, result.GetColorIndex(1, 1));
+        Assert.Equal(8, result.GetColorIndex(0, 2));
+        Assert.Equal(8, result.GetColorIndex(1, 2));
         Assert.Equal(8, result.GetColorIndex(2, 0));
         Assert.Equal(8, result.GetColorIndex(2, 1));
+        Assert.Equal(7, result.GetColorIndex(2, 2));
     }
 }
