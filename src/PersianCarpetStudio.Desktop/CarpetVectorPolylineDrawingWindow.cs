@@ -47,6 +47,7 @@ public sealed class CarpetVectorPolylineDrawingWindow : Window
             });
         }
         _color.SelectedIndex = 0;
+        _color.SelectionChanged += (_, _) => RedrawPath();
 
         var instructions = new TextBlock
         {
@@ -73,8 +74,8 @@ public sealed class CarpetVectorPolylineDrawingWindow : Window
         };
 
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(8) };
-        actions.Children.Add(CreateButton("تراجع از نقطه", UndoPoint));
-        actions.Children.Add(CreateButton("پاک‌کردن مسیر", ClearPoints));
+        actions.Children.Add(CreateButton("تراجع از نقطه", (_, _) => UndoPoint()));
+        actions.Children.Add(CreateButton("پاک‌کردن مسیر", (_, _) => ClearPoints()));
         actions.Children.Add(CreateButton("پایان و ثبت مسیر", (_, _) => Complete()));
         actions.Children.Add(CreateButton("انصراف", (_, _) => DialogResult = false));
 
