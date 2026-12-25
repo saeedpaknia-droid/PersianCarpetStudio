@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using PersianCarpetStudio.Core;
 
 namespace PersianCarpetStudio.Desktop;
