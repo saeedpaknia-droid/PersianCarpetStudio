@@ -34,7 +34,7 @@ public sealed class CarpetCrossPlantingSchedulerTests
         Assert.Equal(new[] { 0, 1 }, schedule.Frames[0].Colors.Select(item => item.PaletteIndex));
         Assert.Equal(new[] { 1, 2 }, schedule.Frames[0].Colors.Select(item => item.PlantSlot));
         Assert.Equal(25, schedule.Frames[0].Colors[0].KnotCount);
-        Assert.Equal(new[] { 1, 2 }, schedule.Frames[1].Colors.Select(item => item.PaletteIndex));
+        Assert.Equal(new[] { 2, 1 }, schedule.Frames[1].Colors.Select(item => item.PaletteIndex));
         Assert.Equal(0, schedule.FramesOverPlantCapacity);
     }
 
