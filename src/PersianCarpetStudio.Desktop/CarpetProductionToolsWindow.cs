@@ -99,7 +99,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _patternFilterTemplate = new()
     {
-        Text = "* 1 *\\n1 0 1\\n* 1 *",
+        Text = "* 1 *\n1 0 1\n* 1 *",
         AcceptsReturn = true,
         Height = 76,
         TextWrapping = TextWrapping.Wrap
@@ -650,7 +650,7 @@ public sealed class CarpetProductionToolsWindow : Window
         try
         {
             var rows = _patternFilterTemplate.Text
-                .Split(['\\r', '\\n', '/', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Split(['\r', '\n', '/', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(row => row.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 .ToArray();
             if (rows.Length == 0 || rows.Any(row => row.Length == 0) ||
