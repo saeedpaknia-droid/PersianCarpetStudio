@@ -85,6 +85,7 @@ public sealed class CarpetProductionToolsWindow : Window
 
     private readonly ComboBox _cleanupColor = new();
     private readonly TextBox _smallComponentLimit = new() { Text = "1" };
+    private readonly ComboBox _spotConnectivity = new();
     private readonly TextBox _neighborVotes = new() { Text = "5" };
     private readonly ComboBox _neighborConnectivity = new();
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
@@ -513,6 +514,13 @@ public sealed class CarpetProductionToolsWindow : Window
         AddNote(panel, "حذف لکه‌ها، نقطه‌های منفرد و نویزهای کوچک بر اساس اتصال گره‌ها؛ یا جایگزینی گره‌ای که بیشتر همسایه‌هایش رنگ دیگری دارند. هر عملیات نسخهٔ جدیدی از نقشه ایجاد می‌کند.");
         panel.Children.Add(Field("رنگ هدف برای پاک‌سازی", _cleanupColor));
         panel.Children.Add(Field("حداکثر اندازهٔ لکه به گره", _smallComponentLimit));
+        panel.Children.Add(Field("اتصال لکه‌ها", _spotConnectivity));
+        AddEnumItems(_spotConnectivity,
+        [
+            ("چهارجهته", CarpetNeighborConnectivity.FourWay),
+            ("هشت‌جهته (اتصال مورب)", CarpetNeighborConnectivity.EightWay)
+        ]);
+        _spotConnectivity.SelectedIndex = 0;
         panel.Children.Add(CreateButton("حذف لکه‌های کوچک", RemoveSmallSpots_Click));
         panel.Children.Add(Field("نوع همسایگی", _neighborConnectivity));
         AddEnumItems(_neighborConnectivity,
@@ -2196,8 +2204,9 @@ public sealed class CarpetProductionToolsWindow : Window
             return;
         try
         {
+            var connectivity = SelectedEnum<CarpetNeighborConnectivity>(_spotConnectivity);
             var result = CarpetMapCleanup.RemoveSmallComponents(_document.Grid, maximum,
-                SelectedInt(_cleanupColor));
+                SelectedInt(_cleanupColor), connectivity: connectivity);
             _document = RebuildDocument(result.Grid, _document.Palette);
             UpdatedDocument = _document;
             _cleanupResult.Text = $"{result.ProcessedComponentCount:N0} لکه حذف شد؛ {result.ChangedKnotCount:N0} گره با رنگ مرزی غالب جایگزین شد.";
