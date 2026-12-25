@@ -61,7 +61,14 @@ public sealed class Carpet3DPreviewWindow : Window
             var color = document.Palette[paletteIndex];
             var brightness = (color.Red + color.Green + color.Blue) / (3d * 255d);
             var physicalHeight = surface?.GetHeight(x, y) ?? 6.0;
-            var z = 0.012 + brightness * 0.004 + physicalHeight * 0.0015;
+            var profileForKnot = surfaceProfiles is not null && surfaceProfiles.TryGetValue(paletteIndex, out var knotProfile)
+                ? knotProfile
+                : null;
+            var pileDirection = (profileForKnot?.PileDirectionDegrees ?? 0) * Math.PI / 180d;
+            var yarnDiameter = profileForKnot?.YarnDiameterMillimeters ?? 0.25;
+            var directionalCoordinate = x * Math.Cos(pileDirection) + y * Math.Sin(pileDirection);
+            var yarnGrainRelief = Math.Sin(directionalCoordinate * Math.PI * 2) * yarnDiameter * 0.04;
+            var z = 0.012 + brightness * 0.004 + (physicalHeight + yarnGrainRelief) * 0.0015;
             var first = mesh.Positions.Count;
             mesh.Positions.Add(new Point3D(x0, y0, z));
             mesh.Positions.Add(new Point3D(x1, y0, z));
@@ -81,10 +88,19 @@ public sealed class Carpet3DPreviewWindow : Window
             var profile = surfaceProfiles is not null && surfaceProfiles.TryGetValue(pair.Key, out var found)
                 ? found
                 : null;
-            var sheen = profile?.Sheen ?? 0.15;
+            var fiberSheen = profile?.Material switch
+            {
+                CarpetYarnMaterialKind.Silk => 1.25,
+                CarpetYarnMaterialKind.Synthetic => 1.1,
+                CarpetYarnMaterialKind.Cotton => 0.7,
+                CarpetYarnMaterialKind.Wool => 0.75,
+                _ => 0.9
+            };
+            var sheen = Math.Clamp((profile?.Sheen ?? 0.15) * fiberSheen, 0, 1);
             var roughness = profile?.Roughness ?? 0.72;
+            var diameterAdjustment = Math.Clamp((0.3 - (profile?.YarnDiameterMillimeters ?? 0.25)) * 8, -2, 2);
             var specularAlpha = (byte)Math.Round(sheen * 180);
-            var specularPower = 2 + (1 - roughness) * 38;
+            var specularPower = 2 + (1 - roughness) * 38 + diameterAdjustment;
             material.Children.Add(new SpecularMaterial(
                 new SolidColorBrush(Color.FromArgb(specularAlpha, 255, 255, 255)), specularPower));
             scene.Children.Add(new GeometryModel3D(pair.Value, material) { BackMaterial = material });
