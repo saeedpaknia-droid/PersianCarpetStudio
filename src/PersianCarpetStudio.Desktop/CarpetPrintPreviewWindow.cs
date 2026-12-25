@@ -121,6 +121,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         bool showLegend)
     {
         var source = CarpetRenderer.Render(carpet);
+        source.Freeze();
         var paperWidthMm = options.Landscape
             ? options.PaperHeightMillimeters : options.PaperWidthMillimeters;
         var paperHeightMm = options.Landscape
