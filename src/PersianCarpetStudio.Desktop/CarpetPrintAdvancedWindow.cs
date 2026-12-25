@@ -812,8 +812,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
                     {
                         Background = new SolidColorBrush(color),
                         Foreground = Brushes.Black,
-                        Padding = new Thickness(8),
-                        TextAlignment = TextAlignment.Center
+                        Padding = new Thickness(8)
                     });
                 }
                 group.Rows.Add(row);
