@@ -29,6 +29,20 @@ public sealed class CarpetColorDictionaryTests
     }
 
     [Fact]
+    public void ToBooriaText_RoundTripsNamesAndRgbColors()
+    {
+        var source = new CarpetColorDictionary(
+        [
+            new CarpetNamedColor("Persian Red", new PaletteColor(190, 25, 45)),
+            new CarpetNamedColor("Deep Blue", new PaletteColor(20, 40, 100))
+        ]);
+
+        var parsed = CarpetColorDictionary.ParseBooriaText(source.ToBooriaText());
+
+        Assert.Equal(source.Entries.ToArray(), parsed.Entries.ToArray());
+    }
+
+    [Fact]
     public void ParseBooriaText_RejectsMismatchedEntryCount()
     {
         Assert.Throws<FormatException>(() =>
