@@ -47,6 +47,25 @@ public sealed class CarpetBorderWizardTests
         Assert.Equal(1, result.GetColorIndex(8, 13));
     }
 
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    public void Apply_AllSidesRespectCornerMotifPreservation(bool preserveCorners, int expectedCornerColor)
+    {
+        var source = new KnotGrid(18, 18, 1);
+        source.SetColorIndex(0, 0, 1);
+        source.SetColorIndex(8, 8, 1);
+
+        var result = CarpetBorderWizard.Apply(source, 3,
+            new CarpetBorderWizardOptions(CarpetBorderSides.All,
+                [new CarpetBorderWizardLayer(2, 2)],
+                PreserveCornerMotifs: preserveCorners));
+
+        Assert.Equal(expectedCornerColor, result.GetColorIndex(0, 0));
+        Assert.Equal(2, result.GetColorIndex(0, 8));
+        Assert.Equal(1, source.GetColorIndex(0, 0));
+    }
+
     [Fact]
     public void Apply_RejectsInvalidLayersAndFramesThatConsumeTheMap()
     {
