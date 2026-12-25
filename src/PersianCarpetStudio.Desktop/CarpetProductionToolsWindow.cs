@@ -78,6 +78,10 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _gradientHeight;
     private readonly TextBox _gradientSteps = new() { Text = "16" };
     private readonly TextBlock _gradientResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _vintageIntensity = new() { Text = "0.65" };
+    private readonly TextBox _vintageWarmth = new() { Text = "0.25" };
+    private readonly TextBox _vintageFade = new() { Text = "0.08" };
+    private readonly TextBlock _vintageResult = new() { TextWrapping = TextWrapping.Wrap };
 
     private readonly ComboBox _cleanupColor = new();
     private readonly TextBox _smallComponentLimit = new() { Text = "1" };
@@ -253,6 +257,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateCrossPlantingTab());
         tabs.Items.Add(CreateHarmonyTab());
         tabs.Items.Add(CreateGradientTab());
+        tabs.Items.Add(CreateVintageTab());
         tabs.Items.Add(CreateCleanupTab());
         tabs.Items.Add(CreateRegionSelectionTab());
         tabs.Items.Add(CreateCloneStampTab());
@@ -485,6 +490,19 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("اعمال گرادیان به محدوده", ApplyGradient_Click));
         panel.Children.Add(ResultCard(_gradientResult, "نتیجهٔ گرادیان"));
         return Tab("گرادیان رنگ", panel);
+    }
+
+    private TabItem CreateVintageTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "افکت وینتیج و کهنه‌کاری");
+        AddNote(panel, "رنگ‌های پالت به‌صورت کنترل‌شده به طیف سپیا و کاغذ کهنه نزدیک می‌شوند. اندیس گره‌ها، تعداد رنگ‌ها، نقشهٔ اصلی، ناحیه‌ها و پروفایل نخ حفظ می‌شوند؛ این افکت رنگی است و بافت فیزیکی فرسودگی ایجاد نمی‌کند.");
+        panel.Children.Add(Field("شدت سپیا (۰ تا ۱)", _vintageIntensity));
+        panel.Children.Add(Field("گرمی رنگ (۱- تا ۱)", _vintageWarmth));
+        panel.Children.Add(Field("محو و روشن‌شدن (۰ تا ۰٫۵)", _vintageFade));
+        panel.Children.Add(CreateButton("اعمال افکت وینتیج", ApplyVintage_Click));
+        panel.Children.Add(ResultCard(_vintageResult, "گزارش افکت وینتیج"));
+        return Tab("وینتیج", panel);
     }
 
     private TabItem CreateCleanupTab()
@@ -2136,6 +2154,31 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("اعمال گرادیان ناموفق بود", exception);
+        }
+    }
+
+    private void ApplyVintage_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadFiniteDouble(_vintageIntensity, "شدت سپیا", out var intensity) ||
+            !TryReadFiniteDouble(_vintageWarmth, "گرمی رنگ", out var warmth) ||
+            !TryReadFiniteDouble(_vintageFade, "محو رنگ", out var fade))
+            return;
+
+        try
+        {
+            var result = CarpetVintageEffect.Apply(_document,
+                new CarpetVintageOptions(intensity, warmth, fade));
+            _document = result.Document;
+            UpdatedDocument = _document;
+            _vintageResult.Text =
+                $"افکت وینتیج اعمال شد. {result.ChangedPaletteColors:N0} رنگ پالت تغییر کرد؛ " +
+                $"{result.AffectedKnotCount:N0} گره از این رنگ‌ها استفاده می‌کند. " +
+                "اندیس رنگ گره‌ها و پروفایل مواد ثابت ماند.";
+            RefreshPaletteControls();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("اعمال افکت وینتیج ناموفق بود", exception);
         }
     }
 
