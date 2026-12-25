@@ -118,6 +118,17 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _lassoVertices = new() { Text = "1,1; 3,1; 3,3; 1,3", AcceptsReturn = true, Height = 90, TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _lassoReplacement = new();
     private readonly TextBlock _lassoResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _clipboardStartX = new() { Text = "0" };
+    private readonly TextBox _clipboardStartY = new() { Text = "0" };
+    private readonly TextBox _clipboardEndX = new() { Text = "10" };
+    private readonly TextBox _clipboardEndY = new() { Text = "10" };
+    private readonly TextBox _clipboardTargetX = new() { Text = "12" };
+    private readonly TextBox _clipboardTargetY = new() { Text = "12" };
+    private readonly ComboBox _clipboardTransparentColor = new();
+    private readonly CheckBox _clipboardClipToBounds = new() { Content = "برش قسمت خارج از نقشه (Clip)", IsChecked = false };
+    private readonly TextBlock _clipboardResult = new() { TextWrapping = TextWrapping.Wrap };
+    private KnotGrid? _clipboardGrid;
+    private PaletteColor[]? _clipboardPalette;
     private readonly TextBox _curveStartX = new() { Text = "2" };
     private readonly TextBox _curveStartY = new() { Text = "2" };
     private readonly TextBox _curveControl1X = new() { Text = "2" };
@@ -282,6 +293,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateCloneStampTab());
         tabs.Items.Add(CreateAirbrushTab());
         tabs.Items.Add(CreateLassoTab());
+        tabs.Items.Add(CreateSelectionClipboardTab());
         tabs.Items.Add(CreateCurveDrawingTab());
         tabs.Items.Add(CreateSpiralDrawingTab());
         tabs.Items.Add(CreateMapColorOperationsTab());
@@ -742,6 +754,84 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("اجرای قلم‌پاش ناموفق بود", exception);
+        }
+    }
+
+    private TabItem CreateSelectionClipboardTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "کپی و جای‌گذاری ناحیهٔ انتخاب‌شده");
+        AddNote(panel, "محدوده را با دو گوشهٔ مستطیل و مختصات گره وارد کنید. کپی، اندیس‌های رنگ را دقیق نگه می‌دارد. هنگام جای‌گذاری می‌توانید یک رنگ را شفاف کنید یا اجازه دهید بخش خارج از نقشه بریده شود. اگر پالت سند تغییر کند، برای جلوگیری از جابه‌جایی معنای رنگ‌ها باید انتخاب را دوباره کپی کنید.");
+        panel.Children.Add(Field("گوشهٔ اول X", _clipboardStartX));
+        panel.Children.Add(Field("گوشهٔ اول Y", _clipboardStartY));
+        panel.Children.Add(Field("گوشهٔ دوم X", _clipboardEndX));
+        panel.Children.Add(Field("گوشهٔ دوم Y", _clipboardEndY));
+        panel.Children.Add(CreateButton("کپی محدوده", CopySelectionToClipboard_Click));
+        panel.Children.Add(Field("رنگ شفاف (اختیاری)", _clipboardTransparentColor));
+        panel.Children.Add(Field("مقصد X", _clipboardTargetX));
+        panel.Children.Add(Field("مقصد Y", _clipboardTargetY));
+        panel.Children.Add(_clipboardClipToBounds);
+        panel.Children.Add(CreateButton("جای‌گذاری در نقشه", PasteSelectionFromClipboard_Click));
+        panel.Children.Add(ResultCard(_clipboardResult, "گزارش کپی و جای‌گذاری"));
+        return Tab("کپی و جای‌گذاری", panel);
+    }
+
+    private void CopySelectionToClipboard_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_clipboardStartX, "گوشهٔ اول X", out var x1) ||
+            !TryReadInt(_clipboardStartY, "گوشهٔ اول Y", out var y1) ||
+            !TryReadInt(_clipboardEndX, "گوشهٔ دوم X", out var x2) ||
+            !TryReadInt(_clipboardEndY, "گوشهٔ دوم Y", out var y2))
+            return;
+        try
+        {
+            var selection = KnotSelection.FromDrag(_document.Grid, x1, y1, x2, y2);
+            _clipboardGrid = CarpetSelectionClipboard.Copy(_document.Grid, selection);
+            _clipboardPalette = _document.Palette.ToArray();
+            _clipboardResult.Text =
+                $"محدودهٔ {selection.Width:N0} × {selection.Height:N0} گره کپی شد؛ {selection.KnotCount:N0} اندیس رنگ حفظ شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            _clipboardGrid = null;
+            _clipboardPalette = null;
+            ShowError("کپی محدوده ناموفق بود", exception);
+        }
+    }
+
+    private void PasteSelectionFromClipboard_Click(object sender, RoutedEventArgs e)
+    {
+        if (_clipboardGrid is null || _clipboardPalette is null)
+        {
+            _clipboardResult.Text = "ابتدا یک محدوده را کپی کنید.";
+            return;
+        }
+        if (!_clipboardPalette.SequenceEqual(_document.Palette.ToArray()))
+        {
+            _clipboardResult.Text = "پالت سند از زمان کپی تغییر کرده است؛ برای حفظ معنای رنگ‌ها، محدوده را دوباره کپی کنید.";
+            return;
+        }
+        if (!TryReadInt(_clipboardTargetX, "مقصد X", out var x) ||
+            !TryReadInt(_clipboardTargetY, "مقصد Y", out var y))
+            return;
+        try
+        {
+            var transparentIndex = SelectedInt(_clipboardTransparentColor);
+            var options = new CarpetSelectionPasteOptions(x, y,
+                _clipboardClipToBounds.IsChecked == true,
+                transparentIndex < 0 ? null : transparentIndex);
+            var result = CarpetSelectionClipboard.Paste(_document.Grid, _clipboardGrid,
+                _document.Palette.Count, options);
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _clipboardResult.Text =
+                $"جای‌گذاری انجام شد؛ {result.ChangedKnotCount:N0} گره تغییر کرد، " +
+                $"{result.PastedKnotCount:N0} گره کپی شد، {result.TransparentKnotCount:N0} گره شفاف رد شد، " +
+                $"{result.ClippedKnotCount:N0} گره خارج از نقشه بریده شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("جای‌گذاری ناموفق بود", exception);
         }
     }
 
@@ -1408,6 +1498,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_regionReplacement);
         PopulatePalette(_airbrushColor);
         PopulatePalette(_lassoReplacement);
+        PopulatePalette(_clipboardTransparentColor, includeAll: true);
         PopulatePalette(_curveColor);
         PopulatePalette(_spiralColor);
         PopulatePalette(_mapColorA);
@@ -1431,6 +1522,7 @@ public sealed class CarpetProductionToolsWindow : Window
         _cleanupColor.SelectedIndex = 0;
         _regionReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _curveColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _clipboardTransparentColor.SelectedIndex = 0;
         _spiralColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _regionSelection = null;
         _paperColor.SelectedIndex = 0;
