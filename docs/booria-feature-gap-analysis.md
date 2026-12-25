@@ -227,3 +227,8 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 
 - Machine-specific controller dialects, needle/yarn/tension/Z-axis/homing macros and actual device commissioning are excluded at the user's request.
 - No exact compatibility claim is made for proprietary Booria project, brush, texture, report or binary motif containers whose schemas are not established.
+
+
+- **Room placement controls:** a WPF options dialog now lets the user enter room width/length, wall height, rug center coordinates, rotation, rug thickness and wall clearance. The Core layout validator rejects placements that extend beyond the room.
+- **Persistent raster imports:** an imported raster motif can now be saved directly into the local `.pcmotif.json` catalog; the save action uses the selected/imported motif source rather than silently saving the currently open carpet.
+- **Import safety:** the WPF image loader checks dimensions and the four-million-knot limit before allocating RGBA conversion buffers.
