@@ -127,8 +127,8 @@ public static class CarpetGCodeExporter
             mapped.Add(new CarpetVectorPath(path.PaletteIndex, path.Kind, path.IsClosed, points));
         }
 
-        var widthKnots = checked((int)Math.Floor(profile.MaximumWorkWidthMillimeters / xScale));
-        var heightKnots = checked((int)Math.Floor(profile.MaximumWorkHeightMillimeters / yScale));
+        var widthKnots = checked((int)Math.Ceiling(profile.MaximumWorkWidthMillimeters / xScale));
+        var heightKnots = checked((int)Math.Ceiling(profile.MaximumWorkHeightMillimeters / yScale));
         if (widthKnots < 1 || heightKnots < 1)
             throw new ArgumentException("Machine work envelope is smaller than one knot.", nameof(profile));
 
