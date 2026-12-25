@@ -391,6 +391,7 @@ public sealed class CarpetProductionToolsWindow : Window
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
         actions.Children.Add(CreateButton("ساخت مسیرها", Vectorize_Click));
         actions.Children.Add(CreateButton("افزودن مسیر چندخطی دستی", AddManualPolyline_Click));
+        actions.Children.Add(CreateButton("ترسیم مسیر با ماوس", DrawPolylineWithMouse_Click));
         actions.Children.Add(CreateButton("اندازه‌گیری دقیق مسیرها", MeasureVectorPaths_Click));
         actions.Children.Add(CreateButton("تحلیل گراف مسیرها", AnalyzeVectorGraph_Click));
         actions.Children.Add(CreateButton("بهینه‌سازی ترتیب حرکت", Optimize_Click));
@@ -2004,6 +2005,19 @@ public sealed class CarpetProductionToolsWindow : Window
         {
             ShowError("خطا در برداری‌سازی", exception);
         }
+    }
+
+    private void DrawPolylineWithMouse_Click(object sender, RoutedEventArgs e)
+    {
+        var drawing = new CarpetVectorPolylineDrawingWindow(
+            _document.Grid.Width, _document.Grid.Height, _document.Palette) { Owner = this };
+        if (drawing.ShowDialog() != true || drawing.Path is null) return;
+        _vectorPaths = _vectorPaths.Append(drawing.Path).ToArray();
+        RefreshVectorPathSelectors();
+        _vectorResult.Text =
+            $"مسیر با ماوس ترسیم و اضافه شد: {drawing.Path.Points.Count:N0} نقطه، " +
+            $"رنگ {drawing.Path.PaletteIndex}، نوع {drawing.Path.Kind}. " +
+            $"تعداد کل مسیرها: {_vectorPaths.Count:N0}.";
     }
 
     private void AddManualPolyline_Click(object sender, RoutedEventArgs e)
