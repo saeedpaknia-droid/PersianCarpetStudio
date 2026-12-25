@@ -83,6 +83,12 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _smallComponentLimit = new() { Text = "1" };
     private readonly TextBox _neighborVotes = new() { Text = "5" };
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _conditionalTarget = new();
+    private readonly ComboBox _conditionalReplacement = new();
+    private readonly ComboBox _conditionalNeighbor = new();
+    private readonly TextBox _conditionalMinimumNeighbors = new() { Text = "2" };
+    private readonly CheckBox _conditionalDiagonals = new() { Content = "شامل همسایه‌های قطری", IsChecked = true };
+
     private readonly TextBox _regionSeedX = new() { Text = "0" };
     private readonly TextBox _regionSeedY = new() { Text = "0" };
     private readonly ComboBox _regionConnectivity = new();
@@ -468,6 +474,14 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("حذف لکه‌های کوچک", RemoveSmallSpots_Click));
         panel.Children.Add(Field("حداقل رأی همسایه‌ها از ۸", _neighborVotes));
         panel.Children.Add(CreateButton("اجرای فیلتر همسایگی", ApplyNeighborFilter_Click));
+        AddHeading(panel, "جایگزینی شرطی رنگ بر اساس همسایه‌ها");
+        AddNote(panel, "فقط گره‌های رنگ هدف تغییر می‌کنند که دست‌کم به تعداد تعیین‌شده، همسایه‌ای با رنگ شرط داشته باشند. شرط بر اساس نقشهٔ اولیه سنجیده می‌شود.");
+        panel.Children.Add(Field("رنگ هدف", _conditionalTarget));
+        panel.Children.Add(Field("رنگ جایگزین", _conditionalReplacement));
+        panel.Children.Add(Field("رنگ شرط در همسایگی", _conditionalNeighbor));
+        panel.Children.Add(Field("حداقل تعداد همسایهٔ هم‌رنگ", _conditionalMinimumNeighbors));
+        panel.Children.Add(_conditionalDiagonals);
+        panel.Children.Add(CreateButton("اجرای جایگزینی شرطی", ConditionalReplace_Click));
         AddHeading(panel, "تشخیص لبه بر اساس اختلاف رنگ CIE Lab");
         AddNote(panel, "مرز رنگ‌های مجاور را با فاصلهٔ رنگی Delta E شناسایی و به نقشهٔ دودویی اندیس‌دار تبدیل می‌کند.");
         panel.Children.Add(Field("رنگ لبه", _edgeColor));
@@ -477,6 +491,31 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("تشخیص لبه‌های طرح", DetectEdges_Click));
         panel.Children.Add(ResultCard(_cleanupResult, "گزارش پاک‌سازی و لبه‌ها"));
         return Tab("پاک‌سازی نقشه", panel);
+    }
+
+    private void ConditionalReplace_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_conditionalMinimumNeighbors, "حداقل تعداد همسایه", out var minimum))
+            return;
+        try
+        {
+            var options = new CarpetConditionalReplaceOptions(
+                SelectedInt(_conditionalTarget),
+                SelectedInt(_conditionalReplacement),
+                SelectedInt(_conditionalNeighbor),
+                minimum,
+                _conditionalDiagonals.IsChecked == true);
+            var result = CarpetConditionalReplacer.Apply(_document.Grid, _document.Palette.Count, options);
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _cleanupResult.Text =
+                $"گره‌های رنگ هدف بررسی‌شده: {result.MatchingTargetKnotCount:N0}\n" +
+                $"گره‌های جایگزین‌شده با شرط همسایگی: {result.ChangedKnotCount:N0}.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("جایگزینی شرطی ناموفق بود", exception);
+        }
     }
 
     private TabItem CreateRegionSelectionTab()
@@ -1148,6 +1187,9 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_gradientStart);
         PopulatePalette(_gradientEnd);
         PopulatePalette(_cleanupColor);
+        PopulatePalette(_conditionalTarget);
+        PopulatePalette(_conditionalReplacement);
+        PopulatePalette(_conditionalNeighbor);
         PopulatePalette(_regionReplacement);
         PopulatePalette(_airbrushColor);
         PopulatePalette(_lassoReplacement);
