@@ -200,3 +200,13 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 - Added controls to the WPF Border Wizard tab. The user first loads a named motif in the motif-library tab, then selects sides and placement options. The operation retains the active document palette and knot dimensions.
 - Motif placement uses exact palette indices after the motif-library loader has remapped its RGBA colors to the active document palette. It does not scale or invent ornamental corner artwork.
 - Latest CI for this change is pending; do not treat the feature as validated until the workflow completes.
+
+
+## تکمیل گوشه‌های تزئینی نقش
+
+- موتور مستقل `CarpetMotifCornerPlacer` اضافه شد تا نقش اندیس‌دار ذخیره‌شده را در یک یا چند گوشهٔ نقشه قرار دهد.
+- چرخش ۰/۹۰/۱۸۰/۲۷۰ درجه و آینه‌سازی افقی و عمودی بدون نمونه‌برداری مجدد و بدون تغییر مقیاس گره‌ها پشتیبانی می‌شود.
+- ابعاد پس از چرخش بررسی می‌شود؛ نقش خارج از نقشه یا دو گوشهٔ روبه‌روی هم که هم‌پوشانی ایجاد کنند رد می‌شوند.
+- رابط WPF در زبانهٔ Border Wizard به انتخاب گوشه، زاویهٔ چرخش و آینه‌سازی مجهز شد.
+- آزمون‌ها: چهارگوشه و حفظ مرکز، چرخش/آینه‌سازی دقیق و اعتبارسنجی پالت/ابعاد.
+- این قابلیت یک جای‌گذار هندسی برای نقش دلخواه کاربر است؛ تولید خودکار نقش اسلیمی اختصاصی یا استخراج artwork باینری Booria محسوب نمی‌شود.
