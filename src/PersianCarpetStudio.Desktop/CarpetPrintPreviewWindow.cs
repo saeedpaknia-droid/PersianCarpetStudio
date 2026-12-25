@@ -298,9 +298,9 @@ public sealed class CarpetPrintPreviewWindow : Window
         var table = new Table { CellSpacing = 0 };
         foreach (var width in new[] { 22d, 32d, 72d, 48d, 48d, 48d, 48d, 38d })
             table.Columns.Add(new TableColumn { Width = new GridLength(width) });
-        var group = new TableRowGroup();
-        table.RowGroups.Add(group);
-        var header = new TableRow { IsHeader = true };
+        var headerGroup = new TableRowGroup { IsHeader = true };
+        table.RowGroups.Add(headerGroup);
+        var header = new TableRow();
         foreach (var label in new[] { "رنگ", "اندیس", "جنس نخ", "تعداد گره", "مصرف g", "موجودی g", "خرید g", "درصد" })
             header.Cells.Add(new TableCell(new Paragraph(new Run(label)))
             {
@@ -308,7 +308,9 @@ public sealed class CarpetPrintPreviewWindow : Window
                 FontSize = 7,
                 Padding = new Thickness(2)
             });
-        group.Rows.Add(header);
+        headerGroup.Rows.Add(header);
+        var group = new TableRowGroup();
+        table.RowGroups.Add(group);
 
         foreach (var usage in analysis.Colors)
         {
