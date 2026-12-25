@@ -23,7 +23,7 @@
                     </StackPanel>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <TextBlock Text="CARPET DESIGN & PRODUCTION" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Right"/>
+                    <TextBlock Text="CARPET DESIGN &amp; PRODUCTION" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Right"/>
                     <TextBlock Text="ویرایش دقیق • حفظ اندیس رنگ • خروجی حرفه‌ای" Foreground="{StaticResource TextSecondary}" FontSize="11" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
