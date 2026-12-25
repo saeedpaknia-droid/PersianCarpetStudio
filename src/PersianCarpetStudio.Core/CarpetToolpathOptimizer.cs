@@ -14,6 +14,12 @@ public sealed record CarpetToolpathOptimizationOptions
     /// <summary>2-opt is disabled above this path count to keep preview latency bounded.</summary>
     public int TwoOptPathLimit { get; init; } = 120;
 
+    /// <summary>Bounded 3-opt passes for small jobs; set to zero to disable.</summary>
+    public int ThreeOptPasses { get; init; } = 1;
+
+    /// <summary>3-opt is disabled above this path count because its search is cubic.</summary>
+    public int ThreeOptPathLimit { get; init; } = 28;
+
     /// <summary>For very large jobs, keep the input order instead of doing quadratic greedy search.</summary>
     public int MaximumGreedyPathCount { get; init; } = 3000;
 
@@ -31,6 +37,7 @@ public sealed record CarpetToolpathOptimizationResult(
     double OptimizationPercentage,
     bool OrderingApplied,
     bool TwoOptApplied,
+    bool ThreeOptApplied,
     bool SearchSkippedForPerformance);
 
 /// <summary>
@@ -109,6 +116,38 @@ public static class CarpetToolpathOptimizer
         }
 
         var orderingApplied = best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
+        var threeOptApplied = false;
+        if (options.ThreeOptPasses > 0 &&
+            paths.Count >= 4 &&
+            paths.Count <= options.ThreeOptPathLimit)
+        {
+            for (var pass = 0; pass < options.ThreeOptPasses; pass++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var improvedThisPass = false;
+                for (var first = 0; first < order.Length - 3; first++)
+                for (var middle = first + 1; middle < order.Length - 2; middle++)
+                for (var last = middle + 1; last < order.Length - 1; last++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    for (var mode = 1; mode <= 7; mode++)
+                    {
+                        var candidateOrder = BuildThreeOptCandidate(order, first, middle, last, mode);
+                        var candidate = Measure(paths, candidateOrder, options.StartPointKnots,
+                            xMillimetersPerKnot, yMillimetersPerKnot, options, cancellationToken);
+                        if (candidate.ProductionTimeSeconds + 1e-9 >= best.ProductionTimeSeconds) continue;
+                        order = candidateOrder;
+                        best = candidate;
+                        improvedThisPass = true;
+                        threeOptApplied = true;
+                    }
+                }
+
+                if (!improvedThisPass) break;
+            }
+        }
+
+        orderingApplied = best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
         var percentage = before.ProductionTimeSeconds <= 0
             ? 0
             : Math.Max(0, (before.ProductionTimeSeconds - best.ProductionTimeSeconds) /
@@ -124,7 +163,35 @@ public static class CarpetToolpathOptimizer
             percentage,
             orderingApplied,
             twoOptApplied,
+            threeOptApplied,
             searchSkipped);
+    }
+
+    private static int[] BuildThreeOptCandidate(
+        IReadOnlyList<int> order,
+        int first,
+        int middle,
+        int last,
+        int mode)
+    {
+        var prefix = order.Take(first + 1);
+        var firstSegment = order.Skip(first + 1).Take(middle - first);
+        var secondSegment = order.Skip(middle + 1).Take(last - middle);
+        var suffix = order.Skip(last + 1);
+
+        IEnumerable<int> Reverse(IEnumerable<int> segment) => segment.Reverse();
+        IEnumerable<int> candidate = mode switch
+        {
+            1 => prefix.Concat(Reverse(firstSegment)).Concat(secondSegment).Concat(suffix),
+            2 => prefix.Concat(firstSegment).Concat(Reverse(secondSegment)).Concat(suffix),
+            3 => prefix.Concat(Reverse(firstSegment)).Concat(Reverse(secondSegment)).Concat(suffix),
+            4 => prefix.Concat(secondSegment).Concat(firstSegment).Concat(suffix),
+            5 => prefix.Concat(Reverse(secondSegment)).Concat(firstSegment).Concat(suffix),
+            6 => prefix.Concat(secondSegment).Concat(Reverse(firstSegment)).Concat(suffix),
+            7 => prefix.Concat(Reverse(secondSegment)).Concat(Reverse(firstSegment)).Concat(suffix),
+            _ => throw new ArgumentOutOfRangeException(nameof(mode))
+        };
+        return candidate.ToArray();
     }
 
     private static void ValidateOptions(CarpetToolpathOptimizationOptions options)
@@ -137,6 +204,10 @@ public static class CarpetToolpathOptimizer
             throw new ArgumentOutOfRangeException(nameof(options.TwoOptPasses));
         if (options.TwoOptPathLimit is < 1 or > 512)
             throw new ArgumentOutOfRangeException(nameof(options.TwoOptPathLimit));
+        if (options.ThreeOptPasses is < 0 or > 3)
+            throw new ArgumentOutOfRangeException(nameof(options.ThreeOptPasses));
+        if (options.ThreeOptPathLimit is < 4 or > 64)
+            throw new ArgumentOutOfRangeException(nameof(options.ThreeOptPathLimit));
         if (options.MaximumGreedyPathCount is < 1 or > 10000)
             throw new ArgumentOutOfRangeException(nameof(options.MaximumGreedyPathCount));
         if (!double.IsFinite(options.StartPointKnots.X) || !double.IsFinite(options.StartPointKnots.Y))
