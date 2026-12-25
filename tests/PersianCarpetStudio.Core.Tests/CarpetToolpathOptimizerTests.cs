@@ -82,6 +82,52 @@ public sealed class CarpetToolpathOptimizerTests
     }
 
     [Fact]
+    public void Optimize_OrOptRelocatesPathChainsWhenGreedyAndTwoOptAreDisabled()
+    {
+        var paths = new[]
+        {
+            OpenPath(20, 21),
+            OpenPath(1, 2),
+            OpenPath(10, 11),
+            OpenPath(3, 4)
+        };
+
+        var result = CarpetToolpathOptimizer.Optimize(paths, new CarpetDensity(30, 30),
+            new CarpetToolpathOptimizationOptions
+            {
+                MaximumGreedyPathCount = 1,
+                TwoOptPasses = 0,
+                ThreeOptPasses = 0,
+                OrOptPasses = 2,
+                OrOptPathLimit = 8
+            });
+
+        Assert.True(result.OrOptApplied);
+        Assert.True(result.AfterTravelLengthMm < result.BeforeTravelLengthMm);
+        Assert.True(result.AfterProductionTimeSeconds < result.BeforeProductionTimeSeconds);
+        Assert.Equal(paths.Length, result.Paths.Count);
+        Assert.Equal(paths.Select(path => path.PaletteIndex).Order(), result.Paths.Select(path => path.PaletteIndex).Order());
+    }
+
+    [Fact]
+    public void Optimize_OrOptCanBeDisabled()
+    {
+        var paths = new[] { OpenPath(20, 21), OpenPath(1, 2), OpenPath(10, 11) };
+
+        var result = CarpetToolpathOptimizer.Optimize(paths, new CarpetDensity(30, 30),
+            new CarpetToolpathOptimizationOptions
+            {
+                MaximumGreedyPathCount = 1,
+                TwoOptPasses = 0,
+                ThreeOptPasses = 0,
+                OrOptPasses = 0
+            });
+
+        Assert.False(result.OrOptApplied);
+        Assert.False(result.OrderingApplied);
+    }
+
+    [Fact]
     public void Optimize_RejectsInvalidMachineSpeeds()
     {
         var path = OpenPath(1, 2);
