@@ -8,8 +8,11 @@ public static class CarpetMapColorOperations
     public static CarpetMapColorOperationResult ReplaceIndex(
         KnotGrid source, int findIndex, int replacementIndex, int paletteCount)
     {
-        Validate(source, findIndex, paletteCount, nameof(findIndex));
-        Validate(source, replacementIndex, paletteCount, nameof(replacementIndex));
+        ValidateRequest(source, paletteCount);
+        ValidateIndex(findIndex, paletteCount, nameof(findIndex));
+        ValidateIndex(replacementIndex, paletteCount, nameof(replacementIndex));
+        ValidateSourceIndices(source, paletteCount);
+
         var output = Clone(source);
         var matches = 0;
         for (var y = 0; y < source.Height; y++)
@@ -26,8 +29,11 @@ public static class CarpetMapColorOperations
     public static CarpetMapColorOperationResult SwapIndexes(
         KnotGrid source, int firstIndex, int secondIndex, int paletteCount)
     {
-        Validate(source, firstIndex, paletteCount, nameof(firstIndex));
-        Validate(source, secondIndex, paletteCount, nameof(secondIndex));
+        ValidateRequest(source, paletteCount);
+        ValidateIndex(firstIndex, paletteCount, nameof(firstIndex));
+        ValidateIndex(secondIndex, paletteCount, nameof(secondIndex));
+        ValidateSourceIndices(source, paletteCount);
+
         var output = Clone(source);
         var matches = 0;
         for (var y = 0; y < source.Height; y++)
@@ -37,7 +43,8 @@ public static class CarpetMapColorOperations
             if (color == firstIndex || color == secondIndex)
             {
                 matches++;
-                output.SetColorIndex(x, y, color == firstIndex ? secondIndex : firstIndex);
+                if (firstIndex != secondIndex)
+                    output.SetColorIndex(x, y, color == firstIndex ? secondIndex : firstIndex);
             }
         }
         return new CarpetMapColorOperationResult(output, firstIndex == secondIndex ? 0 : matches, matches);
@@ -46,15 +53,13 @@ public static class CarpetMapColorOperations
     public static CarpetMapColorOperationResult ShiftRange(
         KnotGrid source, int firstIndex, int lastIndex, int offset, int paletteCount)
     {
-        ArgumentNullException.ThrowIfNull(source);
-        if (paletteCount is < 1 or > CarpetPalette.MaximumWeavingColorCount)
-            throw new ArgumentOutOfRangeException(nameof(paletteCount));
-        ArgumentNullException.ThrowIfNull(source);
+        ValidateRequest(source, paletteCount);
         ValidateSourceIndices(source, paletteCount);
         if (firstIndex < 0 || firstIndex >= paletteCount)
             throw new ArgumentOutOfRangeException(nameof(firstIndex));
         if (lastIndex < firstIndex || lastIndex >= paletteCount)
             throw new ArgumentOutOfRangeException(nameof(lastIndex));
+
         var range = checked(lastIndex - firstIndex + 1);
         var normalized = ((offset % range) + range) % range;
         var output = Clone(source);
@@ -76,13 +81,17 @@ public static class CarpetMapColorOperations
         return new CarpetMapColorOperationResult(output, changed, matching);
     }
 
-    private static void Validate(KnotGrid source, int index, int paletteCount, string parameterName)
+    private static void ValidateRequest(KnotGrid source, int paletteCount)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (paletteCount is < 1 or > CarpetPalette.MaximumWeavingColorCount ||
-            index < 0 || index >= paletteCount)
+        if (paletteCount is < 1 or > CarpetPalette.MaximumWeavingColorCount)
+            throw new ArgumentOutOfRangeException(nameof(paletteCount));
+    }
+
+    private static void ValidateIndex(int index, int paletteCount, string parameterName)
+    {
+        if ((uint)index >= (uint)paletteCount)
             throw new ArgumentOutOfRangeException(parameterName);
-        ValidateSourceIndices(source, paletteCount);
     }
 
     private static void ValidateSourceIndices(KnotGrid source, int paletteCount)
