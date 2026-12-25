@@ -52,7 +52,7 @@ public static class CarpetSpiralPainter
         var estimatedLength = 2 * Math.PI * turns * (startRadius + endRadius) / 2;
         var sampleCount = Math.Clamp((int)Math.Ceiling(estimatedLength * 4), 16, 1_000_000);
         var stroke = new List<(int X, int Y)>(Math.Min(sampleCount, 100_000));
-        var previous = (X: (int)Math.Round(centerX), Y: (int)Math.Round(centerY));
+        (int X, int Y)? previous = null;
         for (var sample = 0; sample <= sampleCount; sample++)
         {
             var t = sample / (double)sampleCount;
@@ -60,7 +60,10 @@ public static class CarpetSpiralPainter
             var angle = (clockwise ? 1 : -1) * 2 * Math.PI * turns * t;
             var x = (int)Math.Round(centerX + radius * Math.Cos(angle), MidpointRounding.AwayFromZero);
             var y = (int)Math.Round(centerY + radius * Math.Sin(angle), MidpointRounding.AwayFromZero);
-            AppendLine(stroke, previous.X, previous.Y, x, y);
+            if (previous is { } previousPoint)
+                AppendLine(stroke, previousPoint.X, previousPoint.Y, x, y);
+            else
+                stroke.Add((x, y));
             previous = (x, y);
         }
 
