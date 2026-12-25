@@ -37,6 +37,23 @@ public static class CarpetDxfExporter
         Pair(70, "4");
         Pair(0, "ENDSEC");
         Pair(0, "SECTION");
+        Pair(2, "TABLES");
+        Pair(0, "TABLE");
+        Pair(2, "LAYER");
+        Pair(70, palette.Count.ToString(CultureInfo.InvariantCulture));
+        for (var paletteIndex = 0; paletteIndex < palette.Count; paletteIndex++)
+        {
+            Pair(0, "LAYER");
+            Pair(100, "AcDbSymbolTableRecord");
+            Pair(100, "AcDbLayerTableRecord");
+            Pair(2, $"COLOR_{paletteIndex}");
+            Pair(70, "0");
+            Pair(62, "7");
+            Pair(6, "CONTINUOUS");
+        }
+        Pair(0, "ENDTAB");
+        Pair(0, "ENDSEC");
+        Pair(0, "SECTION");
         Pair(2, "ENTITIES");
 
         foreach (var path in paths)
