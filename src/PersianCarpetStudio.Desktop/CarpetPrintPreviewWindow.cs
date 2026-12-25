@@ -17,6 +17,7 @@ public sealed class CarpetPrintPreviewWindow : Window
     private readonly ComboBox _paper = new() { Width = 110, Margin = new Thickness(4) };
     private readonly TextBox _scale = new() { Text = "100", Width = 58, Margin = new Thickness(4) };
     private readonly TextBox _overlap = new() { Text = "5", Width = 48, Margin = new Thickness(4) };
+    private readonly TextBox _margin = new() { Text = "10", Width = 48, Margin = new Thickness(4) };
     private readonly CheckBox _landscape = new() { Content = "افقی", Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _grid = new() { Content = "نمایش شبکهٔ گره‌ها", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _legend = new() { Content = "راهنمای کلی رنگ", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
@@ -36,6 +37,7 @@ public sealed class CarpetPrintPreviewWindow : Window
 
         _paper.Items.Add(new ComboBoxItem { Content = "A4", Tag = "A4" });
         _paper.Items.Add(new ComboBoxItem { Content = "Letter", Tag = "Letter" });
+        _paper.Items.Add(new ComboBoxItem { Content = "A3", Tag = "A3" });
         _paper.SelectedIndex = 0;
 
         _viewer = new FlowDocumentReader
@@ -63,6 +65,8 @@ public sealed class CarpetPrintPreviewWindow : Window
         toolbar.Children.Add(_scale);
         toolbar.Children.Add(new TextBlock { Text = "هم‌پوشانی (mm)", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 4, 0, 4) });
         toolbar.Children.Add(_overlap);
+        toolbar.Children.Add(new TextBlock { Text = "حاشیه (mm)", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 4, 0, 4) });
+        toolbar.Children.Add(_margin);
         toolbar.Children.Add(_landscape);
         toolbar.Children.Add(_grid);
         toolbar.Children.Add(_legend);
@@ -84,17 +88,21 @@ public sealed class CarpetPrintPreviewWindow : Window
         var paper = (_paper.SelectedItem as ComboBoxItem)?.Tag?.ToString();
         var scaleText = _scale.Text.Trim().Replace(',', '.');
         var overlapText = _overlap.Text.Trim().Replace(',', '.');
+        var marginText = _margin.Text.Trim().Replace(',', '.');
         if (!double.TryParse(scaleText, NumberStyles.Float, CultureInfo.InvariantCulture, out var scale))
             throw new ArgumentException("مقیاس چاپ باید عدد معتبر باشد.");
         if (!double.TryParse(overlapText, NumberStyles.Float, CultureInfo.InvariantCulture, out var overlap))
             throw new ArgumentException("مقدار هم‌پوشانی باید عدد معتبر باشد.");
+        if (!double.TryParse(marginText, NumberStyles.Float, CultureInfo.InvariantCulture, out var margin))
+            throw new ArgumentException("حاشیهٔ چاپ باید عدد معتبر باشد.");
 
         var isLetter = paper == "Letter";
+        var isA3 = paper == "A3";
         return new CarpetPrintLayoutOptions
         {
-            PaperWidthMillimeters = isLetter ? 215.9 : 210,
-            PaperHeightMillimeters = isLetter ? 279.4 : 297,
-            MarginMillimeters = 10,
+            PaperWidthMillimeters = isA3 ? 297 : isLetter ? 215.9 : 210,
+            PaperHeightMillimeters = isA3 ? 420 : isLetter ? 279.4 : 297,
+            MarginMillimeters = margin,
             OverlapMillimeters = overlap,
             ScalePercent = scale,
             Landscape = _landscape.IsChecked == true
