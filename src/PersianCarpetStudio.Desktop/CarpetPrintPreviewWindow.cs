@@ -16,7 +16,7 @@ public sealed class CarpetPrintPreviewWindow : Window
     public CarpetPrintPreviewWindow(CarpetDocument carpet)
     {
         ArgumentNullException.ThrowIfNull(carpet);
-        Title = $"Print preview — {carpet.Name}";
+        Title = $"پیش‌نمایش چاپ — {carpet.Name}";
         Width = 1120;
         Height = 820;
         MinWidth = 760;
@@ -27,6 +27,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         _document = BuildDocument(carpet);
         var viewer = new FlowDocumentReader
         {
+            FlowDirection = FlowDirection.RightToLeft,
             Document = _document,
             ViewingMode = FlowDocumentReaderViewingMode.Page,
             IsFindEnabled = true,
@@ -39,7 +40,7 @@ public sealed class CarpetPrintPreviewWindow : Window
 
         var printButton = new Button
         {
-            Content = "Print / Save as PDF",
+            Content = "چاپ / ذخیره به‌صورت PDF",
             Padding = new Thickness(16, 8, 16, 8),
             Margin = new Thickness(8),
             MinWidth = 150
@@ -47,18 +48,18 @@ public sealed class CarpetPrintPreviewWindow : Window
         printButton.Click += Print_Click;
         var closeButton = new Button
         {
-            Content = "Close",
+            Content = "بستن",
             Padding = new Thickness(16, 8, 16, 8),
             Margin = new Thickness(8)
         };
-        closeButton.Click += (_, _) => Close();
+        closeButton.Click += (_, _) => بستن();
 
-        var toolbar = new DockPanel { LastChildFill = false, Background = new SolidColorBrush(Color.FromRgb(13, 32, 56)) };
+        var toolbar = new DockPanel { LastChildFill = false, FlowDirection = FlowDirection.RightToLeft, Background = new SolidColorBrush(Color.FromRgb(13, 32, 56)) };
         DockPanel.SetDock(closeButton, Dock.Right);
         toolbar.Children.Add(closeButton);
         toolbar.Children.Add(printButton);
 
-        var layout = new DockPanel();
+        var layout = new DockPanel { FlowDirection = FlowDirection.RightToLeft };
         DockPanel.SetDock(toolbar, Dock.Top);
         layout.Children.Add(toolbar);
         layout.Children.Add(viewer);
@@ -109,8 +110,8 @@ public sealed class CarpetPrintPreviewWindow : Window
             };
             document.Blocks.Add(heading);
             document.Blocks.Add(new Paragraph(new Run(
-                $"Carpet map: {carpet.Grid.Width:N0} × {carpet.Grid.Height:N0} knots    " +
-                $"Tile {row + 1},{column + 1} — page {pageNumber} of {pageCount}"))
+                $"نقشهٔ فرش: {carpet.Grid.Width:N0} × {carpet.Grid.Height:N0} گره    " +
+                $"بخش {row + 1},{column + 1} — صفحهٔ {pageNumber} از {pageCount}"))
             {
                 FontSize = 9,
                 Foreground = Brushes.DimGray,
@@ -131,7 +132,7 @@ public sealed class CarpetPrintPreviewWindow : Window
                 Margin = new Thickness(0)
             });
             document.Blocks.Add(new Paragraph(new Run(
-                $"Tile {pageNumber}/{pageCount} • Original map dimensions: {source.PixelWidth:N0} × {source.PixelHeight:N0} px"))
+                $"بخش {pageNumber}/{pageCount} • ابعاد اصلی نقشه: {source.PixelWidth:N0} × {source.PixelHeight:N0} پیکسل"))
             {
                 FontSize = 8,
                 Foreground = Brushes.Gray,
@@ -155,8 +156,8 @@ public sealed class CarpetPrintPreviewWindow : Window
                                    System.ComponentModel.Win32Exception)
         {
             MessageBox.Show(this,
-                $"The carpet pages could not be sent to the selected printer or PDF device.\n\n{ex.Message}",
-                "Print failed", MessageBoxButton.OK, MessageBoxImage.Error);
+                $"ارسال صفحه‌های فرش به چاپگر یا PDF انتخاب‌شده انجام نشد.\n\n{ex.Message}",
+                "خطا در چاپ", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }
