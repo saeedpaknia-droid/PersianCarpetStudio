@@ -85,6 +85,38 @@ public static class CarpetBorderTemplateReader
         return new CarpetBorderTemplate(Array.AsReadOnly(entries));
     }
 
+    public static string ToBooriaText(CarpetBorderTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        if (template.Entries.Count is < 1 or > 1024)
+            throw new ArgumentOutOfRangeException(nameof(template),
+                "A border template must contain between 1 and 1024 entries.");
+
+        var lines = new List<string>
+        {
+            "[Count]",
+            $"Count={template.Entries.Count.ToString(CultureInfo.InvariantCulture)}"
+        };
+        for (var index = 0; index < template.Entries.Count; index++)
+        {
+            var entry = template.Entries[index];
+            if (entry.ColorIndex < 0 || entry.Width <= 0 || entry.Height <= 0 ||
+                entry.Rest < 0 || entry.TransparencyPaletteIndex < 0)
+                throw new ArgumentException($"Border template entry {index} contains an invalid value.", nameof(template));
+
+            lines.Add($"[{index}]");
+            lines.Add($"ColorIndex={entry.ColorIndex.ToString(CultureInfo.InvariantCulture)}");
+            lines.Add($"Width={entry.Width.ToString(CultureInfo.InvariantCulture)}");
+            lines.Add($"Height={entry.Height.ToString(CultureInfo.InvariantCulture)}");
+            lines.Add($"Rest={entry.Rest.ToString(CultureInfo.InvariantCulture)}");
+            lines.Add($"Transparency={(entry.TransparencyEnabled ? "1" : "0")}");
+            lines.Add($"TransIdx={entry.TransparencyPaletteIndex.ToString(CultureInfo.InvariantCulture)}");
+            lines.Add($"TransColor={entry.TransparencyColor.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        return string.Join("\r\n", lines) + "\r\n";
+    }
+
     private static int ReadInt(IReadOnlyDictionary<string, string> section, string key, int index)
     {
         if (!section.TryGetValue(key, out var text) ||
