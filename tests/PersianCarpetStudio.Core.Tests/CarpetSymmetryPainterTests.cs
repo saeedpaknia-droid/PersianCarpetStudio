@@ -26,8 +26,8 @@ public sealed class CarpetSymmetryPainterTests
 
         Assert.Equal(2, result.GetColorIndex(1, 2));
         Assert.Equal(2, result.GetColorIndex(2, 1));
-        Assert.Equal(2, result.GetColorIndex(3, 4));
-        Assert.Equal(2, result.GetColorIndex(4, 3));
+        Assert.Equal(2, result.GetColorIndex(2, 3));
+        Assert.Equal(2, result.GetColorIndex(3, 2));
     }
 
     [Fact]
