@@ -86,6 +86,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly ComboBox _cleanupColor = new();
     private readonly TextBox _smallComponentLimit = new() { Text = "1" };
     private readonly TextBox _neighborVotes = new() { Text = "5" };
+    private readonly ComboBox _neighborConnectivity = new();
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _conditionalTarget = new();
     private readonly ComboBox _conditionalReplacement = new();
@@ -513,7 +514,14 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("رنگ هدف برای پاک‌سازی", _cleanupColor));
         panel.Children.Add(Field("حداکثر اندازهٔ لکه به گره", _smallComponentLimit));
         panel.Children.Add(CreateButton("حذف لکه‌های کوچک", RemoveSmallSpots_Click));
-        panel.Children.Add(Field("حداقل رأی همسایه‌ها از ۸", _neighborVotes));
+        panel.Children.Add(Field("نوع همسایگی", _neighborConnectivity));
+        AddEnumItems(_neighborConnectivity,
+        [
+            ("چهارجهته (بالا، پایین، چپ، راست)", CarpetNeighborConnectivity.FourWay),
+            ("هشت‌جهته (با قطرها)", CarpetNeighborConnectivity.EightWay)
+        ]);
+        _neighborConnectivity.SelectedIndex = 1;
+        panel.Children.Add(Field("حداقل رأی همسایه‌ها", _neighborVotes));
         panel.Children.Add(CreateButton("اجرای فیلتر همسایگی", ApplyNeighborFilter_Click));
         AddHeading(panel, "جایگزینی شرطی رنگ بر اساس همسایه‌ها");
         AddNote(panel, "فقط گره‌های رنگ هدف تغییر می‌کنند که دست‌کم به تعداد تعیین‌شده، همسایه‌ای با رنگ شرط داشته باشند. شرط بر اساس نقشهٔ اولیه سنجیده می‌شود.");
@@ -2206,8 +2214,15 @@ public sealed class CarpetProductionToolsWindow : Window
             return;
         try
         {
+            var connectivity = SelectedEnum<CarpetNeighborConnectivity>(_neighborConnectivity);
+            var maximumVotes = connectivity == CarpetNeighborConnectivity.FourWay ? 4 : 8;
+            if (votes > maximumVotes)
+            {
+                ShowError("تعداد رأی نامعتبر است", new ArgumentException($"برای این نوع همسایگی حداکثر {maximumVotes} رأی مجاز است."));
+                return;
+            }
             var result = CarpetMapCleanup.ApplyNeighborFilter(_document.Grid, votes,
-                SelectedInt(_cleanupColor));
+                SelectedInt(_cleanupColor), connectivity: connectivity);
             _document = RebuildDocument(result.Grid, _document.Palette);
             UpdatedDocument = _document;
             _cleanupResult.Text = $"فیلتر همسایگی {result.ChangedKnotCount:N0} گره را با رنگ غالب اطراف جایگزین کرد.";
