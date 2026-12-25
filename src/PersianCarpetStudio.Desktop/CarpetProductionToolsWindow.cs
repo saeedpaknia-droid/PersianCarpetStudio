@@ -1154,6 +1154,7 @@ public sealed class CarpetProductionToolsWindow : Window
         ]);
         panel.Children.Add(Field("روش مرتب‌سازی پالت", _paletteSortMode));
         panel.Children.Add(CreateButton("مرتب‌سازی پالت و حفظ ارتباط‌ها", SortPalette_Click));
+        panel.Children.Add(CreateButton("گزارش مصرف دقیق رنگ‌ها", PaletteUsageReport_Click));
         panel.Children.Add(CreateButton("حذف رنگ استفاده‌نشدهٔ انتخاب‌شده", RemoveUnusedPaletteColor_Click));
         panel.Children.Add(ResultCard(_paletteManagementResult, "گزارش مدیریت پالت"));
         panel.Children.Add(ResultCard(_mapColorOpsResult, "گزارش عملیات رنگ"));
@@ -1237,6 +1238,33 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("جابجایی بازهٔ رنگ ناموفق بود", exception);
+        }
+    }
+
+    private void PaletteUsageReport_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var analysis = CarpetAnalyzer.Analyze(_document);
+            var usageByIndex = analysis.Colors.ToDictionary(item => item.PaletteIndex);
+            var lines = new List<string>
+            {
+                $"کل گره‌ها: {analysis.TotalKnots:N0} | رنگ‌های مصرف‌شده: {analysis.UsedColorCount:N0} از {_document.Palette.Count:N0}",
+                "اندیس | رنگ | تعداد گره | درصد مصرف"
+            };
+            for (var index = 0; index < _document.Palette.Count; index++)
+            {
+                var color = _document.Palette[index];
+                if (usageByIndex.TryGetValue(index, out var usage))
+                    lines.Add($"{index} | #{color.Red:X2}{color.Green:X2}{color.Blue:X2} | {usage.KnotCount:N0} | {usage.Percentage:0.##}%");
+                else
+                    lines.Add($"{index} | #{color.Red:X2}{color.Green:X2}{color.Blue:X2} | 0 | 0% (استفاده‌نشده)");
+            }
+            _paletteManagementResult.Text = string.Join("\\n", lines);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("گزارش مصرف رنگ ناموفق بود", exception);
         }
     }
 
