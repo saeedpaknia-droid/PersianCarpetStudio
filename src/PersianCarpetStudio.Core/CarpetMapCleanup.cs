@@ -1,5 +1,7 @@
 namespace PersianCarpetStudio.Core;
 
+public enum CarpetNeighborConnectivity { FourWay, EightWay }
+
 public sealed record CarpetMapCleanupResult(
     KnotGrid Grid,
     int ChangedKnotCount,
@@ -119,13 +121,21 @@ public static class CarpetMapCleanup
         KnotGrid source,
         int minimumNeighborVotes = 5,
         int? paletteIndex = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        CarpetNeighborConnectivity connectivity = CarpetNeighborConnectivity.EightWay)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (minimumNeighborVotes is < 1 or > 8)
             throw new ArgumentOutOfRangeException(nameof(minimumNeighborVotes));
         if (paletteIndex is < 0)
             throw new ArgumentOutOfRangeException(nameof(paletteIndex));
+        if (!Enum.IsDefined(connectivity))
+            throw new ArgumentOutOfRangeException(nameof(connectivity));
+
+        var neighbors = connectivity == CarpetNeighborConnectivity.FourWay ? FourNeighbors : EightNeighbors;
+        var maximumVotes = neighbors.Length;
+        if (minimumNeighborVotes > maximumVotes)
+            throw new ArgumentOutOfRangeException(nameof(minimumNeighborVotes), $"حداکثر رأی برای این نوع همسایگی {maximumVotes} است.");
 
         var output = Clone(source);
         var changed = 0;
@@ -139,7 +149,7 @@ public static class CarpetMapCleanup
             if (paletteIndex.HasValue && current != paletteIndex.Value) continue;
 
             var counts = new Dictionary<int, int>();
-            foreach (var offset in EightNeighbors)
+            foreach (var offset in neighbors)
             {
                 var nx = x + offset.X;
                 var ny = y + offset.Y;
