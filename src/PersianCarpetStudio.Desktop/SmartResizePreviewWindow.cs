@@ -17,7 +17,7 @@ public sealed class SmartResizePreviewWindow : Window
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(candidate);
-        Title = "Smart resize preview";
+        Title = "پیش‌نمایش تغییر اندازهٔ هوشمند";
         Width = 1180;
         Height = 820;
         MinWidth = 820;
@@ -26,34 +26,34 @@ public sealed class SmartResizePreviewWindow : Window
         Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
         Foreground = Brushes.White;
 
-        var root = new DockPanel { Margin = new Thickness(16) };
+        var root = new DockPanel { Margin = new Thickness(16), FlowDirection = FlowDirection.RightToLeft };
         var heading = new StackPanel { Margin = new Thickness(4, 0, 4, 12) };
         heading.Children.Add(new TextBlock
         {
-            Text = "REVIEW SMART RESIZE BEFORE APPLYING",
+            Text = "پیش از اعمال، تغییر اندازه را بازبینی کنید",
             FontSize = 20,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112))
         });
         heading.Children.Add(new TextBlock
         {
-            Text = $"Original: {original.Grid.Width:N0} × {original.Grid.Height:N0} knots    →    " +
-                   $"New: {candidate.Grid.Width:N0} × {candidate.Grid.Height:N0} knots    |    Palette indices preserved",
+            Text = $"نقشهٔ اصلی: {original.Grid.Width:N0} × {original.Grid.Height:N0} گره    ←    " +
+                   $"اندازهٔ جدید: {candidate.Grid.Width:N0} × {candidate.Grid.Height:N0} گره    |    شناسه‌های پالت حفظ شده‌اند",
             Margin = new Thickness(0, 5, 0, 0),
             Foreground = Brushes.LightGray
         });
         var preflight = CarpetResizePreflightReport.Analyze(original, candidate);
         var preflightLines = new List<string>();
         if (preflight.LostPaletteIndices.Count > 0)
-            preflightLines.Add("Palette indices no longer present in the resized map: " +
+            preflightLines.Add("شناسه‌های رنگی که پس از تغییر اندازه دیگر در نقشه وجود ندارند: " +
                 string.Join(", ", preflight.LostPaletteIndices));
         preflightLines.AddRange(preflight.RegionRisks.Where(item => item.IsAtRisk)
             .Select(item => $"{item.Name} ({item.Kind}): {item.Reason}"));
         heading.Children.Add(new TextBlock
         {
             Text = preflight.HasWarnings
-                ? "RESIZE PREFLIGHT — REVIEW WARNINGS\n" + string.Join(Environment.NewLine, preflightLines)
-                : "RESIZE PREFLIGHT — no palette colors lost and no region is severely reduced.",
+                ? "بررسی پیش از تغییر اندازه — هشدارها را مرور کنید\n" + string.Join(Environment.NewLine, preflightLines)
+                : "بررسی اولیه — هیچ رنگی از پالت حذف نشده و هیچ بخشی به‌شدت کوچک نشده است.",
             Margin = new Thickness(0, 6, 0, 0),
             Foreground = preflight.HasWarnings
                 ? new SolidColorBrush(Color.FromRgb(255, 190, 120))
@@ -68,7 +68,7 @@ public sealed class SmartResizePreviewWindow : Window
             var percent = total == 0 ? 0 : changed * 100d / total;
             heading.Children.Add(new TextBlock
             {
-                Text = $"Smart-region and frame result versus ordinary nearest-neighbor: {changed:N0} knots differ ({percent:0.00}%).",
+                Text = $"تفاوت نتیجهٔ هوشمند با تغییر اندازهٔ معمولی نزدیک‌ترین همسایه: {changed:N0} گره ({percent:0.00}٪).",
                 Margin = new Thickness(0, 4, 0, 0),
                 Foreground = new SolidColorBrush(Color.FromRgb(190, 211, 224)),
                 TextWrapping = TextWrapping.Wrap
@@ -87,10 +87,10 @@ public sealed class SmartResizePreviewWindow : Window
                 .ToArray();
             heading.Children.Add(new TextBlock
             {
-                Text = "FRAME PLAN REVIEW — repeat requested: " +
+                Text = "بازبینی طرح حاشیه — تکرار درخواستی: " +
                        (selected.Length == 0 ? "none" : string.Join(", ", selected)) +
                        "; preserve: " + (preserved.Length == 0 ? "none" : string.Join(", ", preserved)) +
-                       ". Safety checks may skip a requested repeat when the target frame collapses or overlaps another layer.",
+                       ". بررسی‌های ایمنی ممکن است هنگام فروپاشی حاشیه یا هم‌پوشانی لایه‌ها، تکرار درخواستی را اعمال نکنند.",
                 Margin = new Thickness(0, 5, 0, 0),
                 Foreground = new SolidColorBrush(Color.FromRgb(235, 205, 155)),
                 TextWrapping = TextWrapping.Wrap
@@ -99,7 +99,7 @@ public sealed class SmartResizePreviewWindow : Window
 
         var detectedBands = frameBands ?? Array.Empty<CarpetFrameBandSuggestion>();
         var guidance = detectedBands.Count == 0
-            ? "Frame guidance: no reliable repeated frame band detected; no frame-side repetition will be applied."
+            ? "راهنمای حاشیه: نوار تکرارشوندهٔ قابل‌اعتمادی شناسایی نشد؛ هیچ سمتی از حاشیه تکرار نخواهد شد."
             : string.Join(Environment.NewLine, detectedBands.Select(band =>
             {
                 var sides = CarpetFrameBandResizeAdvisor.Recommend(band);
@@ -113,7 +113,7 @@ public sealed class SmartResizePreviewWindow : Window
             }));
         heading.Children.Add(new TextBlock
         {
-            Text = "DETECTED FRAME GUIDANCE (only checked sides are repeated in the candidate preview)\n" + guidance,
+            Text = "راهنمای حاشیهٔ شناسایی‌شده (فقط سمت‌های انتخاب‌شده در پیش‌نمایش تکرار می‌شوند)\n" + guidance,
             Margin = new Thickness(0, 8, 0, 0),
             Foreground = new SolidColorBrush(Color.FromRgb(190, 211, 224)),
             TextWrapping = TextWrapping.Wrap,
@@ -122,7 +122,7 @@ public sealed class SmartResizePreviewWindow : Window
         var sideChoices = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         sideChoices.Children.Add(new TextBlock
         {
-            Text = "SELECT SIDES TO REPEAT (the next preview shows the actual knot-grid result)",
+            Text = "سمت‌های موردنظر برای تکرار را انتخاب کنید (پیش‌نمایش بعدی نتیجهٔ واقعی شبکهٔ گره را نشان می‌دهد)",
             Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112)),
             FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap
@@ -175,29 +175,29 @@ public sealed class SmartResizePreviewWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 12, 0, 0)
         };
-        var cancel = new Button { Content = "Cancel", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), IsCancel = true };
+        var cancel = new Button { Content = "انصراف", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), Isانصراف = true };
         cancel.Click += (_, _) => { ApplyChanges = false; DialogResult = false; };
-        var apply = new Button { Content = "Apply resize", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), IsDefault = true };
+        var apply = new Button { Content = "اعمال تغییر اندازه", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), IsDefault = true };
         apply.Click += (_, _) => { ApplyChanges = true; DialogResult = true; };
         toolbar.Children.Add(cancel);
         toolbar.Children.Add(apply);
         DockPanel.SetDock(toolbar, Dock.Bottom);
         root.Children.Add(toolbar);
 
-        var content = new Grid();
+        var content = new Grid { FlowDirection = FlowDirection.LeftToRight };
         var panelCount = baseline is null ? 2 : 3;
         for (var index = 0; index < panelCount; index++)
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        content.Children.Add(CreatePanel("ORIGINAL MAP", original));
+        content.Children.Add(CreatePanel("نقشهٔ اصلی", original));
         if (baseline is not null)
         {
-            var standard = CreatePanel("STANDARD NEAREST-NEIGHBOR", baseline);
+            var standard = CreatePanel("روش معمول نزدیک‌ترین همسایه", baseline);
             Grid.SetColumn(standard, 1);
             content.Children.Add(standard);
         }
 
-        var after = CreatePanel("SMART RESIZE RESULT", candidate);
+        var after = CreatePanel("نتیجهٔ تغییر اندازهٔ هوشمند", candidate);
         Grid.SetColumn(after, baseline is null ? 1 : 2);
         content.Children.Add(after);
         root.Children.Add(content);
@@ -230,7 +230,7 @@ public sealed class SmartResizePreviewWindow : Window
 
     private static FrameworkElement CreatePanel(string title, CarpetDocument document)
     {
-        var panel = new DockPanel { Margin = new Thickness(5) };
+        var panel = new DockPanel { Margin = new Thickness(5), FlowDirection = FlowDirection.RightToLeft };
         var label = new TextBlock
         {
             Text = title,
@@ -244,7 +244,8 @@ public sealed class SmartResizePreviewWindow : Window
         {
             Source = RenderPreview(document),
             Stretch = Stretch.Uniform,
-            SnapsToDevicePixels = true
+            SnapsToDevicePixels = true,
+            FlowDirection = FlowDirection.LeftToRight
         };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
         panel.Children.Add(new Border
