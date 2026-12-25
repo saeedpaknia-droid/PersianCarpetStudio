@@ -83,7 +83,7 @@ public static class CarpetRasterMotifImporter
 
                 if (options.UseFloydSteinbergDithering)
                 {
-                    var error = Subtract(adjusted, paletteLab[nearest.Index]);
+                    var error = Subtract(adjusted, paletteLab[nearestIndex]);
                     currentError[x + 2] = Add(currentError[x + 2], Scale(error, 7d / 16));
                     nextError[x] = Add(nextError[x], Scale(error, 3d / 16));
                     nextError[x + 1] = Add(nextError[x + 1], Scale(error, 5d / 16));
