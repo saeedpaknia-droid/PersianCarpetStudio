@@ -56,6 +56,7 @@ public sealed class CarpetEdgeDetectorTests
         Assert.Throws<ArgumentException>(() =>
             CarpetEdgeDetector.Detect(document, 10, 0, 0));
     }
+
     [Fact]
     public void Detect_CanIncludeDiagonalBoundaries()
     {
@@ -77,19 +78,6 @@ public sealed class CarpetEdgeDetectorTests
     }
 
     [Fact]
-    public void Detect_RejectsSourceIndexOutsidePaletteWithoutChangingSource()
-    {
-        var grid = new KnotGrid(2, 1);
-        grid.SetColorIndex(1, 0, 3);
-        var document = new CarpetDocument("invalid-map", grid,
-            new CarpetPalette([new PaletteColor(0, 0, 0), new PaletteColor(255, 255, 255)]),
-            new CarpetDensity(35, 35));
-
-        Assert.Throws<ArgumentException>(() => CarpetEdgeDetector.Detect(document, 10, 0, 1));
-        Assert.Equal(new[] { 0, 3 }, grid.ToArray());
-    }
-
-    [Fact]
     public void Detect_ObservesCancellation()
     {
         var document = new CarpetDocument("cancel", new KnotGrid(2, 2),
@@ -102,4 +90,15 @@ public sealed class CarpetEdgeDetectorTests
             CarpetEdgeDetector.Detect(document, 10, 1, 0, cancellationToken: cancellation.Token));
     }
 
+    [Fact]
+    public void Document_RejectsSourceIndexOutsidePaletteWithoutChangingGrid()
+    {
+        var grid = new KnotGrid(2, 1);
+        grid.SetColorIndex(1, 0, 3);
+
+        Assert.Throws<ArgumentException>(() => new CarpetDocument("invalid-map", grid,
+            new CarpetPalette([new PaletteColor(0, 0, 0), new PaletteColor(255, 255, 255)]),
+            new CarpetDensity(35, 35)));
+        Assert.Equal(new[] { 0, 3 }, grid.ToArray());
+    }
 }
