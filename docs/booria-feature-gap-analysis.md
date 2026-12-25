@@ -149,15 +149,22 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 
 An additional WPF print workspace is now available from the existing print preview. It implements these independent print workflows:
 
-**Version boundary:** the archive package reviewed earlier is identified as Booria 8.20, while the public feature-history entry for Print Mask, Half Grid and Persian Point Paper numbers is for version 10.45. These newer options are implemented here as expanded parity targets; they are not claimed to have existed in the 8.20 package. Earlier Index/RLE and TALAM features are documented in older Booria release notes.
+**Version boundary and historical feature introduction:**
+
+- **Booria 8.20:** the public 8.20 changelog entry specifically records a major printing-dialog performance improvement (reported as 4–5× faster), but does not enumerate every dialog option. The archive's supplied help is historical v6.20 material, so it cannot prove the exact 8.20 screen layout or all later additions.
+- **Before 8.20:** the release history says Print Vector was added to Robotuft in v6.20; Print Carpet Indexes and Print Carpet RLE dialogs were added in v6.26, with portrait/landscape controls in v6.27; Print Carpet Report and TALAM printing dialogs are listed from v6.02, with further Tallam changes in v7.12. These are legacy workflows relevant to an 8.20 comparison, but exact rendering, code tables and page rules still need real examples.
+- **v10.1 (later than 8.20):** Divider Lines by block count, divider color/thickness, margin and header/footer enhancements, and a grid-line thickness setting up to 30 px are listed. Double Workers for Color List and Swatches is listed as Pro+ only.
+- **v10.45 (later than 8.20):** Print Mask for masking colors and indices with TIF output, Half Grid on the Grid Lines tab, and Persian numbers on the Point Paper tab are listed. These are implemented here as newer-generation additions, not as verified 8.20 behavior.
+
+The current implementation is a clean-room functional approximation. A feature name in a release note does not establish exact UI semantics or file compatibility; the actual 8.20 dialogs and generated output must be compared before claiming one-to-one parity.
 
 - **Print Mask:** select one or more palette indices, optionally invert the selection, preview a black/white 8-bit mask, and save it as LZW-compressed TIFF.
-- **Print Carpet Indexes:** render every knot as its palette index over a palette-colored cell background, with configurable page rows/columns.
-- **Print Carpet RLE:** produce a row-major run-length report containing row, start column, run length, palette index and RGB color.
+- **Print Carpet Indexes:** render every knot as its palette index over a palette-colored cell background, with configurable page rows/columns. This is a new independent paginated table, not a byte-compatible reproduction of Booria's legacy dialog.
+- **Print Carpet RLE:** produce a row-major run-length report containing row, start column, run length, palette index and RGB color. This defines a readable report representation, not Booria's proprietary file format.
 - **Point Paper / Persian numerals:** optionally label knot coordinates at a configurable interval using Persian digits.
 - **Half Grid:** optionally draw horizontal and vertical mid-cell guide lines; this is an independent interpretation of the named Booria option and still needs visual comparison against a Booria sample.
-- **Divider lines:** split the map into a configurable number of row/column blocks and set divider color and thickness.
-- **Header/footer:** configurable text templates support carpet name, page number, total pages, tile row and column.
+- **Divider lines:** split the map into a configurable number of row/column blocks and set divider color and physical print thickness. This is a later v10.1 feature target, not verified as part of 8.20.
+- **Header/footer:** configurable text templates support carpet name, page number, total pages, tile row and column. The richer edit-time header/footer options are documented in v10.1, so exact parity with v8.20 is not claimed.
 - **Palette print:** Classic, Color List and Swatches reports.
 - **Carpet report:** physical dimensions, density, total knot count, per-color counts and calibrated yarn usage/stock/purchase estimates.
 - **Print Vector:** a separate vector-print window renders existing vector paths with palette colors, optional start markers, physical knot scale, overlap and multi-page clipping.
@@ -169,7 +176,8 @@ The documented feature names were cross-checked against public Booria/eDesigner 
 **Still open / intentionally not guessed:**
 
 - **Talam/Tallam:** Booria/eDesigner materials confirm a specialized weaving-code print mode, but the authoritative codebook/symbol-to-color mapping and reference output are not yet available in the Dropbox archive text extraction. The UI currently explains this limitation instead of generating potentially incorrect production codes.
-- **Print Vector** is now implemented as vector-path print output, but does not implement any Robotuft/HITEX machine dialect or controller command generation.
+- **Print Vector** is now implemented as independent vector-path print output. Booria lists this dialog from v6.20 under Robotuft, but exact Paint Options semantics and page rendering remain unverified. This does not implement any Robotuft/HITEX machine dialect or controller command generation.
+- **TALAM/Tallam:** Booria lists a specialized print dialog from v6.02 and enhancements in v7.12. The current UI does not yet encode it: the required official symbol/code tables and reference printout are not available in the accessible extracted content.
 - **Double Workers** is described in some Booria Pro+ palette-print variants; the exact meaning/layout and a reference sample are still needed before claiming parity.
 - Exact print-dialog layout, page break rules, proprietary print files and mask semantics require comparison with a real Booria print sample.
 
