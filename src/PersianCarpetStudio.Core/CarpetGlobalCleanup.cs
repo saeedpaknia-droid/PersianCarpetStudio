@@ -38,6 +38,13 @@ public static class CarpetGlobalCleanup
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(options);
+        if (paletteCount is < 1 or > 256)
+            throw new ArgumentOutOfRangeException(nameof(paletteCount));
+        for (var y = 0; y < source.Height; y++)
+        for (var x = 0; x < source.Width; x++)
+            if ((uint)source.GetColorIndex(x, y) >= (uint)paletteCount)
+                throw new ArgumentException("The knot grid contains a color outside the supplied palette.", nameof(source));
+
         if (!options.RemoveSmallComponents && !options.ApplyNeighborFilter &&
             (options.PatternRules is null || options.PatternRules.Count == 0))
             throw new ArgumentException("At least one cleanup stage must be enabled.", nameof(options));
