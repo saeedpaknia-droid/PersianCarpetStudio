@@ -53,6 +53,22 @@ public sealed class CarpetColorDictionary
         return new CarpetColorDictionary(entries);
     }
 
+    public string ToBooriaText()
+    {
+        var lines = new string[_entries.Length + 2];
+        lines[0] = "BOORIA_COLOR_DICTIONARY";
+        lines[1] = _entries.Length.ToString(CultureInfo.InvariantCulture);
+        for (var index = 0; index < _entries.Length; index++)
+        {
+            var entry = _entries[index];
+            if (entry.Name.Contains('\r') || entry.Name.Contains('\n'))
+                throw new InvalidOperationException("Color dictionary names cannot contain line breaks.");
+            lines[index + 2] = string.Create(CultureInfo.InvariantCulture,
+                $"{entry.Color.Red} {entry.Color.Green} {entry.Color.Blue} {entry.Name}");
+        }
+        return string.Join("\r\n", lines) + "\r\n";
+    }
+
     public CarpetNamedColor FindNearest(PaletteColor color)
     {
         var target = ToLab(color);
