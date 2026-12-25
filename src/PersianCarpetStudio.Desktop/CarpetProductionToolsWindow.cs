@@ -111,6 +111,17 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _lassoVertices = new() { Text = "1,1; 3,1; 3,3; 1,3", AcceptsReturn = true, Height = 90, TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _lassoReplacement = new();
     private readonly TextBlock _lassoResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _curveStartX = new() { Text = "2" };
+    private readonly TextBox _curveStartY = new() { Text = "2" };
+    private readonly TextBox _curveControl1X = new() { Text = "2" };
+    private readonly TextBox _curveControl1Y = new() { Text = "10" };
+    private readonly TextBox _curveControl2X = new() { Text = "10" };
+    private readonly TextBox _curveControl2Y = new() { Text = "10" };
+    private readonly TextBox _curveEndX = new() { Text = "10" };
+    private readonly TextBox _curveEndY = new() { Text = "2" };
+    private readonly ComboBox _curveColor = new();
+    private readonly ComboBox _curveSymmetry = new();
+    private readonly TextBlock _curveResult = new() { TextWrapping = TextWrapping.Wrap };
     private CarpetPolygonSelection? _lassoSelection;
     private readonly ComboBox _mapColorA = new();
     private readonly ComboBox _mapColorB = new();
@@ -188,6 +199,14 @@ public sealed class CarpetProductionToolsWindow : Window
         _perspectiveBlY = new TextBox { Text = document.Grid.Height.ToString(CultureInfo.InvariantCulture) };
         _perspectiveWidth = new TextBox { Text = document.Grid.Width.ToString(CultureInfo.InvariantCulture) };
         _perspectiveHeight = new TextBox { Text = document.Grid.Height.ToString(CultureInfo.InvariantCulture) };
+        _curveStartX.Text = Math.Min(2, document.Grid.Width - 1).ToString(CultureInfo.InvariantCulture);
+        _curveStartY.Text = Math.Min(2, document.Grid.Height - 1).ToString(CultureInfo.InvariantCulture);
+        _curveControl1X.Text = Math.Min(2, document.Grid.Width - 1).ToString(CultureInfo.InvariantCulture);
+        _curveControl1Y.Text = Math.Min(document.Grid.Height - 1, Math.Max(2, document.Grid.Height / 2)).ToString(CultureInfo.InvariantCulture);
+        _curveControl2X.Text = Math.Min(document.Grid.Width - 1, Math.Max(2, document.Grid.Width / 2)).ToString(CultureInfo.InvariantCulture);
+        _curveControl2Y.Text = _curveControl1Y.Text;
+        _curveEndX.Text = Math.Max(0, document.Grid.Width - 1).ToString(CultureInfo.InvariantCulture);
+        _curveEndY.Text = _curveStartY.Text;
         Title = $"ابزارهای تولید و مسیر ماشین — {document.Name}";
         Width = 900;
         Height = 760;
@@ -239,6 +258,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateCloneStampTab());
         tabs.Items.Add(CreateAirbrushTab());
         tabs.Items.Add(CreateLassoTab());
+        tabs.Items.Add(CreateCurveDrawingTab());
         tabs.Items.Add(CreateMapColorOperationsTab());
         tabs.Items.Add(CreatePaperRemovalTab());
         tabs.Items.Add(CreatePatternRepeatTab());
@@ -666,6 +686,70 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("اجرای قلم‌پاش ناموفق بود", exception);
+        }
+    }
+
+    private TabItem CreateCurveDrawingTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "ترسیم منحنی بزیه با تقارن چندمحوره");
+        AddNote(panel, "چهار نقطهٔ منحنی مکعبی را بر حسب مختصات گره وارد کنید. منحنی با حفظ اندیس رنگ روی نقشه رسم می‌شود و می‌تواند نسبت به محور عمودی، افقی یا قطرهای نقشه بازتاب داده شود. تقارن قطری فقط برای نقشهٔ مربع فعال است.");
+        panel.Children.Add(Field("نقطهٔ شروع X", _curveStartX));
+        panel.Children.Add(Field("نقطهٔ شروع Y", _curveStartY));
+        panel.Children.Add(Field("کنترل اول X", _curveControl1X));
+        panel.Children.Add(Field("کنترل اول Y", _curveControl1Y));
+        panel.Children.Add(Field("کنترل دوم X", _curveControl2X));
+        panel.Children.Add(Field("کنترل دوم Y", _curveControl2Y));
+        panel.Children.Add(Field("نقطهٔ پایان X", _curveEndX));
+        panel.Children.Add(Field("نقطهٔ پایان Y", _curveEndY));
+        panel.Children.Add(Field("رنگ ترسیم", _curveColor));
+        AddEnumItems(_curveSymmetry,
+        [
+            ("بدون تقارن", CarpetSymmetryAxes.None),
+            ("محور عمودی", CarpetSymmetryAxes.Vertical),
+            ("محور افقی", CarpetSymmetryAxes.Horizontal),
+            ("عمودی و افقی", CarpetSymmetryAxes.Vertical | CarpetSymmetryAxes.Horizontal),
+            ("قطر اصلی", CarpetSymmetryAxes.MainDiagonal),
+            ("قطر فرعی", CarpetSymmetryAxes.AntiDiagonal),
+            ("هر دو قطر", CarpetSymmetryAxes.MainDiagonal | CarpetSymmetryAxes.AntiDiagonal),
+            ("چهار محور", CarpetSymmetryAxes.Vertical | CarpetSymmetryAxes.Horizontal |
+                CarpetSymmetryAxes.MainDiagonal | CarpetSymmetryAxes.AntiDiagonal)
+        ]);
+        panel.Children.Add(Field("نوع تقارن", _curveSymmetry));
+        panel.Children.Add(CreateButton("رسم منحنی روی نقشه", DrawCurve_Click));
+        panel.Children.Add(ResultCard(_curveResult, "گزارش ترسیم منحنی"));
+        return Tab("ترسیم منحنی", panel);
+    }
+
+    private void DrawCurve_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadFiniteDouble(_curveStartX, "شروع X", out var x0) ||
+            !TryReadFiniteDouble(_curveStartY, "شروع Y", out var y0) ||
+            !TryReadFiniteDouble(_curveControl1X, "کنترل اول X", out var x1) ||
+            !TryReadFiniteDouble(_curveControl1Y, "کنترل اول Y", out var y1) ||
+            !TryReadFiniteDouble(_curveControl2X, "کنترل دوم X", out var x2) ||
+            !TryReadFiniteDouble(_curveControl2Y, "کنترل دوم Y", out var y2) ||
+            !TryReadFiniteDouble(_curveEndX, "پایان X", out var x3) ||
+            !TryReadFiniteDouble(_curveEndY, "پایان Y", out var y3))
+            return;
+        try
+        {
+            var grid = CarpetCurvePainter.DrawCubicBezier(_document.Grid,
+                (x0, y0), (x1, y1), (x2, y2), (x3, y3),
+                SelectedInt(_curveColor), _document.Palette.Count,
+                SelectedEnum<CarpetSymmetryAxes>(_curveSymmetry));
+            var changed = 0;
+            for (var y = 0; y < grid.Height; y++)
+            for (var x = 0; x < grid.Width; x++)
+                if (grid.GetColorIndex(x, y) != _document.Grid.GetColorIndex(x, y))
+                    changed++;
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _curveResult.Text = $"منحنی و بازتاب‌های انتخاب‌شده رسم شدند؛ {changed:N0} گره تغییر کرد. نقشهٔ قبلی در سند اصلی دست‌نخورده باقی می‌ماند تا تغییرات اعمال شوند.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("ترسیم منحنی ناموفق بود", exception);
         }
     }
 
@@ -1207,6 +1291,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_regionReplacement);
         PopulatePalette(_airbrushColor);
         PopulatePalette(_lassoReplacement);
+        PopulatePalette(_curveColor);
         PopulatePalette(_mapColorA);
         PopulatePalette(_mapColorB);
         PopulatePalette(_paperColor);
@@ -1227,6 +1312,7 @@ public sealed class CarpetProductionToolsWindow : Window
         _gradientEnd.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _cleanupColor.SelectedIndex = 0;
         _regionReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _curveColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _regionSelection = null;
         _paperColor.SelectedIndex = 0;
         _edgeColor.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
