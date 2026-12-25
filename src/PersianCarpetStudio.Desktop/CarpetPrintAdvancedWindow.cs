@@ -968,7 +968,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
         var checkpoint = ReadInt(_talamCheckpoint, "فاصلهٔ Checkpoint", 0, 10_000);
         var seed = ReadInt(_talamSeed, "Seed", int.MinValue, int.MaxValue);
         var symbols = new Dictionary<int, string>();
-        foreach (var rawLine in _talamSymbols.Text.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var rawLine in _talamSymbols.Text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries))
         {
             var line = rawLine.Trim();
             if (line.Length == 0) continue;
@@ -1015,7 +1015,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
         var document = CreateDocument();
         var pageBreakBeforeNextRow = false;
-        foreach (var line in _latestTalimText.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None))
+        foreach (var line in _latestTalimText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None))
         {
             if (line.StartsWith("ROW ", StringComparison.Ordinal))
             {
