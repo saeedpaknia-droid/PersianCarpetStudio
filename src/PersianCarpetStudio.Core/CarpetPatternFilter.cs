@@ -58,6 +58,13 @@ public static class CarpetPatternFilter
                     $"Pattern rule {index} has an invalid replacement palette index.");
         }
 
+        const long maximumPatternComparisons = 100_000_000;
+        var comparisonsPerKnot = rules.Sum(rule => (long)rule.Pattern.Count(value => value.HasValue));
+        var knotCount = (long)source.Width * source.Height;
+        if (comparisonsPerKnot > 0 && knotCount > maximumPatternComparisons / comparisonsPerKnot)
+            throw new InvalidOperationException(
+                "The requested pattern set is too expensive for this map size. Use fewer or smaller patterns.");
+
         var output = Clone(source);
         var matchCounts = new int[rules.Count];
         var changed = 0;
