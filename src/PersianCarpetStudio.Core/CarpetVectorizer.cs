@@ -12,7 +12,8 @@ public enum CarpetVectorFillDirection
     Horizontal,
     Vertical,
     Angled,
-    NestedContours
+    NestedContours,
+    ContinuousSpiral
 }
 
 public enum CarpetVectorPathKind
@@ -344,9 +345,11 @@ public static class CarpetVectorizer
         List<int> component,
         int colorIndex,
         List<CarpetVectorPath> output,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool connectLoopsIntoSinglePath = false)
     {
         var remaining = new HashSet<int>(component);
+        var continuousPoints = new List<CarpetVectorPoint>();
         CarpetVectorPoint? previousLoopEnd = null;
         var layerLimit = Math.Min(grid.Width, grid.Height);
 
@@ -393,16 +396,32 @@ public static class CarpetVectorizer
                     }
                 }
 
-                // Keep every contour as its own closed path. Joining nested loops into one
-                // polyline would turn the connector between rings into an unintended stitch.
                 var selected = unvisited[bestLoopIndex];
                 var count = selected.Count - 1;
                 var orderedPoints = new List<CarpetVectorPoint>(count + 1);
                 for (var offset = 0; offset < count; offset++)
                     orderedPoints.Add(selected[(bestStartIndex + offset) % count]);
                 orderedPoints.Add(orderedPoints[0]);
-                output.Add(new CarpetVectorPath(
-                    colorIndex, CarpetVectorPathKind.Fill, true, orderedPoints));
+
+                if (connectLoopsIntoSinglePath)
+                {
+                    if (continuousPoints.Count == 0)
+                        continuousPoints.AddRange(orderedPoints);
+                    else
+                    {
+                        // The shortest bridge between adjacent erosion rings makes one connected,
+                        // non-closed contour toolpath. The bridge is intentional travel/stitch geometry.
+                        if (continuousPoints[^1] != orderedPoints[0])
+                            continuousPoints.Add(orderedPoints[0]);
+                        continuousPoints.AddRange(orderedPoints.Skip(1));
+                    }
+                }
+                else
+                {
+                    output.Add(new CarpetVectorPath(
+                        colorIndex, CarpetVectorPathKind.Fill, true, orderedPoints));
+                }
+
                 previousLoopEnd = orderedPoints[^1];
                 unvisited.RemoveAt(bestLoopIndex);
             }
@@ -423,6 +442,10 @@ public static class CarpetVectorizer
             if (inner.Count == remaining.Count) break;
             remaining = inner;
         }
+
+        if (connectLoopsIntoSinglePath && continuousPoints.Count >= 2)
+            output.Add(new CarpetVectorPath(
+                colorIndex, CarpetVectorPathKind.Fill, false, continuousPoints));
     }
 
     private static double SquaredDistance(CarpetVectorPoint first, CarpetVectorPoint second)
@@ -521,6 +544,12 @@ public static class CarpetVectorizer
         if (direction == CarpetVectorFillDirection.NestedContours)
         {
             AddNestedContourFillPaths(grid, component, colorIndex, output, cancellationToken);
+            return;
+        }
+        if (direction == CarpetVectorFillDirection.ContinuousSpiral)
+        {
+            AddNestedContourFillPaths(
+                grid, component, colorIndex, output, cancellationToken, connectLoopsIntoSinglePath: true);
             return;
         }
 
