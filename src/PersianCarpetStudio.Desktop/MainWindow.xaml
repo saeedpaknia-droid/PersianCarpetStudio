@@ -1,7 +1,7 @@
 <Window x:Class="PersianCarpetStudio.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="PersianCarpetStudio — Persian Carpet Design Workspace" Height="980" Width="1560"
+        Title="استودیو طراحی فرش ایرانی" FlowDirection="RightToLeft" Language="fa-IR" Height="980" Width="1560"
         MinHeight="700" MinWidth="1120" WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
         UseLayoutRounding="True" SnapsToDevicePixels="True" Background="{StaticResource CanvasBackground}"
         Foreground="#FFF1EEE8" PreviewKeyDown="MainWindow_PreviewKeyDown">
@@ -19,40 +19,40 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="PersianCarpetStudio" FontSize="25" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
-                        <TextBlock Text="استودیو طراحی و ویرایش فرش ایرانی  •  Pixel-accurate knot editor" Foreground="{StaticResource TextSecondary}" Margin="2,4,0,0" FontSize="13"/>
+                        <TextBlock Text="استودیو طراحی و ویرایش فرش ایرانی • ویرایش دقیق گره‌ها" Foreground="{StaticResource TextSecondary}" Margin="2,4,0,0" FontSize="13"/>
                     </StackPanel>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <TextBlock Text="CARPET DESIGN WORKSPACE" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Right"/>
-                    <TextBlock Text="ویرایش دقیق • حفظ اندیس رنگ • خروجی حرفه‌ای" Foreground="{StaticResource TextSecondary}" FontSize="11" Margin="0,4,0,0"/>
+                    <TextBlock Text="محیط طراحی فرش" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Right"/>
+                    <TextBlock Text="ویرایش دقیق • حفظ رنگ‌ها • خروجی حرفه‌ای" Foreground="{StaticResource TextSecondary}" FontSize="11" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
             <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="10" Padding="7" Margin="0,0,0,5">
                 <WrapPanel VerticalAlignment="Center">
-                    <Button Content="New / Open image" Padding="14,8" Click="OpenImage_Click"/>
-                    <Button Content="Open project" Padding="14,8" Click="OpenProject_Click"/>
-                    <Button Content="Save project" Padding="14,8" Click="SaveProject_Click"/>
+                    <Button Content="تصویر جدید / باز کردن تصویر" Padding="14,8" Click="OpenImage_Click"/>
+                    <Button Content="باز کردن پروژه" Padding="14,8" Click="OpenProject_Click"/>
+                    <Button Content="ذخیره پروژه" Padding="14,8" Click="SaveProject_Click"/>
                     <Border Width="1" Height="26" Margin="8,3" Background="{StaticResource PanelBorder}"/>
-                    <Button Content="Export image" Click="ExportImage_Click"/>
-                    <Button Content="Export selection" Click="ExportSelection_Click"/>
-                    <Button Content="Export regions" Click="ExportAllRegions_Click"/>
-                    <Button Content="Print preview" Click="PrintPreview_Click"/>
-                    <Button Content="Print / PDF" Click="Print_Click"/>
+                    <Button Content="خروجی تصویر" Click="ExportImage_Click"/>
+                    <Button Content="خروجی ناحیه انتخاب‌شده" Click="ExportSelection_Click"/>
+                    <Button Content="خروجی بخش‌ها" Click="ExportAllRegions_Click"/>
+                    <Button Content="پیش‌نمایش چاپ" Click="PrintPreview_Click"/>
+                    <Button Content="چاپ / PDF" Click="Print_Click"/>
                 </WrapPanel>
             </Border>
             <Border Background="#FF0A1B30" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="5">
                 <WrapPanel VerticalAlignment="Center">
-                    <TextBlock Text="VIEW" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="9,0,8,0"/>
-                    <Button Content="Fit map" ToolTip="Fit the complete carpet map into the viewport (Ctrl+0)" Click="FitMap_Click"/>
-                    <Button Content="Zoom −" ToolTip="Zoom out (Ctrl+-)" Click="ZoomOut_Click"/>
-                    <Button Content="Zoom +" ToolTip="Zoom in (Ctrl++)" Click="ZoomIn_Click"/>
-                    <Button Content="Reset zoom (100%)" Click="ResetZoom_Click"/>
+                    <TextBlock Text="نمایش" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="9,0,8,0"/>
+                    <Button Content="نمایش کامل نقشه" ToolTip="نمایش کامل نقشه در فضای کار (Ctrl+0)" Click="FitMap_Click"/>
+                    <Button Content="کوچک‌نمایی −" ToolTip="کوچک‌نمایی (Ctrl+-)" Click="ZoomOut_Click"/>
+                    <Button Content="بزرگ‌نمایی +" ToolTip="بزرگ‌نمایی (Ctrl++)" Click="ZoomIn_Click"/>
+                    <Button Content="بازنشانی بزرگ‌نمایی (۱۰۰٪)" Click="ResetZoom_Click"/>
                     <Border Width="1" Height="24" Margin="8,3" Background="{StaticResource PanelBorder}"/>
-                    <TextBlock Text="EDIT" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="5,0,8,0"/>
-                    <Button Content="Undo" Click="Undo_Click"/>
-                    <Button Content="Redo" Click="Redo_Click"/>
-                    <Button Content="3D preview" Click="Preview3D_Click"/>
-                    <Button Content="Analyze map" Click="Analyze_Click"/>
+                    <TextBlock Text="ویرایش" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" VerticalAlignment="Center" Margin="5,0,8,0"/>
+                    <Button Content="واگرد" Click="Undo_Click"/>
+                    <Button Content="ازنو" Click="Redo_Click"/>
+                    <Button Content="پیش‌نمایش سه‌بعدی" Click="Preview3D_Click"/>
+                    <Button Content="تحلیل نقشه" Click="Analyze_Click"/>
                 </WrapPanel>
             </Border>
         </StackPanel>
@@ -65,69 +65,69 @@
             <Border Grid.Column="0" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="0,0,10,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <TextBlock Text="EDIT TOOLS" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
-                    <Button Content="Knot pencil" Padding="9" Margin="0,3" Click="Pencil_Click"/>
-                    <TextBlock Text="SYMMETRIC DRAWING" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,14,0,6"/>
-                    <CheckBox x:Name="MirrorHorizontalCheckBox" Content="Mirror left / right" Margin="2,3" Foreground="#FFF1EEE8"/>
-                    <CheckBox x:Name="MirrorVerticalCheckBox" Content="Mirror top / bottom" Margin="2,3" Foreground="#FFF1EEE8"/>
-                    <Button Content="Color picker (eyedropper)" Padding="9" Margin="0,3" Click="Eyedropper_Click"/>
-                    <Button Content="Flood fill" Padding="9" Margin="0,3" Click="FloodFill_Click"/>
-                    <Button Content="Rectangle select" Padding="9" Margin="0,3" Click="Selection_Click"/>
-                    <Button Content="Clear selection" Padding="9" Margin="0,3" Click="ClearSelection_Click"/>
-                    <Button Content="Fill selection" Padding="9" Margin="0,3" Click="FillSelection_Click"/>
-                    <TextBlock Text="REPEAT SELECTED PATTERN" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,5"/>
-                    <TextBlock Text="Additional copies" FontSize="11" Foreground="#FFB8BEC8"/>
+                    <TextBlock Text="ابزارهای ویرایش" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
+                    <Button Content="مداد گره" Padding="9" Margin="0,3" Click="Pencil_Click"/>
+                    <TextBlock Text="ترسیم قرینه" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,14,0,6"/>
+                    <CheckBox x:Name="MirrorHorizontalCheckBox" Content="قرینه‌سازی چپ / راست" Margin="2,3" Foreground="#FFF1EEE8"/>
+                    <CheckBox x:Name="MirrorVerticalCheckBox" Content="قرینه‌سازی بالا / پایین" Margin="2,3" Foreground="#FFF1EEE8"/>
+                    <Button Content="نمونه‌بردار رنگ" Padding="9" Margin="0,3" Click="Eyedropper_Click"/>
+                    <Button Content="رنگ‌آمیزی ناحیه" Padding="9" Margin="0,3" Click="FloodFill_Click"/>
+                    <Button Content="انتخاب مستطیلی" Padding="9" Margin="0,3" Click="Selection_Click"/>
+                    <Button Content="لغو انتخاب" Padding="9" Margin="0,3" Click="ClearSelection_Click"/>
+                    <Button Content="رنگ‌آمیزی انتخاب" Padding="9" Margin="0,3" Click="FillSelection_Click"/>
+                    <TextBlock Text="تکرار نقش انتخاب‌شده" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,5"/>
+                    <TextBlock Text="تعداد نسخه‌های اضافه" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="RepeatCountBox" Text="3" Padding="5" Margin="0,2,0,5"/>
-                    <TextBlock Text="Gap between copies (knots)" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap"/>
+                    <TextBlock Text="فاصله بین نسخه‌ها (گره)" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap"/>
                     <TextBox x:Name="RepeatGapBox" Text="0" Padding="5" Margin="0,2,0,5"/>
                     <ComboBox x:Name="RepeatDirectionBox" SelectedIndex="0" Padding="4" Margin="0,2,0,5">
-                        <ComboBoxItem Content="Horizontal →"/>
-                        <ComboBoxItem Content="Vertical ↓"/>
+                        <ComboBoxItem Content="افقی →"/>
+                        <ComboBoxItem Content="عمودی ↓"/>
                     </ComboBox>
-                    <Button Content="Repeat selection" Padding="9" Margin="0,2,0,5" Click="RepeatSelection_Click"/>
-                    <TextBlock Text="BORDER PATTERN LAYOUT" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,14,0,5"/>
-                    <CheckBox x:Name="BorderTopCheckBox" Content="Top edge" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
-                    <CheckBox x:Name="BorderBottomCheckBox" Content="Bottom edge" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
-                    <CheckBox x:Name="BorderLeftCheckBox" Content="Left edge (rotated)" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
-                    <CheckBox x:Name="BorderRightCheckBox" Content="Right edge (rotated)" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
-                    <TextBlock Text="Gap between motifs (knots)" FontSize="11" Foreground="#FFB8BEC8"/>
+                    <Button Content="تکرار انتخاب" Padding="9" Margin="0,2,0,5" Click="RepeatSelection_Click"/>
+                    <TextBlock Text="چیدمان حاشیه" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,14,0,5"/>
+                    <CheckBox x:Name="BorderTopCheckBox" Content="لبه بالا" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
+                    <CheckBox x:Name="BorderBottomCheckBox" Content="لبه پایین" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
+                    <CheckBox x:Name="BorderLeftCheckBox" Content="لبه چپ (چرخیده)" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
+                    <CheckBox x:Name="BorderRightCheckBox" Content="لبه راست (چرخیده)" IsChecked="True" Margin="2,2" Foreground="#FFF1EEE8"/>
+                    <TextBlock Text="فاصله بین نقش‌ها (گره)" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="BorderGapBox" Text="0" Padding="5" Margin="0,2,0,5"/>
-                    <TextBlock Text="Number of border rows" FontSize="11" Foreground="#FFB8BEC8"/>
+                    <TextBlock Text="تعداد ردیف حاشیه" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="BorderRowsBox" Text="2" Padding="5" Margin="0,2,0,5"/>
-                    <TextBlock Text="Gap between border rows (knots)" FontSize="11" Foreground="#FFB8BEC8"/>
+                    <TextBlock Text="فاصله ردیف‌های حاشیه (گره)" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="BorderRowGapBox" Text="1" Padding="5" Margin="0,2,0,5"/>
-                    <Button Content="Place multi-row border pattern" Padding="9" Margin="0,2,0,5" Click="RepeatBorderPattern_Click"/>
-                    <TextBlock Text="Rows are nested inward. Left/right edges rotate 90°. Conflicting overlaps are rejected before editing." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                    <Button Content="قرار دادن حاشیه چندردیفه" Padding="9" Margin="0,2,0,5" Click="RepeatBorderPattern_Click"/>
+                    <TextBlock Text="ردیف‌ها به سمت داخل چیده می‌شوند. حاشیه‌های چپ و راست ۹۰ درجه می‌چرخند. هم‌پوشانی ناسازگار پیش از اعمال رد می‌شود." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
 
-                    <TextBlock Text="Copies are placed after the selected pattern. Existing knots at destination are replaced." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
-                    <Button Content="Mirror selection horizontally" Padding="9" Margin="0,3" Click="MirrorSelectionHorizontal_Click"/>
-                    <Button Content="Mirror selection vertically" Padding="9" Margin="0,3" Click="MirrorSelectionVertical_Click"/>
-                    <Button Content="Rotate selection 90°" Padding="9" Margin="0,3" Click="RotateSelection90_Click"/>
-                    <Button Content="Rotate selection 180°" Padding="9" Margin="0,3" Click="RotateSelection180_Click"/>
-                    <Button Content="Rotate selection 270°" Padding="9" Margin="0,3" Click="RotateSelection270_Click"/>
-                    <TextBlock Text="NON-DESTRUCTIVE TRANSFORM COPIES" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,5"/>
-                    <TextBlock Text="Create a transformed clipboard copy, then select a destination and use Paste selection." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
-                    <Button Content="Copy mirrored selection horizontally" Padding="9" Margin="0,2" Click="CopyMirroredHorizontal_Click"/>
-                    <Button Content="Copy mirrored selection vertically" Padding="9" Margin="0,2" Click="CopyMirroredVertical_Click"/>
-                    <Button Content="Copy rotated selection 90°" Padding="9" Margin="0,2" Click="CopyRotated90_Click"/>
-                    <Button Content="Copy rotated selection 180°" Padding="9" Margin="0,2" Click="CopyRotated180_Click"/>
-                    <Button Content="Copy rotated selection 270°" Padding="9" Margin="0,2" Click="CopyRotated270_Click"/>
-                    <Button Content="Copy selection" Padding="9" Margin="0,3" Click="CopySelection_Click"/>
-                    <Button Content="Cut selection" Padding="9" Margin="0,3" Click="CutSelection_Click"/>
-                    <Button Content="Paste selection" Padding="9" Margin="0,3" Click="PasteSelection_Click"/>
-                    <Button Content="Reset zoom (100%)" Padding="9" Margin="0,3" Click="ResetZoom_Click"/>
-                    <Button Content="Undo" Padding="9" Margin="0,3" Click="Undo_Click"/>
-                    <Button Content="Redo" Padding="9" Margin="0,3" Click="Redo_Click"/>
-                    <TextBlock Text="PALETTE" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,18,0,8"/>
+                    <TextBlock Text="نسخه‌ها پس از نقش انتخاب‌شده قرار می‌گیرند و گره‌های مقصد جایگزین می‌شوند." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                    <Button Content="قرینه‌سازی افقی انتخاب" Padding="9" Margin="0,3" Click="MirrorSelectionHorizontal_Click"/>
+                    <Button Content="قرینه‌سازی عمودی انتخاب" Padding="9" Margin="0,3" Click="MirrorSelectionVertical_Click"/>
+                    <Button Content="چرخش انتخاب ۹۰ درجه" Padding="9" Margin="0,3" Click="RotateSelection90_Click"/>
+                    <Button Content="چرخش انتخاب ۱۸۰ درجه" Padding="9" Margin="0,3" Click="RotateSelection180_Click"/>
+                    <Button Content="چرخش انتخاب ۲۷۰ درجه" Padding="9" Margin="0,3" Click="RotateSelection270_Click"/>
+                    <TextBlock Text="نسخه‌های تبدیلی بدون تغییر اصل" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,5"/>
+                    <TextBlock Text="یک نسخه تبدیلی در حافظه ایجاد کنید؛ سپس مقصد را انتخاب و از «چسباندن انتخاب» استفاده کنید." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                    <Button Content="کپی قرینه افقی انتخاب" Padding="9" Margin="0,2" Click="CopyMirroredHorizontal_Click"/>
+                    <Button Content="کپی قرینه عمودی انتخاب" Padding="9" Margin="0,2" Click="CopyMirroredVertical_Click"/>
+                    <Button Content="کپی چرخیده ۹۰ درجه" Padding="9" Margin="0,2" Click="CopyRotated90_Click"/>
+                    <Button Content="کپی چرخیده ۱۸۰ درجه" Padding="9" Margin="0,2" Click="CopyRotated180_Click"/>
+                    <Button Content="کپی چرخیده ۲۷۰ درجه" Padding="9" Margin="0,2" Click="CopyRotated270_Click"/>
+                    <Button Content="کپی انتخاب" Padding="9" Margin="0,3" Click="CopySelection_Click"/>
+                    <Button Content="برش انتخاب" Padding="9" Margin="0,3" Click="CutSelection_Click"/>
+                    <Button Content="چسباندن انتخاب" Padding="9" Margin="0,3" Click="PasteSelection_Click"/>
+                    <Button Content="بازنشانی بزرگ‌نمایی (۱۰۰٪)" Padding="9" Margin="0,3" Click="ResetZoom_Click"/>
+                    <Button Content="واگرد" Padding="9" Margin="0,3" Click="Undo_Click"/>
+                    <Button Content="ازنو" Padding="9" Margin="0,3" Click="Redo_Click"/>
+                    <TextBlock Text="پالت رنگ" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,18,0,8"/>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="430">
                         <WrapPanel x:Name="PalettePanel"/>
                     </ScrollViewer>
-                    <TextBlock x:Name="SelectedColorText" Text="No color selected" FontSize="11" Foreground="#FF9EA6B2" Margin="0,10,0,0"/>
-                    <TextBlock Text="Selected color (hex #RRGGBB)" FontSize="11" Foreground="#FFB8BEC8" Margin="0,8,0,2"/>
+                    <TextBlock x:Name="SelectedColorText" Text="رنگی انتخاب نشده است" FontSize="11" Foreground="#FF9EA6B2" Margin="0,10,0,0"/>
+                    <TextBlock Text="رنگ انتخاب‌شده (کد هگز #RRGGBB)" FontSize="11" Foreground="#FFB8BEC8" Margin="0,8,0,2"/>
                     <TextBox x:Name="PaletteHexBox" Text="#000000" Padding="5" Margin="0,2,0,5"/>
-                    <Button Content="Apply color to selected knots" Padding="7" Margin="0,2,0,4" Click="ApplyPaletteColor_Click"/>
-                    <Button Content="Add this color to palette" Padding="7" Margin="0,2,0,4" Click="AddPaletteColor_Click"/>
-                    <Button Content="Remove selected color (only if unused)" Padding="7" Margin="0,2,0,4" Click="RemoveUnusedPaletteColor_Click"/>
+                    <Button Content="اعمال رنگ به گره‌های انتخاب‌شده" Padding="7" Margin="0,2,0,4" Click="ApplyPaletteColor_Click"/>
+                    <Button Content="افزودن این رنگ به پالت" Padding="7" Margin="0,2,0,4" Click="AddPaletteColor_Click"/>
+                    <Button Content="حذف رنگ انتخاب‌شده (در صورت عدم استفاده)" Padding="7" Margin="0,2,0,4" Click="RemoveUnusedPaletteColor_Click"/>
                 </StackPanel>
                 </ScrollViewer>
             </Border>
@@ -139,7 +139,7 @@
                                MouseLeftButtonDown="CarpetPreview_MouseLeftButtonDown" MouseMove="CarpetPreview_MouseMove" MouseLeftButtonUp="CarpetPreview_MouseLeftButtonUp" Visibility="Collapsed"/>
                         <Canvas x:Name="RegionOverlay" IsHitTestVisible="True"/>
                         <Canvas x:Name="SelectionOverlay" IsHitTestVisible="False"/>
-                        <TextBlock x:Name="EmptyState" Text="✥&#10;PERSIAN CARPET STUDIO&#10;Open a BMP or PNG image, or a .pcstudio project."
+                        <TextBlock x:Name="EmptyState" Text="✥&#10;استودیو طراحی فرش ایرانی&#10;یک تصویر BMP یا PNG یا پروژه pcstudio باز کنید."
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFB8BEC8"
                                    FontSize="17" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" LineHeight="30"/>
                     </Grid>
@@ -148,63 +148,63 @@
             <Border Grid.Column="2" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="11" Padding="12" Margin="10,0,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <TextBlock Text="PROJECT" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
-                    <TextBlock Text="Name" Foreground="#FFB8BEC8"/>
+                    <TextBlock Text="پروژه" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,12"/>
+                    <TextBlock Text="نام" Foreground="#FFB8BEC8"/>
                     <TextBlock x:Name="ProjectNameValue" Text="—" Margin="0,3,0,10" TextWrapping="Wrap"/>
-                    <TextBlock Text="Width (knots)" Foreground="#FFB8BEC8"/>
+                    <TextBlock Text="عرض (گره)" Foreground="#FFB8BEC8"/>
                     <TextBlock x:Name="WidthValue" Text="—" Margin="0,3,0,8"/>
-                    <TextBlock Text="Height (knots)" Foreground="#FFB8BEC8"/>
+                    <TextBlock Text="ارتفاع (گره)" Foreground="#FFB8BEC8"/>
                     <TextBlock x:Name="HeightValue" Text="—" Margin="0,3,0,8"/>
-                    <TextBlock Text="Palette colors" Foreground="#FFB8BEC8"/>
+                    <TextBlock Text="تعداد رنگ‌های پالت" Foreground="#FFB8BEC8"/>
                     <TextBlock x:Name="PaletteValue" Text="—" Margin="0,3,0,12"/>
                     <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="PALETTE OVERVIEW" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Margin="0,0,0,5"/>
-                            <TextBlock x:Name="PaletteOverviewSummary" Text="Open a map to inspect its colors." Foreground="{StaticResource TextSecondary}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                            <TextBlock Text="نمای کلی پالت" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <TextBlock x:Name="PaletteOverviewSummary" Text="برای بررسی رنگ‌ها، یک نقشه باز کنید." Foreground="{StaticResource TextSecondary}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             <WrapPanel x:Name="PaletteOverviewPanel" />
-                            <TextBlock Text="Select a swatch to edit that exact palette index." Foreground="{StaticResource TextSecondary}" FontSize="9" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                            <TextBlock Text="برای ویرایش شماره رنگ، خانه رنگ موردنظر را انتخاب کنید." Foreground="{StaticResource TextSecondary}" FontSize="9" TextWrapping="Wrap" Margin="0,5,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Background="#FF101F32" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,0,0,10">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,5">
-                                <TextBlock Text="3D RELIEF PREVIEW" Foreground="{StaticResource AccentBrush}" FontWeight="Bold"/>
-                                <TextBlock Text="LIVE" Foreground="#FF9BC9A8" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                <TextBlock Text="پیش‌نمایش برجستگی سه‌بعدی" Foreground="{StaticResource AccentBrush}" FontWeight="Bold"/>
+                                <TextBlock Text="زنده" Foreground="#FF9BC9A8" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right"/>
                             </DockPanel>
                             <Border Background="#FF090F19" CornerRadius="6" Padding="4">
                                 <ContentControl x:Name="Carpet3DThumbnailHost" MinHeight="120"/>
                             </Border>
-                            <TextBlock Text="Lightweight sampled relief view. Original knot map and palette indices remain unchanged." Foreground="{StaticResource TextSecondary}" FontSize="9" TextWrapping="Wrap" Margin="0,6,0,4"/>
-                            <Button Content="Open interactive 3D view" Click="Preview3D_Click"/>
+                            <TextBlock Text="نمایش سبک و نمونه‌برداری‌شده از برجستگی؛ نقشه گره‌ها و شماره رنگ‌های اصلی تغییر نمی‌کنند." Foreground="{StaticResource TextSecondary}" FontSize="9" TextWrapping="Wrap" Margin="0,6,0,4"/>
+                            <Button Content="باز کردن نمای سه‌بعدی تعاملی" Click="Preview3D_Click"/>
                         </StackPanel>
                     </Border>
                     <Separator Margin="0,6"/>
-                    <TextBlock Text="CARPET REGIONS" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,6"/>
+                    <TextBlock Text="بخش‌های فرش" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,6"/>
                     <TextBox x:Name="RegionNameBox" Text="ترنج" Margin="0,2,0,5" Padding="5"/>
                     <ComboBox x:Name="RegionKindBox" SelectedIndex="0" Margin="0,2,0,5" Padding="4">
-                        <ComboBoxItem Content="Medallion"/>
-                        <ComboBoxItem Content="Corner"/>
-                        <ComboBoxItem Content="Border"/>
-                        <ComboBoxItem Content="Motif"/>
-                        <ComboBoxItem Content="Custom"/>
-                        <ComboBoxItem Content="Field (background)"/>
+                        <ComboBoxItem Content="ترنج"/>
+                        <ComboBoxItem Content="لچک"/>
+                        <ComboBoxItem Content="حاشیه"/>
+                        <ComboBoxItem Content="نقش"/>
+                        <ComboBoxItem Content="دلخواه"/>
+                        <ComboBoxItem Content="زمینه"/>
                     </ComboBox>
-                    <Button Content="Add selected area as region" Padding="8" Margin="0,2,0,5" Click="AddRegion_Click"/>
-                    <Button Content="Suggest medallion, corners and borders" Padding="8" Margin="0,2,0,5" Click="SuggestRegions_Click"/>
-                    <TextBlock Text="SUGGESTION REVIEW" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,6,0,3"/>
-                    <ListBox x:Name="RegionSuggestionListBox" Height="100" Margin="0,2,0,4" ToolTip="Select a proposed region to inspect its evidence."/>
-                    <Button Content="Accept selected suggestion" Padding="8" Margin="0,2,0,5" Click="AcceptRegionSuggestion_Click"/>
-                    <ListBox x:Name="RegionListBox" Height="105" Margin="0,3,0,5" ToolTip="Select a region to edit or remove." SelectionChanged="RegionListBox_SelectionChanged"/>
-                    <TextBlock Text="Resize behavior for selected region" Foreground="#FFB8BEC8" Margin="0,6,0,3"/>
-                    <Button Content="Apply recommended resize policy" Padding="8" Margin="0,2,0,5" Click="ApplyRecommendedRegionPolicy_Click"/>
+                    <Button Content="ثبت ناحیه انتخاب‌شده به‌عنوان بخش" Padding="8" Margin="0,2,0,5" Click="AddRegion_Click"/>
+                    <Button Content="پیشنهاد ترنج، لچک‌ها و حاشیه‌ها" Padding="8" Margin="0,2,0,5" Click="SuggestRegions_Click"/>
+                    <TextBlock Text="بازبینی پیشنهادها" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,6,0,3"/>
+                    <ListBox x:Name="RegionSuggestionListBox" Height="100" Margin="0,2,0,4" ToolTip="برای بررسی جزئیات، یک پیشنهاد را انتخاب کنید."/>
+                    <Button Content="پذیرفتن پیشنهاد انتخاب‌شده" Padding="8" Margin="0,2,0,5" Click="AcceptRegionSuggestion_Click"/>
+                    <ListBox x:Name="RegionListBox" Height="105" Margin="0,3,0,5" ToolTip="برای ویرایش یا حذف، یک بخش را انتخاب کنید." SelectionChanged="RegionListBox_SelectionChanged"/>
+                    <TextBlock Text="روش تغییر اندازه بخش انتخاب‌شده" Foreground="#FFB8BEC8" Margin="0,6,0,3"/>
+                    <Button Content="اعمال روش پیشنهادی تغییر اندازه" Padding="8" Margin="0,2,0,5" Click="ApplyRecommendedRegionPolicy_Click"/>
                     <ComboBox x:Name="RegionResizePolicyBox" SelectedIndex="0" Margin="0,2,0,5" Padding="4">
-                        <ComboBoxItem Content="Preserve aspect ratio"/>
-                        <ComboBoxItem Content="Fit to bounds"/>
-                        <ComboBoxItem Content="Repeat pattern"/>
-                        <ComboBoxItem Content="Independent (standard resize)"/>
-                        <ComboBoxItem Content="Repeat along long axis (border strip)"/>
+                        <ComboBoxItem Content="حفظ نسبت ابعاد"/>
+                        <ComboBoxItem Content="جاسازی در محدوده"/>
+                        <ComboBoxItem Content="تکرار نقش"/>
+                        <ComboBoxItem Content="مستقل (تغییر اندازه معمولی)"/>
+                        <ComboBoxItem Content="تکرار در امتداد ضلع بلند (نوار حاشیه)"/>
                     </ComboBox>
-                    <TextBlock Text="Selected region position and size (knots)" Foreground="#FFB8BEC8" Margin="0,6,0,3" TextWrapping="Wrap"/>
+                    <TextBlock Text="موقعیت و اندازه بخش انتخاب‌شده (گره)" Foreground="#FFB8BEC8" Margin="0,6,0,3" TextWrapping="Wrap"/>
                     <UniformGrid Columns="2" Margin="0,2,0,5">
                         <StackPanel Margin="0,0,4,0">
                             <TextBlock Text="X"/>
@@ -215,64 +215,64 @@
                             <TextBox x:Name="RegionYBox" Text="0" Padding="5"/>
                         </StackPanel>
                         <StackPanel Margin="0,5,4,0">
-                            <TextBlock Text="Width"/>
+                            <TextBlock Text="عرض"/>
                             <TextBox x:Name="RegionWidthBox" Text="1" Padding="5"/>
                         </StackPanel>
                         <StackPanel Margin="4,5,0,0">
-                            <TextBlock Text="Height"/>
+                            <TextBlock Text="ارتفاع"/>
                             <TextBox x:Name="RegionHeightBox" Text="1" Padding="5"/>
                         </StackPanel>
                     </UniformGrid>
-                    <Button Content="Apply region changes" Padding="8" Margin="0,2,0,5" Click="UpdateRegion_Click"/>
-                    <TextBlock Text="Move selected region: Alt + Shift + Arrow keys (one knot)" FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,2,0,5"/>
-                    <Button Content="Duplicate selected region" Padding="8" Margin="0,2,0,5" Click="DuplicateRegion_Click"/>
-                    <Button Content="Center selected region" Padding="8" Margin="0,2,0,5" Click="CenterRegion_Click"/>
-                    <Button Content="Mirror region horizontally" Padding="8" Margin="0,2,0,5" Click="FlipRegionHorizontal_Click"/>
-                    <Button Content="Mirror region vertically" Padding="8" Margin="0,2,0,5" Click="FlipRegionVertical_Click"/>
-                    <Button Content="Create four-corner set" Padding="8" Margin="0,2,0,5" Click="CreateFourCorners_Click"/>
-                    <Button Content="Create four-side border" Padding="8" Margin="0,2,0,5" Click="CreateFourSideBorder_Click"/>
-                    <TextBlock Text="Inner frame thickness (knots)" FontSize="11" Foreground="#FFB8BEC8" Margin="0,5,0,2"/>
+                    <Button Content="اعمال تغییرات بخش" Padding="8" Margin="0,2,0,5" Click="UpdateRegion_Click"/>
+                    <TextBlock Text="جابجایی بخش انتخاب‌شده: Alt + Shift + کلیدهای جهت‌نما (یک گره)" FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,2,0,5"/>
+                    <Button Content="تکثیر بخش انتخاب‌شده" Padding="8" Margin="0,2,0,5" Click="DuplicateRegion_Click"/>
+                    <Button Content="وسط‌چین کردن بخش انتخاب‌شده" Padding="8" Margin="0,2,0,5" Click="CenterRegion_Click"/>
+                    <Button Content="قرینه‌سازی افقی بخش" Padding="8" Margin="0,2,0,5" Click="FlipRegionHorizontal_Click"/>
+                    <Button Content="قرینه‌سازی عمودی بخش" Padding="8" Margin="0,2,0,5" Click="FlipRegionVertical_Click"/>
+                    <Button Content="ساخت مجموعه چهارگوشه" Padding="8" Margin="0,2,0,5" Click="CreateFourCorners_Click"/>
+                    <Button Content="ساخت حاشیه چهارطرفه" Padding="8" Margin="0,2,0,5" Click="CreateFourSideBorder_Click"/>
+                    <TextBlock Text="ضخامت قاب داخلی (گره)" FontSize="11" Foreground="#FFB8BEC8" Margin="0,5,0,2"/>
                     <TextBox x:Name="InnerFrameThicknessBox" Text="10" Padding="5" Margin="0,2,0,5"/>
-                    <Button Content="Create inner frame in selected region" Padding="8" Margin="0,2,0,5" Click="CreateInnerFrame_Click"/>
-                    <Button Content="Remove selected region" Padding="8" Margin="0,2,0,5" Click="RemoveRegion_Click"/>
-                    <TextBlock x:Name="RegionCountValue" Text="Regions: 0" Foreground="#FFB8BEC8" Margin="0,3,0,8"/>
-                    <TextBlock Text="Resize grid (nearest neighbor)" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,8"/>
-                    <TextBlock Text="New width"/>
+                    <Button Content="ساخت قاب داخلی در بخش انتخاب‌شده" Padding="8" Margin="0,2,0,5" Click="CreateInnerFrame_Click"/>
+                    <Button Content="حذف بخش انتخاب‌شده" Padding="8" Margin="0,2,0,5" Click="RemoveRegion_Click"/>
+                    <TextBlock x:Name="RegionCountValue" Text="بخش‌ها: ۰" Foreground="#FFB8BEC8" Margin="0,3,0,8"/>
+                    <TextBlock Text="تغییر اندازه شبکه (نزدیک‌ترین همسایه)" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,8"/>
+                    <TextBlock Text="عرض جدید"/>
                     <TextBox x:Name="ResizeWidthBox" Text="1000" Margin="0,3,0,7" Padding="5"/>
-                    <TextBlock Text="New height"/>
+                    <TextBlock Text="ارتفاع جدید"/>
                     <TextBox x:Name="ResizeHeightBox" Text="1500" Margin="0,3,0,8" Padding="5"/>
-                    <CheckBox x:Name="PreservePhysicalSizeCheckBox" Content="Preserve physical carpet size when resizing" IsChecked="True" Margin="0,0,0,7" Foreground="#FFF1EEE8"/>
-                    <TextBlock Text="Maximum weaving colors (1–256)"/>
+                    <CheckBox x:Name="PreservePhysicalSizeCheckBox" Content="حفظ اندازه واقعی فرش هنگام تغییر ابعاد" IsChecked="True" Margin="0,0,0,7" Foreground="#FFF1EEE8"/>
+                    <TextBlock Text="حداکثر رنگ‌های بافت (۱ تا ۲۵۶)"/>
                     <TextBox x:Name="MaxPaletteColorsBox" Text="32" Margin="0,3,0,8" Padding="5"/>
-                    <Button Content="Convert image to knot map" Padding="9" Click="ConvertToKnotMap_Click"/>
-                    <Button Content="Resize map (nearest neighbor)" Padding="9" Click="Resize_Click"/>
-                    <Button Content="Smart resize (preserve motifs)" Padding="9" Margin="0,5,0,0" Click="SmartResize_Click"/>
-                    <Button Content="Experimental AI resize (ONNX)" Padding="9" Margin="0,5,0,0" Click="ReconstructWithAiModel_Click"/>
-                    <TextBlock Text="Experimental model trained on synthetic downsampling of six originals. Validation was effectively tied with nearest-neighbor; inspect results carefully. Select its checksum-verified manifest." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,4,2,5"/>
-                    <TextBlock x:Name="ResizePreflightText" Text="Open a carpet map to inspect resize regions." FontSize="10" Foreground="#FFD0D4DC" TextWrapping="Wrap" Margin="2,5,2,2"/>
-                    <TextBlock Text="Field regions act as backgrounds; foreground motifs are protected. Region suggestions are heuristic and require review." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,2,2,5"/>
-                    <Button Content="Analyze map" Padding="9" Margin="0,6,0,0" Click="Analyze_Click"/>
-                    <Button Content="Analyze frame bands and side thickness" Padding="9" Margin="0,5,0,0" Click="AnalyzeFrameBands_Click"/>
-                    <TextBlock Text="Detects rectangular frame layers and reports top, bottom, left and right thickness without changing the knot map." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,4,2,2"/>
-                    <Button Content="Compare resize quality (two projects)" Padding="9" Margin="0,5,0,0" Click="CompareResizeQuality_Click"/>
+                    <Button Content="تبدیل تصویر به نقشه گره" Padding="9" Click="ConvertToKnotMap_Click"/>
+                    <Button Content="تغییر اندازه نقشه (نزدیک‌ترین همسایه)" Padding="9" Click="Resize_Click"/>
+                    <Button Content="تغییر اندازه هوشمند (حفظ نقش‌ها)" Padding="9" Margin="0,5,0,0" Click="SmartResize_Click"/>
+                    <Button Content="بزرگ‌نمایی آزمایشی هوش مصنوعی (ONNX)" Padding="9" Margin="0,5,0,0" Click="ReconstructWithAiModel_Click"/>
+                    <TextBlock Text="این مدل آزمایشی با کوچک‌سازی مصنوعی شش تصویر اصلی آموزش دیده است. نتیجه اعتبارسنجی تقریباً برابر روش نزدیک‌ترین همسایه بوده؛ خروجی را با دقت بررسی کنید و فایل مشخصات دارای هش معتبر را انتخاب کنید." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,4,2,5"/>
+                    <TextBlock x:Name="ResizePreflightText" Text="برای بررسی نواحی تغییر اندازه، یک نقشه فرش باز کنید." FontSize="10" Foreground="#FFD0D4DC" TextWrapping="Wrap" Margin="2,5,2,2"/>
+                    <TextBlock Text="بخش‌های زمینه نقش پس‌زمینه دارند و نقش‌های اصلی محافظت می‌شوند. پیشنهاد نواحی الگوریتمی است و باید بازبینی شود." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,2,2,5"/>
+                    <Button Content="تحلیل نقشه" Padding="9" Margin="0,6,0,0" Click="Analyze_Click"/>
+                    <Button Content="تحلیل نوارهای قاب و ضخامت اضلاع" Padding="9" Margin="0,5,0,0" Click="AnalyzeFrameBands_Click"/>
+                    <TextBlock Text="لایه‌های قاب مستطیلی را تشخیص می‌دهد و ضخامت بالا، پایین، چپ و راست را بدون تغییر نقشه گره گزارش می‌کند." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="2,4,2,2"/>
+                    <Button Content="مقایسه کیفیت تغییر اندازه (دو پروژه)" Padding="9" Margin="0,5,0,0" Click="CompareResizeQuality_Click"/>
                     <Separator Margin="0,10"/>
-                    <TextBlock Text="YARN CONSUMPTION" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,6"/>
-                    <TextBlock Text="Calibration: grams per 1,000 knots" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap"/>
+                    <TextBlock Text="مصرف نخ" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,4,0,6"/>
+                    <TextBlock Text="کالیبراسیون: گرم برای هر ۱۰۰۰ گره" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap"/>
                     <TextBox x:Name="YarnGramsPerThousandBox" Text="" Padding="5" Margin="0,3,0,6"/>
-                    <TextBlock Text="Waste allowance (%)" FontSize="11" Foreground="#FFB8BEC8"/>
+                    <TextBlock Text="درصد پرت نخ" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="YarnWastePercentBox" Text="0" Padding="5" Margin="0,3,0,6"/>
-                    <TextBlock Text="Package / skein weight (grams)" FontSize="11" Foreground="#FFB8BEC8"/>
+                    <TextBlock Text="وزن بسته / کلاف (گرم)" FontSize="11" Foreground="#FFB8BEC8"/>
                     <TextBox x:Name="YarnPackageGramsBox" Text="1000" Padding="5" Margin="0,3,0,6"/>
-                    <Button Content="Manage yarn profiles and stock" Padding="9" Margin="0,0,0,5" Click="ManageYarnProfiles_Click"/>
-                    <Button Content="Yarn stock ledger (purchases / use)" Padding="9" Margin="0,0,0,5" Click="ManageYarnStockLedger_Click"/>
-                    <TextBlock Text="Currency unit for entered prices (e.g. toman, euro)" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap" Margin="0,6,0,2"/>
+                    <Button Content="مدیریت مشخصات و موجودی نخ" Padding="9" Margin="0,0,0,5" Click="ManageYarnProfiles_Click"/>
+                    <Button Content="دفتر ثبت موجودی نخ (خرید / مصرف)" Padding="9" Margin="0,0,0,5" Click="ManageYarnStockLedger_Click"/>
+                    <TextBlock Text="واحد پول قیمت‌ها (مثلاً تومان یا یورو)" FontSize="11" Foreground="#FFB8BEC8" TextWrapping="Wrap" Margin="0,6,0,2"/>
                     <TextBox x:Name="YarnCurrencyUnitBox" Text="" Padding="5" Margin="0,2,0,6"/>
-                    <Button Content="Calculate yarn consumption" Padding="9" Click="CalculateYarn_Click"/>
-                    <Button Content="Record consumption for this project" Padding="9" Margin="0,5,0,0" Click="RecordYarnConsumption_Click"/>
-                    <Button Content="Print yarn and cost report" Padding="9" Margin="0,5,0,0" Click="PrintYarnReport_Click"/>
-                    <Button Content="Export yarn report to CSV (Excel)" Padding="9" Margin="0,5,0,0" Click="ExportYarnCsv_Click"/>
-                    <TextBlock Text="Enter a measured yarn calibration for a realistic estimate." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,5,0,0"/>
-                    <TextBlock Text="Density (knots / 7 cm)" Foreground="#FFB8BEC8" Margin="0,14,0,3"/>
+                    <Button Content="محاسبه مصرف نخ" Padding="9" Click="CalculateYarn_Click"/>
+                    <Button Content="ثبت مصرف نخ برای این پروژه" Padding="9" Margin="0,5,0,0" Click="RecordYarnConsumption_Click"/>
+                    <Button Content="چاپ گزارش نخ و هزینه" Padding="9" Margin="0,5,0,0" Click="PrintYarnReport_Click"/>
+                    <Button Content="خروجی گزارش نخ به CSV (اکسل)" Padding="9" Margin="0,5,0,0" Click="ExportYarnCsv_Click"/>
+                    <TextBlock Text="برای برآورد دقیق‌تر، مقدار کالیبراسیون نخ را وارد کنید." FontSize="10" Foreground="#FF9EA6B2" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                    <TextBlock Text="تراکم (گره در ۷ سانتی‌متر)" Foreground="#FFB8BEC8" Margin="0,14,0,3"/>
                     <TextBlock x:Name="DensityValue" Text="—"/>
                 </StackPanel>
                 </ScrollViewer>
@@ -281,12 +281,12 @@
         <Border Grid.Row="2" Background="#FF0A1B30" BorderBrush="{StaticResource PanelBorder}"
                 BorderThickness="1" CornerRadius="7" Padding="9" Margin="0,10,0,0">
             <DockPanel LastChildFill="True">
-                <TextBlock DockPanel.Dock="Right" Text="PERSIAN CARPET STUDIO  •  INDEX-PRESERVING WORKSPACE"
+                <TextBlock DockPanel.Dock="Right" Text="استودیو طراحی فرش ایرانی • محیط ویرایش با حفظ شماره رنگ"
                            Foreground="{StaticResource AccentBrush}" FontSize="9" FontWeight="SemiBold"
                            VerticalAlignment="Center" Margin="12,0,2,0"/>
-                <TextBlock DockPanel.Dock="Left" Text="●  STUDIO" Foreground="#FF9BC9A8"
+                <TextBlock DockPanel.Dock="Left" Text="●  استودیو" Foreground="#FF9BC9A8"
                            FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,12,0"/>
-                <TextBlock x:Name="StatusText" Text="Ready" Foreground="{StaticResource TextSecondary}"
+                <TextBlock x:Name="StatusText" Text="آماده" Foreground="{StaticResource TextSecondary}"
                            FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
