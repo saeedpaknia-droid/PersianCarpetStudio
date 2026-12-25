@@ -78,7 +78,7 @@ The following independent implementations have since been added to the branch an
 3. **Machine-specific output:** generic G-code is a review/interchange starting point only. Actual production files need per-machine profiles, origin/axis conventions, safe Z/needle/tension control, yarn-change macros, feed limits and validation against a real controller.
 4. **Exact textile semantics:** pile/loop generation is a visual palette mapping, not a reconstruction of proprietary UCL definitions or physical double-pile weaving behavior.
 5. **Float repair parity:** current replacement is a safe deterministic boundary-majority copy operation. Booria documents user-controlled replacement strategies; exact behavior may differ.
-6. **Cross-planting parity:** current report counts color usage by row frame. It does not allocate plant slots, create frame histograms or optimize frame scheduling.
+6. **Cross-planting parity:** current report counts color usage by row frame. Plant-slot assignment now uses a deterministic DSATUR conflict-graph heuristic: colors that co-occur in a frame cannot share a slot. It reports required versus available plant slots; it is a heuristic, not a proof of minimum coloring or a physical loom schedule.
 7. **Booria libraries and artwork:** `.brd` currently imports metadata only; binary motif resources, brush/texture libraries, vector schemes and Robotuft binary examples are not yet imported.
 8. **Color tooling:** harmony generation and name matching are available; a full vendor color-wheel UI, complete swatch database and all palette transfer/transform operations remain unfinished.
 9. **Material and room simulation:** current 3D relief preview remains a geometric relief, not a photorealistic pile/loop, yarn material, lighting or room-placement simulator.
@@ -114,3 +114,6 @@ GitHub Actions run `51818249039` on commit `fdfa83f497fa34b5e837a42778cb6e221d98
 
 
 - **Machine profile persistence:** machine geometry settings now have a versioned JSON format with strict parsing and validation. The WPF production tools can load/save profiles and apply them to generic G-code export. Controller dialect commands remain intentionally out of scope until an actual machine/controller model and safe validation target are supplied.
+
+
+- **Cross-planting slot planner:** added deterministic conflict-graph coloring so palette colors that occur in the same frame are assigned different plant slots, while colors that never co-occur can reuse a slot. The WPF Cross Planting tab now reports both per-frame color counts and the required/available plant slots. The planner is a heuristic and does not claim an optimal schedule.
