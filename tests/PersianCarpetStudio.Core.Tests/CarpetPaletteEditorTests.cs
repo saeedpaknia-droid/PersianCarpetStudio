@@ -68,8 +68,8 @@ public sealed class CarpetPaletteEditorTests
         var colors = new[] { new PaletteColor(255, 0, 0), new PaletteColor(0, 0, 255), new PaletteColor(0, 255, 0) };
         var grid = new KnotGrid(3, 1);
         grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1); grid.SetColorIndex(2, 0, 2);
-        var profile = new YarnMaterialProfile("Blue wool", 12, inventoryGrams: 250);
-        var movement = new YarnStockMovement(1, YarnStockMovementType.Purchase, 50, "receipt");
+        var profile = new YarnMaterialProfile("Blue wool", 12, InventoryGrams: 250);
+        var movement = YarnStockLedger.Purchase(1, 50, 0, DateTimeOffset.UtcNow, "receipt");
         var source = new CarpetDocument("sort", grid, new CarpetPalette(colors), new CarpetDensity(30, 30),
             yarnProfiles: new Dictionary<int, YarnMaterialProfile> { [1] = profile }, yarnStockMovements: [movement]);
 
@@ -77,7 +77,7 @@ public sealed class CarpetPaletteEditorTests
 
         Assert.Equal(3, result.Palette.Count);
         Assert.Equal(profile, result.YarnProfiles.Values.Single());
-        Assert.Equal(50, result.YarnStockMovements.Single().Grams);
+        Assert.Equal(50, result.YarnStockMovements.Single().DeltaGrams);
         Assert.Equal(result.YarnStockMovements.Single().PaletteIndex,
             Enumerable.Range(0, result.Palette.Count).Single(i => result.Palette[i] == colors[1]));
         for (var x = 0; x < 3; x++)
