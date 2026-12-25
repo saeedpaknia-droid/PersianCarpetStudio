@@ -1,0 +1,693 @@
+using Microsoft.Win32;
+using PersianCarpetStudio.Core;
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace PersianCarpetStudio.Desktop;
+
+/// <summary>
+/// Production-oriented tools inspired by the documented Booria workflows:
+/// vectorization, machine travel planning, float checking, creel mapping,
+/// pile/loop visualization, cross-planting reports and palette harmonies.
+/// All operations work on immutable/copy results and never execute vendor binaries.
+/// </summary>
+public sealed class CarpetProductionToolsWindow : Window
+{
+    private CarpetDocument _document;
+    private readonly List<CarpetCreelAssignmentRow> _creelRows = [];
+    private IReadOnlyList<CarpetVectorPath> _vectorPaths = Array.Empty<CarpetVectorPath>();
+    private IReadOnlyList<CarpetFloatRun> _floatRuns = Array.Empty<CarpetFloatRun>();
+
+    private readonly ComboBox _vectorColor = new();
+    private readonly ComboBox _vectorMode = new();
+    private readonly ComboBox _vectorDirection = new();
+    private readonly TextBox _minimumComponent = new() { Text = "1" };
+    private readonly TextBox _stitchSpeed = new() { Text = "120" };
+    private readonly TextBox _travelSpeed = new() { Text = "500" };
+    private readonly TextBlock _vectorResult = new() { TextWrapping = TextWrapping.Wrap };
+
+    private readonly ComboBox _floatColor = new();
+    private readonly ComboBox _floatReplacement = new();
+    private readonly TextBox _maximumFloat = new() { Text = "4" };
+    private readonly TextBlock _floatResult = new() { TextWrapping = TextWrapping.Wrap };
+
+    private readonly TextBox _plantHeight = new() { Text = "500" };
+    private readonly TextBox _maximumFrameColors = new() { Text = "8" };
+    private readonly TextBlock _crossPlantingResult = new() { TextWrapping = TextWrapping.Wrap };
+
+    private readonly ComboBox _pileSource = new();
+    private readonly ComboBox _pileForeground = new();
+    private readonly ComboBox _pileBackground = new();
+    private readonly ComboBox _pilePattern = new();
+    private readonly TextBox _pileScale = new() { Text = "1" };
+    private readonly CheckBox _flipAlternateRows = new() { Content = "Flip on alternate row", IsChecked = false };
+    private readonly TextBlock _pileResult = new() { TextWrapping = TextWrapping.Wrap };
+
+    private readonly ComboBox _harmonySource = new();
+    private readonly ComboBox _harmonyKind = new();
+    private readonly TextBox _harmonyShades = new() { Text = "1" };
+    private readonly TextBlock _harmonyResult = new() { TextWrapping = Wrap };
+
+    public CarpetProductionToolsWindow(CarpetDocument document)
+    {
+        _document = document ?? throw new ArgumentNullException(nameof(document));
+        Title = $"ابزارهای تولید و مسیر ماشین — {document.Name}";
+        Width = 900;
+        Height = 760;
+        MinWidth = 720;
+        MinHeight = 600;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
+        Foreground = Brushes.White;
+
+        RefreshPaletteControls();
+
+        var root = new DockPanel { Margin = new Thickness(14) };
+        var intro = new TextBlock
+        {
+            Text = $"نقشهٔ فعال: {document.Grid.Width:N0} × {document.Grid.Height:N0} گره  •  {document.Palette.Count} رنگ",
+            Foreground = new SolidColorBrush(Color.FromRgb(240, 199, 119)),
+            Margin = new Thickness(4, 4, 4, 12),
+            FontSize = 14
+        };
+        DockPanel.SetDock(intro, Dock.Top);
+        root.Children.Add(intro);
+
+        var footer = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 10, 0, 0)
+        };
+        var returnButton = CreateButton("اعمال تغییرات و بازگشت", (_, _) =>
+        {
+            DialogResult = UpdatedDocument is not null;
+            Close();
+        });
+        footer.Children.Add(returnButton);
+        var closeButton = CreateButton("بستن بدون اعمال", (_, _) => { DialogResult = false; Close(); });
+        footer.Children.Add(closeButton);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        root.Children.Add(footer);
+
+        var tabs = new TabControl();
+        tabs.Items.Add(CreateVectorTab());
+        tabs.Items.Add(CreateFloatTab());
+        tabs.Items.Add(CreateCreelTab());
+        tabs.Items.Add(CreatePileLoopTab());
+        tabs.Items.Add(CreateCrossPlantingTab());
+        tabs.Items.Add(CreateHarmonyTab());
+        root.Children.Add(tabs);
+        Content = root;
+    }
+
+    /// <summary>The updated document, when an operation explicitly changed the map or palette.</summary>
+    public CarpetDocument? UpdatedDocument { get; private set; }
+
+    private TabItem CreateVectorTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "برداری‌سازی و آماده‌سازی مسیر دستگاه");
+        AddNote(panel, "مرز نواحی رنگی را به مسیرهای مستقل تبدیل می‌کند. ابتدا پیش‌نمایش مسیرها ساخته می‌شود؛ نقشهٔ اصلی تغییر نمی‌کند.");
+        _vectorColor.MinWidth = 250;
+        panel.Children.Add(Field("رنگ برای تبدیل", _vectorColor));
+        panel.Children.Add(Field("نوع مسیر", _vectorMode));
+        panel.Children.Add(Field("جهت خطوط پرکننده", _vectorDirection));
+        panel.Children.Add(Field("حداقل تعداد گره برای هر ناحیه", _minimumComponent));
+        panel.Children.Add(Field("سرعت بافت (میلی‌متر بر ثانیه)", _stitchSpeed));
+        panel.Children.Add(Field("سرعت حرکت بدون بافت (میلی‌متر بر ثانیه)", _travelSpeed));
+
+        AddEnumItems(_vectorMode,
+        [
+            ("خط دور و پرکننده", CarpetVectorizationMode.OutlineAndFill),
+            ("فقط خط دور", CarpetVectorizationMode.Outline),
+            ("فقط پرکننده", CarpetVectorizationMode.Fill)
+        ]);
+        AddEnumItems(_vectorDirection,
+        [
+            ("افقی", CarpetVectorFillDirection.Horizontal),
+            ("عمودی", CarpetVectorFillDirection.Vertical)
+        ]);
+
+        var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
+        actions.Children.Add(CreateButton("ساخت مسیرها", Vectorize_Click));
+        actions.Children.Add(CreateButton("بهینه‌سازی ترتیب حرکت", Optimize_Click));
+        actions.Children.Add(CreateButton("ذخیرهٔ مسیر SVG", ExportSvg_Click));
+        panel.Children.Add(actions);
+        panel.Children.Add(ResultCard(_vectorResult, "نتیجهٔ مسیرها"));
+        return Tab("RoboTuft / مسیر ماشین", panel);
+    }
+
+    private TabItem CreateFloatTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "بررسی و اصلاح Float");
+        AddNote(panel, "مسیرهای افقی و عمودی یک‌رنگ را پیدا می‌کند که طول پیوسته‌شان از حد مجاز بیشتر است. اصلاح فقط روی نسخهٔ جدید نقشه اعمال می‌شود.");
+        panel.Children.Add(Field("رنگ مورد بررسی", _floatColor));
+        panel.Children.Add(Field("حداکثر گرهٔ پیوسته", _maximumFloat));
+        panel.Children.Add(Field("رنگ جایگزین برای اصلاح", _floatReplacement));
+        var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
+        actions.Children.Add(CreateButton("بررسی افقی و عمودی", AnalyzeFloats_Click));
+        actions.Children.Add(CreateButton("اصلاح Floatهای پیدا شده", RepairFloats_Click));
+        panel.Children.Add(actions);
+        panel.Children.Add(ResultCard(_floatResult, "گزارش Float"));
+        return Tab("Float", panel);
+    }
+
+    private TabItem CreateCreelTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "نقشهٔ ماسوره و ترتیب رنگ‌ها");
+        AddNote(panel, "برای هر رنگ شمارهٔ جایگاه ماسوره را وارد کنید. شماره‌ها باید یکتا باشند؛ رنگ‌هایی که شماره نمی‌گیرند در انتهای پالت باقی می‌مانند. همهٔ اندیس‌های نقشه و سوابق نخ همراه پالت جابه‌جا می‌شوند.");
+        var scroll = new ScrollViewer { MaxHeight = 440, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var rows = new StackPanel();
+        for (var index = 0; index < _document.Palette.Count; index++)
+        {
+            var color = _document.Palette[index];
+            var input = new TextBox
+            {
+                Width = 90,
+                Margin = new Thickness(8, 2, 2, 2),
+                VerticalContentAlignment = VerticalAlignment.Center
+            };
+            var row = new DockPanel { Margin = new Thickness(2, 3, 2, 3) };
+            DockPanel.SetDock(input, Dock.Right);
+            row.Children.Add(input);
+            row.Children.Add(new TextBlock
+            {
+                Text = $"رنگ {index}  —  #{color.Red:X2}{color.Green:X2}{color.Blue:X2}",
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = Brushes.White
+            });
+            rows.Children.Add(row);
+            _creelRows.Add(new CarpetCreelAssignmentRow(index, input));
+        }
+        scroll.Content = rows;
+        panel.Children.Add(scroll);
+        panel.Children.Add(CreateButton("اعمال ترتیب ماسوره‌ها", ApplyCreelMap_Click));
+        return Tab("نقشهٔ ماسوره", panel);
+    }
+
+    private TabItem CreatePileLoopTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "ترکیب نقش Pile / Loop");
+        AddNote(panel, "یک رنگ نقشه را با دو رنگ موجود پالت و الگوی انتخابی ترکیب می‌کند. نتیجه به‌صورت نقشهٔ جدید ساخته می‌شود و نسخهٔ قبلی دست‌نخورده می‌ماند.");
+        panel.Children.Add(Field("رنگ مبدأ", _pileSource));
+        panel.Children.Add(Field("رنگ زمینه / پس‌زمینه", _pileBackground));
+        panel.Children.Add(Field("رنگ پرز / پیش‌زمینه", _pileForeground));
+        panel.Children.Add(Field("الگوی ترکیب", _pilePattern));
+        panel.Children.Add(Field("مقیاس الگو به تعداد گره", _pileScale));
+        panel.Children.Add(_flipAlternateRows);
+        AddEnumItems(_pilePattern,
+        [
+            ("یکی‌درمیان", CarpetPileLoopPattern.AlternatingKnots),
+            ("نوارهای افقی", CarpetPileLoopPattern.HorizontalStripes),
+            ("نوارهای عمودی", CarpetPileLoopPattern.VerticalStripes),
+            ("شطرنجی", CarpetPileLoopPattern.Checkerboard),
+            ("مورب", CarpetPileLoopPattern.Diagonal),
+            ("فقط رنگ پرز", CarpetPileLoopPattern.SolidForeground)
+        ]);
+        panel.Children.Add(CreateButton("ساخت نقشهٔ Pile / Loop", ApplyPileLoop_Click));
+        panel.Children.Add(ResultCard(_pileResult, "نتیجه"));
+        return Tab("Pile / Loop", panel);
+    }
+
+    private TabItem CreateCrossPlantingTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "گزارش Cross Planting");
+        AddNote(panel, "نقشه را به قاب‌های افقی با ارتفاع مشخص تقسیم می‌کند و تعداد رنگ‌های لازم در هر قاب را با محدودیت دستگاه مقایسه می‌کند.");
+        panel.Children.Add(Field("ارتفاع هر قاب (گره)", _plantHeight));
+        panel.Children.Add(Field("حداکثر تعداد رنگ مجاز در هر قاب", _maximumFrameColors));
+        panel.Children.Add(CreateButton("تهیهٔ گزارش قاب‌ها", AnalyzeCrossPlanting_Click));
+        panel.Children.Add(ResultCard(_crossPlantingResult, "گزارش قاب‌ها"));
+        return Tab("Cross Planting", panel);
+    }
+
+    private TabItem CreateHarmonyTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "هارمونی رنگ و فرهنگ رنگ");
+        AddNote(panel, "هارمونی رنگ از رنگ انتخابی پیشنهاد می‌شود. رنگ‌های ساخته‌شده فقط با فرمان جداگانه به انتهای پالت افزوده می‌شوند و اندیس رنگ‌های قبلی تغییر نمی‌کند.");
+        panel.Children.Add(Field("رنگ پایه", _harmonySource));
+        panel.Children.Add(Field("نوع هارمونی", _harmonyKind));
+        panel.Children.Add(Field("تعداد سایه از هر رنگ", _harmonyShades));
+        AddEnumItems(_harmonyKind,
+        [
+            ("تک‌رنگ", CarpetColorHarmonyKind.Monochromatic),
+            ("همسایه", CarpetColorHarmonyKind.Analogous),
+            ("مکمل", CarpetColorHarmonyKind.Complementary),
+            ("مکمل دوشاخه", CarpetColorHarmonyKind.SplitComplementary),
+            ("سه‌گانه", CarpetColorHarmonyKind.Triadic),
+            ("چهارگانه", CarpetColorHarmonyKind.Tetradic)
+        ]);
+        var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
+        actions.Children.Add(CreateButton("ساخت پیشنهاد رنگ", GenerateHarmony_Click));
+        actions.Children.Add(CreateButton("افزودن رنگ‌ها به پالت", AppendHarmony_Click));
+        panel.Children.Add(actions);
+        panel.Children.Add(ResultCard(_harmonyResult, "پیشنهاد رنگ"));
+        return Tab("هارمونی رنگ", panel);
+    }
+
+    private void RefreshPaletteControls()
+    {
+        PopulatePalette(_vectorColor, includeAll: true);
+        PopulatePalette(_floatColor);
+        PopulatePalette(_floatReplacement);
+        PopulatePalette(_pileSource);
+        PopulatePalette(_pileForeground);
+        PopulatePalette(_pileBackground);
+        PopulatePalette(_harmonySource);
+        _vectorColor.SelectedIndex = 0;
+        _floatColor.SelectedIndex = 0;
+        _floatReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _pileSource.SelectedIndex = 0;
+        _pileBackground.SelectedIndex = 0;
+        _pileForeground.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _harmonySource.SelectedIndex = 0;
+        _vectorMode.SelectedIndex = 0;
+        _vectorDirection.SelectedIndex = 0;
+        _pilePattern.SelectedIndex = 0;
+        _harmonyKind.SelectedIndex = 0;
+    }
+
+    private void PopulatePalette(ComboBox combo, bool includeAll = false)
+    {
+        combo.Items.Clear();
+        if (includeAll)
+            combo.Items.Add(new ComboBoxItem { Content = "همهٔ رنگ‌ها", Tag = -1 });
+        for (var index = 0; index < _document.Palette.Count; index++)
+        {
+            var color = _document.Palette[index];
+            combo.Items.Add(new ComboBoxItem
+            {
+                Content = $"{index}: #{color.Red:X2}{color.Green:X2}{color.Blue:X2}",
+                Tag = index
+            });
+        }
+        if (combo.Items.Count > 0) combo.SelectedIndex = 0;
+    }
+
+    private void Vectorize_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!TryReadInt(_minimumComponent, "حداقل تعداد گره", out var minimum) || minimum < 1)
+                return;
+            var selected = SelectedInt(_vectorColor);
+            var mode = SelectedEnum<CarpetVectorizationMode>(_vectorMode);
+            var direction = SelectedEnum<CarpetVectorFillDirection>(_vectorDirection);
+            var result = CarpetVectorizer.Vectorize(_document, new CarpetVectorizationOptions
+            {
+                PaletteIndex = selected < 0 ? null : selected,
+                Mode = mode,
+                FillDirection = direction,
+                MinimumComponentKnots = minimum
+            });
+            _vectorPaths = result.Paths;
+            _vectorResult.Text =
+                $"تعداد ناحیه‌ها: {result.ComponentCount:N0}\n" +
+                $"ناحیه‌های کوچک حذف‌شده: {result.OmittedSmallComponentCount:N0}\n" +
+                $"تعداد مسیرهای ساخته‌شده: {_vectorPaths.Count:N0}\n" +
+                $"طول کل خطوط: {_vectorPaths.Sum(path => path.Length):N1} گره\n" +
+                "نقشهٔ اصلی تغییر نکرده است.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OperationCanceledException)
+        {
+            ShowError("خطا در برداری‌سازی", exception);
+        }
+    }
+
+    private void Optimize_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vectorPaths.Count == 0)
+        {
+            _vectorResult.Text = "ابتدا مسیرها را بسازید.";
+            return;
+        }
+
+        try
+        {
+            if (!TryReadDouble(_stitchSpeed, "سرعت بافت", out var stitchSpeed) ||
+                !TryReadDouble(_travelSpeed, "سرعت حرکت", out var travelSpeed))
+                return;
+            var result = CarpetToolpathOptimizer.Optimize(_vectorPaths, _document.Density,
+                new CarpetToolpathOptimizationOptions
+                {
+                    StitchSpeedMmPerSecond = stitchSpeed,
+                    TravelSpeedMmPerSecond = travelSpeed
+                });
+            _vectorPaths = result.Paths;
+            _vectorResult.Text =
+                $"مسیرها: {_vectorPaths.Count:N0}\n" +
+                $"حرکت بدون بافت قبل: {result.BeforeTravelLengthMm:N1} میلی‌متر\n" +
+                $"حرکت بدون بافت بعد: {result.AfterTravelLengthMm:N1} میلی‌متر\n" +
+                $"طول بافت: {result.StitchingLengthMm:N1} میلی‌متر\n" +
+                $"زمان تخمینی قبل: {TimeSpan.FromSeconds(result.BeforeProductionTimeSeconds):g}\n" +
+                $"زمان تخمینی بعد: {TimeSpan.FromSeconds(result.AfterProductionTimeSeconds):g}\n" +
+                $"بهبود تخمینی: {result.OptimizationPercentage:N2}%\n" +
+                (result.SearchSkippedForPerformance
+                    ? "تعداد مسیرها زیاد بود؛ جست‌وجوی ترتیب برای سرعت کنار گذاشته شد."
+                    : result.TwoOptApplied ? "بهبود تکمیلی 2-opt نیز انجام شد." : "بهبود ترتیب با جست‌وجوی نزدیک‌ترین مسیر انجام شد.");
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("خطا در بهینه‌سازی مسیر", exception);
+        }
+    }
+
+    private void ExportSvg_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vectorPaths.Count == 0)
+        {
+            _vectorResult.Text = "ابتدا مسیرها را بسازید.";
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "ذخیرهٔ مسیرهای فرش به صورت SVG",
+            Filter = "SVG vector file (*.svg)|*.svg",
+            DefaultExt = ".svg",
+            AddExtension = true,
+            FileName = Path.GetFileNameWithoutExtension(_document.Name) + ".svg"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var svg = CarpetSvgExporter.ToSvg(_vectorPaths, _document.Palette,
+                _document.Grid.Width, _document.Grid.Height, _document.Density);
+            File.WriteAllText(dialog.FileName, svg, new System.Text.UTF8Encoding(false));
+            _vectorResult.Text += $"\nفایل SVG ذخیره شد: {dialog.FileName}";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError("خطا در ذخیرهٔ SVG", exception);
+        }
+    }
+
+    private void AnalyzeFloats_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_maximumFloat, "حداکثر گرهٔ پیوسته", out var maximum) || maximum < 1)
+            return;
+        var color = SelectedInt(_floatColor);
+        try
+        {
+            _floatRuns = CarpetFloatAnalyzer.Analyze(_document.Grid, color, maximum);
+            var horizontal = _floatRuns.Count(run => run.Direction == CarpetFloatDirections.Horizontal);
+            var vertical = _floatRuns.Count(run => run.Direction == CarpetFloatDirections.Vertical);
+            _floatResult.Text =
+                $"Floatهای پیدا شده: {_floatRuns.Count:N0}\n" +
+                $"افقی: {horizontal:N0}\n" +
+                $"عمودی: {vertical:N0}\n" +
+                $"تعداد گره‌های درگیر: {_floatRuns.Sum(run => run.Length):N0}";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("خطا در بررسی Float", exception);
+        }
+    }
+
+    private void RepairFloats_Click(object sender, RoutedEventArgs e)
+    {
+        if (_floatRuns.Count == 0)
+        {
+            _floatResult.Text = "ابتدا Floatها را بررسی کنید.";
+            return;
+        }
+        var replacement = SelectedInt(_floatReplacement);
+        if (_floatRuns.Any(run => run.PaletteIndex == replacement))
+        {
+            _floatResult.Text = "رنگ جایگزین باید با رنگی که Float آن بررسی شده متفاوت باشد.";
+            return;
+        }
+
+        var result = CarpetFloatAnalyzer.ReplaceWithColor(_document.Grid, _floatRuns, replacement);
+        _document = RebuildDocument(result.Grid, _document.Palette);
+        UpdatedDocument = _document;
+        _floatResult.Text = $"{result.ReplacedKnotCount:N0} گره اصلاح شد. نتیجه در نسخهٔ جدید نقشه ثبت شد.";
+        RefreshPaletteControls();
+    }
+
+    private void ApplyCreelMap_Click(object sender, RoutedEventArgs e)
+    {
+        var assignments = new List<CarpetCreelAssignment>();
+        foreach (var row in _creelRows)
+        {
+            var value = row.CreelNumber.Text.Trim();
+            if (value.Length == 0) continue;
+            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var slot) || slot < 1)
+            {
+                ShowError("شمارهٔ ماسوره نامعتبر است", new ArgumentException("شمارهٔ جایگاه باید عدد صحیح مثبت باشد."));
+                return;
+            }
+            assignments.Add(new CarpetCreelAssignment(row.PaletteIndex, slot));
+        }
+
+        if (assignments.Count == 0)
+        {
+            _crossPlantingResult.Text = "حداقل برای یک رنگ شمارهٔ ماسوره وارد کنید.";
+            return;
+        }
+
+        try
+        {
+            var result = CarpetCreelMap.Apply(_document, assignments);
+            _document = result.Document;
+            UpdatedDocument = _document;
+            _creelRows.Clear();
+            _creelRows.AddRange(Enumerable.Range(0, _document.Palette.Count).Select(index =>
+                new CarpetCreelAssignmentRow(index, new TextBox { Width = 90, Margin = new Thickness(8, 2, 2, 2) })));
+            MessageBox.Show(this,
+                $"ترتیب {assignments.Count} رنگ بر اساس جایگاه ماسوره اعمال شد. نقشه، پروفایل نخ و گردش موجودی همراه پالت جابه‌جا شدند.",
+                "نقشهٔ ماسوره", MessageBoxButton.OK, MessageBoxImage.Information);
+            // Recreate the window so that the visible assignment list matches the remapped palette.
+            var refreshed = new CarpetProductionToolsWindow(_document) { Owner = Owner };
+            Close();
+            refreshed.ShowDialog();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("خطا در نقشهٔ ماسوره", exception);
+        }
+    }
+
+    private void ApplyPileLoop_Click(object sender, RoutedEventArgs e)
+    {
+        var source = SelectedInt(_pileSource);
+        var foreground = SelectedInt(_pileForeground);
+        var background = SelectedInt(_pileBackground);
+        if (!TryReadInt(_pileScale, "مقیاس الگو", out var scale) || scale < 1) return;
+        if (source == foreground || source == background || foreground == background)
+        {
+            _pileResult.Text = "رنگ مبدأ، پیش‌زمینه و پس‌زمینه باید متفاوت و به‌درستی انتخاب شوند.";
+            return;
+        }
+
+        try
+        {
+            var grid = CarpetPileLoopCombiner.Apply(_document.Grid,
+                new CarpetPileLoopDefinition(source, foreground, background,
+                    SelectedEnum<CarpetPileLoopPattern>(_pilePattern), scale,
+                    _flipAlternateRows.IsChecked == true));
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _pileResult.Text = "نقشهٔ جدید ساخته شد. نقشهٔ قبلی حفظ شده و تغییر در نسخهٔ جدید ثبت شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("خطا در ترکیب Pile / Loop", exception);
+        }
+    }
+
+    private void AnalyzeCrossPlanting_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_plantHeight, "ارتفاع قاب", out var height) || height < 1 ||
+            !TryReadInt(_maximumFrameColors, "حداکثر رنگ", out var maximum) || maximum < 1)
+            return;
+        try
+        {
+            var report = CarpetCrossPlantingAnalyzer.Analyze(_document, height, maximum);
+            var lines = report.Frames.Select(frame =>
+                $"قاب {frame.FrameNumber}: ردیف {frame.StartRow} تا {frame.EndRowExclusive - 1}، " +
+                $"{frame.Colors.Count} رنگ، {(frame.WithinColorLimit ? "مجاز" : "بیش از حد مجاز")}");
+            _crossPlantingResult.Text =
+                $"تعداد قاب‌ها: {report.FrameCount}\n" +
+                $"قاب‌های بیش از ظرفیت: {report.FramesOverColorLimit}\n\n" +
+                string.Join("\n", lines);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("خطا در گزارش Cross Planting", exception);
+        }
+    }
+
+    private IReadOnlyList<PaletteColor> _generatedHarmony = Array.Empty<PaletteColor>();
+
+    private void GenerateHarmony_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_harmonyShades, "تعداد سایه", out var shades) || shades is < 1 or > 16)
+            return;
+        var source = _document.Palette[SelectedInt(_harmonySource)];
+        _generatedHarmony = CarpetColorHarmonyGenerator.Generate(source,
+            SelectedEnum<CarpetColorHarmonyKind>(_harmonyKind), shades);
+        _harmonyResult.Text = string.Join("\n", _generatedHarmony.Select((color, index) =>
+            $"{index + 1}. #{color.Red:X2}{color.Green:X2}{color.Blue:X2}  ({color.Red}, {color.Green}, {color.Blue})"));
+    }
+
+    private void AppendHarmony_Click(object sender, RoutedEventArgs e)
+    {
+        if (_generatedHarmony.Count == 0)
+        {
+            _harmonyResult.Text = "ابتدا پیشنهاد رنگ را بسازید.";
+            return;
+        }
+        var colors = _document.Palette.ToArray().Concat(_generatedHarmony).Distinct().ToArray();
+        if (colors.Length > CarpetPalette.MaximumWeavingColorCount)
+        {
+            _harmonyResult.Text = $"حداکثر {CarpetPalette.MaximumWeavingColorCount} رنگ برای نقشهٔ بافت پشتیبانی می‌شود.";
+            return;
+        }
+        _document = RebuildDocument(_document.Grid, new CarpetPalette(colors));
+        UpdatedDocument = _document;
+        _harmonyResult.Text += $"\nتعداد رنگ‌های یکتای پالت اکنون {_document.Palette.Count} است.";
+        RefreshPaletteControls();
+    }
+
+    private CarpetDocument RebuildDocument(KnotGrid grid, CarpetPalette palette) =>
+        new(_document.Name, grid, palette, _document.Density,
+            _document.Regions, _document.YarnProfiles, _document.YarnStockMovements);
+
+    private static TabItem Tab(string header, UIElement content) =>
+        new() { Header = header, Content = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
+
+    private static StackPanel NewPanel() => new()
+    {
+        Margin = new Thickness(14),
+        Orientation = Orientation.Vertical
+    };
+
+    private static void AddHeading(Panel panel, string text) =>
+        panel.Children.Add(new TextBlock
+        {
+            Text = text,
+            FontSize = 18,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromRgb(240, 199, 119)),
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+
+    private static void AddNote(Panel panel, string text) =>
+        panel.Children.Add(new TextBlock
+        {
+            Text = text,
+            Foreground = new SolidColorBrush(Color.FromRgb(190, 201, 214)),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 12)
+        });
+
+    private static StackPanel Field(string title, Control control)
+    {
+        control.Margin = new Thickness(0, 3, 0, 8);
+        control.MinHeight = 28;
+        control.MaxWidth = 480;
+        return new StackPanel
+        {
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = title,
+                    Foreground = new SolidColorBrush(Color.FromRgb(190, 201, 214)),
+                    Margin = new Thickness(0, 2, 0, 1)
+                },
+                control
+            }
+        };
+    }
+
+    private static Border ResultCard(TextBlock text, string title)
+    {
+        text.Margin = new Thickness(2);
+        text.Foreground = Brushes.White;
+        return new Border
+        {
+            BorderBrush = new SolidColorBrush(Color.FromRgb(61, 82, 105)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(10),
+            Margin = new Thickness(0, 10, 0, 0),
+            Child = new StackPanel
+            {
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = title,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = new SolidColorBrush(Color.FromRgb(240, 199, 119)),
+                        Margin = new Thickness(0, 0, 0, 6)
+                    },
+                    text
+                }
+            }
+        };
+    }
+
+    private static Button CreateButton(string label, RoutedEventHandler handler)
+    {
+        var button = new Button
+        {
+            Content = label,
+            Padding = new Thickness(12, 7, 12, 7),
+            Margin = new Thickness(3),
+            MinWidth = 110
+        };
+        button.Click += handler;
+        return button;
+    }
+
+    private static void AddEnumItems<T>(ComboBox combo, IEnumerable<(string Label, T Value)> values)
+        where T : struct, Enum
+    {
+        combo.Items.Clear();
+        foreach (var value in values)
+            combo.Items.Add(new ComboBoxItem { Content = value.Label, Tag = value.Value });
+        if (combo.Items.Count > 0) combo.SelectedIndex = 0;
+    }
+
+    private static T SelectedEnum<T>(ComboBox combo) where T : struct, Enum =>
+        combo.SelectedItem is ComboBoxItem { Tag: T value } ? value : default;
+
+    private static int SelectedInt(ComboBox combo) =>
+        combo.SelectedItem is ComboBoxItem { Tag: int value } ? value : 0;
+
+    private static bool TryReadInt(TextBox box, string label, out int value)
+    {
+        if (int.TryParse(box.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
+            return true;
+        MessageBox.Show($"مقدار «{label}» باید عدد صحیح باشد.", "ورودی نامعتبر",
+            MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    private static bool TryReadDouble(TextBox box, string label, out double value)
+    {
+        if (double.TryParse(box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
+            double.IsFinite(value) && value > 0)
+            return true;
+        MessageBox.Show($"مقدار «{label}» باید عددی بزرگ‌تر از صفر باشد (با نقطه برای اعشار).",
+            "ورودی نامعتبر", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    private void ShowError(string title, Exception exception) =>
+        MessageBox.Show(this, exception.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+
+    private sealed record CarpetCreelAssignmentRow(int PaletteIndex, TextBox CreelNumber);
+}
