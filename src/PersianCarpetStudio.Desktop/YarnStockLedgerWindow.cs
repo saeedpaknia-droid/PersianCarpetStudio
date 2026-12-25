@@ -254,8 +254,8 @@ public sealed class YarnStockLedgerWindow : Window
                     ? $"  ⚠ کمبود موجودی — کسری {row.ShortfallGrams:N1} گرم"
                     : "";
                 return $"Color {row.پالتIndex} ({row.ColorHex}, {row.MaterialName}): " +
-                       $"موجودی اولیه {row.OpeningStockGrams:N1} گرم ← موجودی فعلی {row.CurrentStockGrams:N1} گرم؛ " +
-                       $"مصرف مورد انتظار پیش از پرت {row.ExpectedConsumptionGrams:N1} گرم{alert}";
+                       $"opening {row.OpeningStockGrams:N1} g → current {row.CurrentStockGrams:N1} g; " +
+                       $"expected {row.ExpectedConsumptionGrams:N1} g before waste{alert}";
             });
         _balance.Text = "موجودی فعلی هر رنگ — بررسی کمبود نخ\n" + string.Join("\n", balances);
     }
