@@ -47,7 +47,7 @@ public sealed class CarpetConditionalReplacerTests
     {
         var grid = new KnotGrid(2, 2);
         Assert.Throws<ArgumentOutOfRangeException>(() => CarpetConditionalReplacer.Apply(grid, 2,
-            new CarpetConditionalReplaceOptions(0, 1, 0, 5)));
+            new CarpetConditionalReplaceOptions(0, 1, 0, 9)));
         Assert.Throws<ArgumentOutOfRangeException>(() => CarpetConditionalReplacer.Apply(grid, 2,
             new CarpetConditionalReplaceOptions(0, 2, 0)));
     }
