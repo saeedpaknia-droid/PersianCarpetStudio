@@ -243,3 +243,12 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 - Core float repair strategies and their tests are committed; the UI integration and latest full PR head are awaiting their own CI completion.
 - A validated intermediate build at commit `2cbe6ba5a01812705ede811d766a4a82ffe15260` succeeded with 0 warnings / 0 errors and 600/600 tests. Manual polyline UI at `edb966add94b87dc56ca47722d8da4d2dd30a711` also passed CI with 600/600 tests.
 - The next validation target is the current head containing float-repair UI and regression tests.
+
+
+### Mouse-driven vector path capture — 2026-12-26
+
+- Added a dedicated WPF polyline drawing window to the vector tool workflow.
+- Left-click adds snapped knot-coordinate vertices; right-click or the finish button commits the path.
+- Supports open centerlines and closed contours, palette-color selection, point undo and clear.
+- The captured path is added to the same vector-path collection used by graph analysis, node editing, path optimization and SVG/DXF export.
+- Latest mouse-capture UI commit: `5e35c694b926c47a20a11d1d9fc5c0dc67577a1a`; CI for this commit is pending.
