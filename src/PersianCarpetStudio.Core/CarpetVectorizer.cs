@@ -363,7 +363,6 @@ public static class CarpetVectorizer
                 var current = spiralPoints.Count == 0 ? (CarpetVectorPoint?)null : spiralPoints[^1];
                 var bestLoopIndex = 0;
                 var bestStartIndex = 0;
-                var bestReverse = false;
                 var bestDistance = double.PositiveInfinity;
 
                 for (var loopIndex = 0; loopIndex < unvisited.Count; loopIndex++)
@@ -381,27 +380,16 @@ public static class CarpetVectorizer
                             {
                                 bestLoopIndex = loopIndex;
                                 bestStartIndex = pointIndex;
-                                bestReverse = false;
                             }
                             continue;
                         }
 
-                        var forwardDistance = SquaredDistance(current.Value, point);
-                        var reverseStart = loop[(pointIndex + 1) % uniqueCount];
-                        var reverseDistance = SquaredDistance(current.Value, reverseStart);
-                        if (forwardDistance < bestDistance)
+                        var distance = SquaredDistance(current.Value, point);
+                        if (distance < bestDistance)
                         {
-                            bestDistance = forwardDistance;
+                            bestDistance = distance;
                             bestLoopIndex = loopIndex;
                             bestStartIndex = pointIndex;
-                            bestReverse = false;
-                        }
-                        if (reverseDistance < bestDistance)
-                        {
-                            bestDistance = reverseDistance;
-                            bestLoopIndex = loopIndex;
-                            bestStartIndex = pointIndex;
-                            bestReverse = true;
                         }
                     }
                 }
@@ -410,9 +398,7 @@ public static class CarpetVectorizer
                 var count = selected.Count - 1;
                 for (var offset = 0; offset < count; offset++)
                 {
-                    var index = bestReverse
-                        ? (bestStartIndex - offset + count) % count
-                        : (bestStartIndex + offset) % count;
+                    var index = (bestStartIndex + offset) % count;
                     var point = selected[index];
                     if (spiralPoints.Count == 0 || spiralPoints[^1] != point)
                         spiralPoints.Add(point);
