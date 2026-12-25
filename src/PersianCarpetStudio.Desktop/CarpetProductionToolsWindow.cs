@@ -110,6 +110,11 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly CheckBox _motifBorderMirror = new() { Content = "آینه‌ای‌کردن تکرارهای یکی‌درمیان" };
     private readonly CheckBox _motifBorderPreserveCorners = new() { Content = "حفظ گوشه‌های بالا و پایین" , IsChecked = true };
     private readonly TextBlock _motifBorderResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _motifCornerSelection = new();
+    private readonly ComboBox _motifCornerRotation = new();
+    private readonly CheckBox _motifCornerMirrorHorizontal = new() { Content = "آینه‌ای افقی" };
+    private readonly CheckBox _motifCornerMirrorVertical = new() { Content = "آینه‌ای عمودی" };
+    private readonly TextBlock _motifCornerResult = new() { TextWrapping = TextWrapping.Wrap };
     private KnotGrid? _savedMotifGrid;
     private string? _savedMotifName;
     private readonly TextBox _motifName = new() { Text = "نقش جدید" };
@@ -640,6 +645,29 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(_motifBorderPreserveCorners);
         panel.Children.Add(CreateButton("قرار دادن نقش ذخیره‌شده در حاشیه", ApplyMotifBorder_Click));
         panel.Children.Add(ResultCard(_motifBorderResult, "گزارش چیدمان نقش در حاشیه"));
+
+        AddHeading(panel, "گوشه‌های تزئینی مستقل");
+        AddNote(panel, "یک نقش ذخیره‌شده را بدون تغییر اندازه در گوشه‌های انتخابی قرار دهید. چرخش ۹۰ درجه‌ای و آینه‌سازی افقی/عمودی قابل تنظیم است. در صورت انتخاب دو گوشهٔ روبه‌رو، اندازهٔ نقش باید در هر دو جهت جا شود.");
+        AddEnumItems(_motifCornerSelection,
+        [
+            ("چهار گوشه", CarpetMotifCorners.All),
+            ("بالا چپ و راست", CarpetMotifCorners.TopLeft | CarpetMotifCorners.TopRight),
+            ("پایین چپ و راست", CarpetMotifCorners.BottomLeft | CarpetMotifCorners.BottomRight),
+            ("فقط بالا چپ", CarpetMotifCorners.TopLeft),
+            ("فقط بالا راست", CarpetMotifCorners.TopRight),
+            ("فقط پایین راست", CarpetMotifCorners.BottomRight),
+            ("فقط پایین چپ", CarpetMotifCorners.BottomLeft)
+        ]);
+        AddEnumItems(_motifCornerRotation,
+        [
+            ("۰°", 0), ("۹۰° ساعت‌گرد", 1), ("۱۸۰°", 2), ("۲۷۰° ساعت‌گرد", 3)
+        ]);
+        panel.Children.Add(Field("گوشه‌های هدف", _motifCornerSelection));
+        panel.Children.Add(Field("چرخش نقش", _motifCornerRotation));
+        panel.Children.Add(_motifCornerMirrorHorizontal);
+        panel.Children.Add(_motifCornerMirrorVertical);
+        panel.Children.Add(CreateButton("اعمال نقش در گوشه‌ها", ApplyMotifCorners_Click));
+        panel.Children.Add(ResultCard(_motifCornerResult, "گزارش گوشه‌های تزئینی"));
         return Tab("Border Wizard", panel);
     }
 
@@ -696,6 +724,33 @@ public sealed class CarpetProductionToolsWindow : Window
         {
             _motifBorderResult.Text = exception.Message;
             ShowError("چیدمان نقش در حاشیه ناموفق بود", exception);
+        }
+    }
+
+    private void ApplyMotifCorners_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var motif = _savedMotifGrid ??
+                throw new InvalidOperationException("ابتدا در زبانهٔ تکرار نقش، فایل نقش را بارگذاری کنید.");
+            var options = new CarpetMotifCornerOptions(
+                SelectedEnum<CarpetMotifCorners>(_motifCornerSelection),
+                SelectedInt(_motifCornerRotation),
+                _motifCornerMirrorHorizontal.IsChecked == true,
+                _motifCornerMirrorVertical.IsChecked == true);
+            var grid = CarpetMotifCornerPlacer.Apply(_document.Grid, motif, _document.Palette.Count, options);
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _motifCornerResult.Text =
+                $"نقش «{_savedMotifName ?? "بدون نام"}» در گوشه‌های انتخابی قرار گرفت. " +
+                $"ابعاد نقش پس از چرخش: {(options.RotationQuarterTurns % 2 == 0 ? motif.Width : motif.Height):N0} × " +
+                $"{(options.RotationQuarterTurns % 2 == 0 ? motif.Height : motif.Width):N0} گره. " +
+                "رنگ‌ها با اندیس پالت سند اعمال شدند؛ نقشهٔ اصلی خارج از نواحی گوشه تغییر نکرد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            _motifCornerResult.Text = exception.Message;
+            ShowError("قرار دادن نقش در گوشه‌ها ناموفق بود", exception);
         }
     }
 
