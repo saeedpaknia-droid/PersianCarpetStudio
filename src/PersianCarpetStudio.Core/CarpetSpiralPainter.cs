@@ -34,7 +34,9 @@ public static class CarpetSpiralPainter
             throw new ArgumentOutOfRangeException(nameof(paletteIndex));
         if (brushRadius is < 0 or > 20)
             throw new ArgumentOutOfRangeException(nameof(brushRadius));
-        if (!Enum.IsDefined(symmetryAxes))
+        const CarpetSymmetryAxes allowedAxes = CarpetSymmetryAxes.Vertical | CarpetSymmetryAxes.Horizontal |
+            CarpetSymmetryAxes.MainDiagonal | CarpetSymmetryAxes.AntiDiagonal;
+        if ((symmetryAxes & ~allowedAxes) != 0)
             throw new ArgumentOutOfRangeException(nameof(symmetryAxes));
         if ((symmetryAxes & (CarpetSymmetryAxes.MainDiagonal | CarpetSymmetryAxes.AntiDiagonal)) != 0 &&
             source.Width != source.Height)
