@@ -49,7 +49,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly ComboBox _harmonySource = new();
     private readonly ComboBox _harmonyKind = new();
     private readonly TextBox _harmonyShades = new() { Text = "1" };
-    private readonly TextBlock _harmonyResult = new() { TextWrapping = Wrap };
+    private readonly TextBlock _harmonyResult = new() { TextWrapping = TextWrapping.Wrap };
 
     public CarpetProductionToolsWindow(CarpetDocument document)
     {
@@ -466,10 +466,8 @@ public sealed class CarpetProductionToolsWindow : Window
             MessageBox.Show(this,
                 $"ترتیب {assignments.Count} رنگ بر اساس جایگاه ماسوره اعمال شد. نقشه، پروفایل نخ و گردش موجودی همراه پالت جابه‌جا شدند.",
                 "نقشهٔ ماسوره", MessageBoxButton.OK, MessageBoxImage.Information);
-            // Recreate the window so that the visible assignment list matches the remapped palette.
-            var refreshed = new CarpetProductionToolsWindow(_document) { Owner = Owner };
+            DialogResult = true;
             Close();
-            refreshed.ShowDialog();
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
