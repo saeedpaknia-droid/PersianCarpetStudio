@@ -144,7 +144,12 @@ public sealed class CarpetRoomPreviewWindow : Window
             var localX1 = localX0 + width;
             var localY0 = y * cellY - room.CarpetLengthMeters / 2;
             var localY1 = localY0 + height;
-            var z = (room.CarpetThicknessMillimeters + surface.GetHeight(x, y)) / 1000d;
+            var yarnProfile = profiles[paletteIndex];
+            var pileDirection = yarnProfile.PileDirectionDegrees * Math.PI / 180d;
+            var directionalCoordinate = x * Math.Cos(pileDirection) + y * Math.Sin(pileDirection);
+            var yarnGrainRelief = Math.Sin(directionalCoordinate * Math.PI * 2) *
+                                  yarnProfile.YarnDiameterMillimeters * 0.04;
+            var z = (room.CarpetThicknessMillimeters + surface.GetHeight(x, y) + yarnGrainRelief) / 1000d;
             var points = new[]
             {
                 Transform(localX0, localY0, z), Transform(localX1, localY0, z),
@@ -164,8 +169,18 @@ public sealed class CarpetRoomPreviewWindow : Window
             var material = new MaterialGroup();
             material.Children.Add(new DiffuseMaterial(brush));
             var profile = profiles[paletteIndex];
-            var specularAlpha = (byte)Math.Round(profile.Sheen * 180);
-            var specularPower = 2 + (1 - profile.Roughness) * 38;
+            var fiberSheen = profile.Material switch
+            {
+                CarpetYarnMaterialKind.Silk => 1.25,
+                CarpetYarnMaterialKind.Synthetic => 1.1,
+                CarpetYarnMaterialKind.Cotton => 0.7,
+                CarpetYarnMaterialKind.Wool => 0.75,
+                _ => 0.9
+            };
+            var sheen = Math.Clamp(profile.Sheen * fiberSheen, 0, 1);
+            var diameterAdjustment = Math.Clamp((0.3 - profile.YarnDiameterMillimeters) * 8, -2, 2);
+            var specularAlpha = (byte)Math.Round(sheen * 180);
+            var specularPower = 2 + (1 - profile.Roughness) * 38 + diameterAdjustment;
             material.Children.Add(new SpecularMaterial(
                 new SolidColorBrush(Color.FromArgb(specularAlpha, 255, 255, 255)), specularPower));
             scene.Children.Add(new GeometryModel3D(mesh, material) { BackMaterial = material });
