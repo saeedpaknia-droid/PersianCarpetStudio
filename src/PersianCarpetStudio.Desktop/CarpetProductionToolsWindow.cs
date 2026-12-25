@@ -77,6 +77,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
     private CarpetColorDictionary? _colorDictionary;
     private CarpetBorderTemplate? _borderTemplate;
+    private CarpetPalette? _importedPalette;
     private readonly TextBlock _interopResult = new() { TextWrapping = TextWrapping.Wrap };
 
     private readonly TextBox _perspectiveTlX = new() { Text = "0" };
@@ -372,6 +373,7 @@ public sealed class CarpetProductionToolsWindow : Window
         AddNote(panel, "فایل‌های متنی پالت (.pal)، فرهنگ رنگ (.bcd) و فرادادهٔ حاشیه (.brd) قابل خواندن هستند. تصاویر و داده‌های اختصاصی نقوش به‌صورت خودکار به کد داخلی تبدیل نمی‌شوند.");
         panel.Children.Add(CreateButton("ورود پالت از فایل PAL", ImportPalette_Click));
         panel.Children.Add(CreateButton("ذخیرهٔ پالت به فرمت PAL", ExportPalette_Click));
+        panel.Children.Add(CreateButton("انتقال طراحی به پالت بارگذاری‌شده", ApplyImportedPalette_Click));
         panel.Children.Add(CreateButton("بارگذاری فرهنگ رنگ BCD", ImportColorDictionary_Click));
         panel.Children.Add(CreateButton("ذخیرهٔ فرهنگ رنگ BCD", ExportColorDictionary_Click));
         panel.Children.Add(CreateButton("تطبیق نام رنگ‌های پالت", MatchColorDictionary_Click));
@@ -1137,17 +1139,43 @@ public sealed class CarpetProductionToolsWindow : Window
         try
         {
             var imported = CarpetPaletteFileParser.ParseBooriaText(File.ReadAllText(dialog.FileName));
+            _importedPalette = imported;
             var merged = _document.Palette.ToArray().Concat(imported.ToArray()).Distinct().ToArray();
             if (merged.Length > CarpetPalette.MaximumWeavingColorCount)
                 throw new InvalidOperationException($"ترکیب پالت بیش از حد مجاز {CarpetPalette.MaximumWeavingColorCount} رنگ دارد.");
             _document = RebuildDocument(_document.Grid, new CarpetPalette(merged));
             UpdatedDocument = _document;
             RefreshPaletteControls();
-            _interopResult.Text = $"{imported.Count} رنگ از فایل وارد شد. پالت فعلی {_document.Palette.Count} رنگ یکتا دارد.";
+            _interopResult.Text = $"{imported.Count} رنگ از فایل بارگذاری شد و رنگ‌های تازه به پالت فعلی افزوده شدند. برای تطبیق سراسری همهٔ اندیس‌ها از فرمان «انتقال طراحی به پالت بارگذاری‌شده» استفاده کنید.";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or ArgumentException or InvalidOperationException)
         {
             ShowError("ورود پالت ناموفق بود", exception);
+        }
+    }
+
+    private void ApplyImportedPalette_Click(object sender, RoutedEventArgs e)
+    {
+        if (_importedPalette is null)
+        {
+            _interopResult.Text = "ابتدا یک فایل PAL بارگذاری کنید.";
+            return;
+        }
+        try
+        {
+            var result = CarpetPaletteTransfer.Apply(_document, _importedPalette);
+            _document = result.Document;
+            UpdatedDocument = _document;
+            _interopResult.Text =
+                $"انتقال پالت با تطبیق سراسری CIE Lab انجام شد.\n" +
+                $"میانگین اختلاف رنگ ΔE76: {result.AverageDeltaE76:N2}\n" +
+                $"بیشترین اختلاف رنگ ΔE76: {result.MaximumDeltaE76:N2}\n" +
+                "همهٔ گره‌ها، پروفایل نخ و سوابق موجودی با نگاشت یک‌به‌یک جابه‌جا شدند.";
+            RefreshPaletteControls();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("انتقال پالت ناموفق بود", exception);
         }
     }
 
