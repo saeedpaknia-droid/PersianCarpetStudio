@@ -1781,7 +1781,10 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"اجزای جدا از هم: {graph.ConnectedComponentCount}\\n" +
                 $"انتهای آزاد: {graph.DanglingNodeCount}\\n" +
                 $"اتصال‌های شاخه‌ای (درجهٔ بیشتر از ۲): {graph.JunctionNodeCount}\\n" +
-                "این گزارش اتصال هندسی انتهای مسیرها را با تلرانس ۰٫۰۱ گره بررسی می‌کند.";
+                "گره‌های نیازمند بازبینی (حداکثر ۲۰ مورد):\\n" +
+                string.Join("\\n", graph.Nodes.Where(node => node.Degree != 2).Take(20)
+                    .Select(node => $"#{node.Id}: ({node.X:0.###}, {node.Y:0.###})، درجه {node.Degree}، مسیرها: {string.Join(", ", node.PathIndices)}")) +
+                "\\nاین گزارش اتصال هندسی انتهای مسیرها را با تلرانس ۰٫۰۱ گره بررسی می‌کند.";
         }
         catch (ArgumentException exception)
         {
