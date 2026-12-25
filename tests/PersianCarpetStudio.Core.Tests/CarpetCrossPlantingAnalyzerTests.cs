@@ -31,16 +31,14 @@ public sealed class CarpetCrossPlantingAnalyzerTests
     }
 
     [Fact]
-    public void Analyze_RejectsKnotIndexesOutsideTheDocumentPalette()
+    public void Document_RejectsKnotIndexesOutsideThePaletteBeforeCrossPlantingAnalysis()
     {
         var grid = new KnotGrid(2, 1);
         grid.SetColorIndex(1, 0, 2);
-        var document = new CarpetDocument("invalid cross planting", grid,
-            new CarpetPalette([new PaletteColor(0, 0, 0)]), new CarpetDensity(30, 30));
 
-        var error = Assert.Throws<InvalidDataException>(() =>
-            CarpetCrossPlantingAnalyzer.Analyze(document, plantHeightKnots: int.MaxValue,
-                maximumColorsPerFrame: 2));
+        var error = Assert.Throws<ArgumentException>(() =>
+            new CarpetDocument("invalid cross planting", grid,
+                new CarpetPalette([new PaletteColor(0, 0, 0)]), new CarpetDensity(30, 30)));
 
         Assert.Contains("palette index 2", error.Message);
     }
