@@ -39,6 +39,25 @@ public static class CarpetPaletteFileParser
         return new CarpetPalette(colors);
     }
 
+    public static string ToBooriaText(CarpetPalette palette)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        if (palette.Count > CarpetPalette.MaximumWeavingColorCount)
+            throw new ArgumentOutOfRangeException(nameof(palette),
+                $"A weaving palette cannot contain more than {CarpetPalette.MaximumWeavingColorCount} colors.");
+
+        var lines = new string[palette.Count + 2];
+        lines[0] = Header;
+        lines[1] = palette.Count.ToString(CultureInfo.InvariantCulture);
+        for (var index = 0; index < palette.Count; index++)
+        {
+            var color = palette[index];
+            lines[index + 2] = string.Create(CultureInfo.InvariantCulture,
+                $"{color.Red} {color.Green} {color.Blue}");
+        }
+        return string.Join("\r\n", lines) + "\r\n";
+    }
+
     private static bool TryByte(string value, out byte result) =>
         byte.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out result);
 }
