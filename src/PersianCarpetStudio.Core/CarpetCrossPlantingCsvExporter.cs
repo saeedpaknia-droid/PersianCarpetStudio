@@ -49,6 +49,38 @@ public static class CarpetCrossPlantingCsvExporter
                 throw new ArgumentException("The color histogram contains invalid or duplicate entries.", nameof(histogram));
         }
 
+        var expectedUsage = new Dictionary<int, (long Knots, int Frames)>();
+        long expectedTotalKnots = 0;
+        foreach (var frame in report.Frames)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var seenColors = new HashSet<int>();
+            foreach (var color in frame.Colors)
+            {
+                if (color.PaletteIndex < 0 || color.KnotCount <= 0 || !seenColors.Add(color.PaletteIndex))
+                    throw new ArgumentException("Report frames must contain unique palette colors with positive knot counts.", nameof(report));
+                var current = expectedUsage.GetValueOrDefault(color.PaletteIndex);
+                expectedUsage[color.PaletteIndex] = (checked(current.Knots + color.KnotCount), checked(current.Frames + 1));
+                expectedTotalKnots = checked(expectedTotalKnots + color.KnotCount);
+            }
+        }
+
+        if (histogram.TotalKnots != expectedTotalKnots || histogramByColor.Count != expectedUsage.Count)
+            throw new ArgumentException("The color histogram does not match the report totals.", nameof(histogram));
+
+        foreach (var (paletteIndex, expected) in expectedUsage)
+        {
+            if (!histogramByColor.TryGetValue(paletteIndex, out var actual))
+                throw new ArgumentException($"The histogram is missing palette color {paletteIndex}.", nameof(histogram));
+            var expectedPercentage = expectedTotalKnots == 0 ? 0 : (double)expected.Knots / expectedTotalKnots;
+            var expectedAverage = (double)expected.Knots / expected.Frames;
+            if (actual.TotalKnots != expected.Knots ||
+                actual.FrameCount != expected.Frames ||
+                Math.Abs(actual.PercentageOfCarpet - expectedPercentage) > 1e-12 ||
+                Math.Abs(actual.AverageKnotsPerFrame - expectedAverage) > 1e-12)
+                throw new ArgumentException($"The histogram statistics for palette color {paletteIndex} do not match the report.", nameof(histogram));
+        }
+
         var scheduleByFrame = new Dictionary<int, CarpetCrossPlantingFrameSchedule>();
         foreach (var frame in schedule.Frames)
         {
