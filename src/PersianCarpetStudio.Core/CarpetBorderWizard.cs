@@ -1,16 +1,5 @@
 namespace PersianCarpetStudio.Core;
 
-[Flags]
-public enum CarpetBorderSides
-{
-    None = 0,
-    Top = 1,
-    Bottom = 2,
-    Left = 4,
-    Right = 8,
-    All = Top | Bottom | Left | Right
-}
-
 /// <summary>One inward-growing border band. Width is measured in knots.</summary>
 public sealed record CarpetBorderWizardLayer(int WidthKnots, int PaletteIndex);
 
