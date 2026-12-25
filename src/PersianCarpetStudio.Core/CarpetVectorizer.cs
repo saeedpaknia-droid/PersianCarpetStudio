@@ -414,7 +414,11 @@ public static class CarpetVectorizer
                         var connector = FindInRegionConnector(
                             grid.Width, grid.Height, componentSet,
                             continuousPoints[^1], orderedPoints[0], cancellationToken);
-                        if (connector is null) continue;
+                        if (connector is null)
+                        {
+                            unvisited.RemoveAt(bestLoopIndex);
+                            continue;
+                        }
                         continuousPoints.AddRange(connector.Skip(1));
                         continuousPoints.AddRange(orderedPoints.Skip(1));
                     }
