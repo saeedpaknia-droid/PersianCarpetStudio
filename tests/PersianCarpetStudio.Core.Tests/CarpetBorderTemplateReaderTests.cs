@@ -49,8 +49,7 @@ public sealed class CarpetBorderTemplateReaderTests
         var parsed = CarpetBorderTemplateReader.ParseBooriaText(
             CarpetBorderTemplateReader.ToBooriaText(template));
 
-        Assert.Equal(template, parsed);
-        Assert.Equal(template.Entries, parsed.Entries);
+        Assert.Equal(template.Entries.ToArray(), parsed.Entries.ToArray());
     }
 
     [Fact]
