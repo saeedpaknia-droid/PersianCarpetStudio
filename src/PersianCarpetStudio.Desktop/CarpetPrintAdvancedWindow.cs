@@ -39,6 +39,8 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private readonly CheckBox _showGrid = new() { Content = "شبکهٔ گره‌ها", IsChecked = true, Margin = new Thickness(5) };
     private readonly CheckBox _blackWhiteMap = new() { Content = "چاپ خاکستری / Black & White", Margin = new Thickness(5) };
     private readonly CheckBox _showMajorGrid = new() { Content = "خطوط اصلی", IsChecked = true, Margin = new Thickness(5) };
+    private readonly TextBox _gridThickness = new() { Text = "1", Width = 45, Margin = new Thickness(4) };
+    private readonly TextBox _gridColor = new() { Text = "#505050", Width = 72, Margin = new Thickness(4) };
     private readonly CheckBox _halfGrid = new() { Content = "Half Grid / نیم‌خانه", Margin = new Thickness(5) };
     private readonly CheckBox _pointPaper = new() { Content = "Point Paper / شماره‌گذاری", Margin = new Thickness(5) };
     private readonly CheckBox _persianNumbers = new() { Content = "اعداد فارسی", IsChecked = true, Margin = new Thickness(5) };
@@ -148,6 +150,8 @@ public sealed class CarpetPrintAdvancedWindow : Window
         mapPanel.Children.Add(_showGrid);
         mapPanel.Children.Add(_blackWhiteMap);
         mapPanel.Children.Add(_showMajorGrid);
+        AddField(mapPanel, "ضخامت خطوط شبکه (px)", _gridThickness);
+        AddField(mapPanel, "رنگ خطوط شبکه", _gridColor);
         mapPanel.Children.Add(_halfGrid);
         mapPanel.Children.Add(_pointPaper);
         mapPanel.Children.Add(_persianNumbers);
@@ -377,6 +381,10 @@ public sealed class CarpetPrintAdvancedWindow : Window
         var blockColumns = ReadInt(_blockColumns, "تعداد بلوک عمودی", 0, 100);
         var blockRows = ReadInt(_blockRows, "تعداد بلوک افقی", 0, 100);
         var dividerThickness = ReadInt(_dividerThickness, "ضخامت خطوط جداکننده", 1, 30);
+        var gridThickness = ReadInt(_gridThickness, "ضخامت خطوط شبکه", 1, 30);
+        var gridBrush = ParseBrush(_gridColor.Text);
+        var gridColor = ((SolidColorBrush)gridBrush).Color;
+        var gridThicknessKnots = gridThickness * 25.4 / (96d * Math.Min(plan.KnotWidthMillimeters, plan.KnotHeightMillimeters));
         var dividerBrush = ParseBrush(_dividerColor.Text);
         var dividerThicknessKnots = dividerThickness * 25.4 / (96d * Math.Min(plan.KnotWidthMillimeters, plan.KnotHeightMillimeters));
         BitmapSource source = CarpetRenderer.Render(_carpet);
@@ -464,13 +472,13 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
             if (minorGeometry.Children.Count > 0)
                 drawing.Children.Add(new GeometryDrawing(null,
-                    new Pen(new SolidColorBrush(Color.FromArgb(80, 35, 35, 35)), 0.035), minorGeometry));
+                    new Pen(new SolidColorBrush(Color.FromArgb(75, gridColor.R, gridColor.G, gridColor.B)), gridThicknessKnots * 0.55), minorGeometry));
             if (majorGeometry.Children.Count > 0)
                 drawing.Children.Add(new GeometryDrawing(null,
-                    new Pen(new SolidColorBrush(Color.FromArgb(190, 15, 15, 15)), 0.12), majorGeometry));
+                    new Pen(new SolidColorBrush(Color.FromArgb(205, gridColor.R, gridColor.G, gridColor.B)), gridThicknessKnots * 1.45), majorGeometry));
             if (halfGeometry.Children.Count > 0)
                 drawing.Children.Add(new GeometryDrawing(null,
-                    new Pen(new SolidColorBrush(Color.FromArgb(110, 30, 30, 30)), 0.025), halfGeometry));
+                    new Pen(new SolidColorBrush(Color.FromArgb(100, gridColor.R, gridColor.G, gridColor.B)), gridThicknessKnots * 0.35), halfGeometry));
 
             if (blockColumns > 1)
             {
