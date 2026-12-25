@@ -18,6 +18,17 @@ public sealed class CarpetSpiralPainterTests
     }
 
     [Fact]
+    public void Draw_WithNonZeroStartRadiusDoesNotPaintAnUnrequestedCenterLeadIn()
+    {
+        var source = new KnotGrid(21, 21, 0);
+
+        var result = CarpetSpiralPainter.Draw(source, 10, 10, 1, 3, 8, 1, 2);
+
+        Assert.Equal(0, result.GetColorIndex(10, 10));
+        Assert.Equal(1, result.GetColorIndex(13, 10));
+    }
+
+    [Fact]
     public void Draw_AppliesBrushRadiusAndCombinedSymmetry()
     {
         var source = new KnotGrid(21, 21, 0);
