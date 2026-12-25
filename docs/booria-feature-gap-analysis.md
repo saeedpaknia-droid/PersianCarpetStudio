@@ -24,13 +24,13 @@ This table is based on source files in `work/carpet-training-dataset-pipeline` (
 | Pixel/knot-accurate indexed map editing | `KnotGrid`, `CarpetDocument`, `PaletteIndexRasterizer`, WPF knot editor, undo/redo, flood fill, clipboard and selection | Present; our model is strongly typed and validates palette references. |
 | Mirror, symmetry, repeat, rotate, border wizard | selection transforms and `CarpetFrameBandRepeater`; semantic regions and frame-band detection | Present; our frame repeat has explicit confidence/layer/overlap safeguards. |
 | Palette edits and color usage reports | `CarpetPaletteEditor`, `CarpetAnalyzer`, indexed palette model | Present in core; harmony generation, color dictionaries and creel order were not found. |
-| Resize, resample, quality comparison | `CarpetResizer`, `SmartCarpetResizer`, `CarpetResizeQualityAnalyzer`, resize preview windows | Present; no documented four-corner de-perspective implementation was found. |
+| Resize, resample, quality comparison | `CarpetResizer`, `SmartCarpetResizer`, `CarpetResizeQualityAnalyzer`, resize preview windows | Present; four-corner projective perspective correction has now been added. |
 | Semantic regions | `CarpetRegionDetector`, region editing and per-region resize policies | Present; not equivalent to a general-purpose raster selection/masking system. |
 | Printing and production information | print preview/PDF, yarn consumption, inventory ledger, purchase planning, density and reports | Present in substantial part; Booria-specific TALAM/legacy report formats are not established. |
 | 3D carpet preview | `Carpet3DPreviewWindow` and mini 3D preview | Present as relief preview; it is not the same as a material/room simulator. |
 | RoboTuft raster-to-vector conversion | no vectorizer/path model found in Core/Application/Desktop source | Missing. High priority. |
 | Polygon offset / centerline / skeleton tools | no corresponding path geometry engine found | Missing. High priority. |
-| Path optimization and untufted travel-time estimate | no toolpath optimizer found | Missing. Booria's `PathOptimizer.dll` appears to use a Lin-Kernighan family optimizer; a basic nearest-neighbour/2-opt implementation is not claimed to be equivalent. |
+| Path optimization and untufted travel-time estimate | `CarpetToolpathOptimizer` with greedy, 2-opt and bounded 3-opt local search | Implemented as an independent baseline; not claimed equivalent to Booria's Lin-Kernighan family optimizer. |
 | Pile / loop / double-pile color combiner | no corresponding model found | Missing. |
 | Float inspection/repair | no directional run/float analyzer found | Missing. |
 | Cross-planting frames and report | no frame/color plant report found | Missing. |
@@ -61,7 +61,7 @@ The following independent implementations have since been added to the branch an
 
 - Indexed raster-to-vector: connected-component contours, outline/fill modes, horizontal/vertical scanlines and angled zigzag strokes.
 - Generic SVG and generic metric G-code output. G-code is deliberately not machine-ready and contains no device-specific needle, yarn, tension, Z-axis or homing sequence.
-- Greedy travel ordering, open-path reversal, closed-loop start rotation and bounded 2-opt. This is a conservative starter, not equivalent to Booria's Lin-Kernighan family optimizer.
+- Greedy travel ordering, open-path reversal, closed-loop start rotation, bounded 2-opt and bounded 3-opt. This remains a deterministic local-search baseline, not equivalent to Booria's Lin-Kernighan family optimizer.
 - Polygon offset with bounded miter/bevel joins and rejection of collapsing/self-intersecting results.
 - Zhang-Suen skeletonization and centerline approximation.
 - Perspective correction by projective homography with indexed nearest-neighbour sampling.
@@ -74,7 +74,7 @@ The following independent implementations have since been added to the branch an
 ## Remaining parity work (not yet implemented or not equivalent)
 
 1. **Production-grade path optimization:** replace/augment greedy + bounded 2-opt with a tested Lin-Kernighan or equivalent k-opt solver. The native DLL exports are only evidence of the algorithm family; no vendor source or benchmark data was supplied.
-2. **Spiral fill and advanced vector editing:** angled zigzag is available, but spiral fills, node add/delete/move, join/disjoin, polyline editing, contour tools and path graph UI remain open.
+2. **Advanced vector editing:** node add/move/delete, reverse, split/join and simplification are available, along with angled zigzag and approximate nested-contour spiral fill. Full path-graph editing, polyline drawing from a mouse, contour-specific tools and more production-accurate continuous spiral winding remain open.
 3. **Machine-specific output:** generic G-code is a review/interchange starting point only. Actual production files need per-machine profiles, origin/axis conventions, safe Z/needle/tension control, yarn-change macros, feed limits and validation against a real controller.
 4. **Exact textile semantics:** pile/loop generation is a visual palette mapping, not a reconstruction of proprietary UCL definitions or physical double-pile weaving behavior.
 5. **Float repair parity:** current replacement is a safe deterministic boundary-majority copy operation. Booria documents user-controlled replacement strategies; exact behavior may differ.
@@ -86,7 +86,7 @@ The following independent implementations have since been added to the branch an
 
 ## Validation status
 
-GitHub Actions run `51816492348` on commit `85458970bdf9904854181750ebf2074511eeb480` completed with build success and 405/405 tests passed. Later commits add perspective-tool UI; this result does not validate those later changes. Run CI again at the latest branch head before considering this PR ready for merge.
+GitHub Actions run `51816492348` on commit `85458970bdf9904854181750ebf2074511eeb480` completed with build success and 405/405 tests passed. Subsequent commits add more capabilities and need a new CI run against the latest branch head before this PR can be considered validated.
 
 
 ### Additional parity tools added after that update
