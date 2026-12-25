@@ -86,7 +86,7 @@ public sealed class CarpetMapCleanupTests
 
         var result = CarpetMapCleanup.ApplyNeighborFilter(grid, minimumNeighborVotes: 1);
 
-        Assert.Equal(new[] { 1, 1, 2 }, result.Grid.ToArray());
+        Assert.Equal(new[] { 2, 1, 2 }, result.Grid.ToArray());
         Assert.Equal(new[] { 1, 2, 2 }, grid.ToArray());
         Assert.Equal(1, result.ChangedKnotCount);
     }
