@@ -17,7 +17,7 @@ public sealed record CarpetToolpathOptimizationOptions
     /// <summary>Bounded 3-opt passes for small jobs; set to zero to disable.</summary>
     public int ThreeOptPasses { get; init; } = 1;
 
-    /// <summary>3-opt is disabled above this path count because its search is cubic.</summary>
+    /// <summary>3-opt is disabled above this path count because each candidate is fully remeasured (O(n⁴)).</summary>
     public int ThreeOptPathLimit { get; init; } = 28;
 
     /// <summary>For very large jobs, keep the input order instead of doing quadratic greedy search.</summary>
@@ -43,7 +43,7 @@ public sealed record CarpetToolpathOptimizationResult(
 /// <summary>
 /// Reorders paths to reduce non-stitching travel. Open paths may be reversed and
 /// closed contours may be rotated to a nearer start vertex without changing winding.
-/// The objective estimates production time from stitch length, travel length and speeds.
+/// The bounded 2-opt/3-opt local search is a practical baseline, not a Lin-Kernighan implementation. The objective estimates production time from stitch length, travel length and speeds.
 /// </summary>
 public static class CarpetToolpathOptimizer
 {
@@ -115,7 +115,6 @@ public static class CarpetToolpathOptimizer
             }
         }
 
-        var orderingApplied = best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
         var threeOptApplied = false;
         if (options.ThreeOptPasses > 0 &&
             paths.Count >= 4 &&
@@ -148,6 +147,7 @@ public static class CarpetToolpathOptimizer
         }
 
         orderingApplied = best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
+        var orderingApplied = best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
         var percentage = before.ProductionTimeSeconds <= 0
             ? 0
             : Math.Max(0, (before.ProductionTimeSeconds - best.ProductionTimeSeconds) /
