@@ -409,10 +409,13 @@ public static class CarpetVectorizer
                         continuousPoints.AddRange(orderedPoints);
                     else
                     {
-                        // The shortest bridge between adjacent erosion rings makes one connected,
-                        // non-closed contour toolpath. The bridge is intentional travel/stitch geometry.
-                        if (continuousPoints[^1] != orderedPoints[0])
-                            continuousPoints.Add(orderedPoints[0]);
+                        // Route the connector through the original indexed region. A straight
+                        // chord can cross holes or concavities and would stitch across background.
+                        var connector = FindInRegionConnector(
+                            grid.Width, grid.Height, componentSet,
+                            continuousPoints[^1], orderedPoints[0], cancellationToken);
+                        if (connector is null) continue;
+                        continuousPoints.AddRange(connector.Skip(1));
                         continuousPoints.AddRange(orderedPoints.Skip(1));
                     }
                 }
@@ -449,6 +452,92 @@ public static class CarpetVectorizer
             output.Add(new CarpetVectorPath(
                 colorIndex, CarpetVectorPathKind.Fill, isClosed, continuousPoints));
         }
+    }
+
+    private static IReadOnlyList<CarpetVectorPoint>? FindInRegionConnector(
+        int width,
+        int height,
+        HashSet<int> component,
+        CarpetVectorPoint fromBoundary,
+        CarpetVectorPoint toBoundary,
+        CancellationToken cancellationToken)
+    {
+        static int FindAdjacentCell(int width, int height, HashSet<int> cells, CarpetVectorPoint point)
+        {
+            var x = (int)Math.Round(point.X);
+            var y = (int)Math.Round(point.Y);
+            var candidates = new[]
+            {
+                (x - 1, y - 1), (x, y - 1), (x - 1, y), (x, y)
+            };
+            var best = -1;
+            var bestDistance = double.PositiveInfinity;
+            foreach (var (cellX, cellY) in candidates)
+            {
+                if ((uint)cellX >= (uint)width || (uint)cellY >= (uint)height) continue;
+                var index = cellY * width + cellX;
+                if (!cells.Contains(index)) continue;
+                var dx = cellX + 0.5 - point.X;
+                var dy = cellY + 0.5 - point.Y;
+                var distance = dx * dx + dy * dy;
+                if (distance < bestDistance)
+                {
+                    best = index;
+                    bestDistance = distance;
+                }
+            }
+            return best;
+        }
+
+        var start = FindAdjacentCell(width, height, component, fromBoundary);
+        var target = FindAdjacentCell(width, height, component, toBoundary);
+        if (start < 0 || target < 0) return null;
+
+        var parents = new Dictionary<int, int> { [start] = -1 };
+        var costs = new Dictionary<int, int> { [start] = 0 };
+        var frontier = new PriorityQueue<int, (int Estimate, int Cost)>();
+        frontier.Enqueue(start, (Math.Abs(start % width - target % width) +
+            Math.Abs(start / width - target / width), 0));
+
+        while (frontier.TryDequeue(out var current, out _))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (current == target) break;
+            var x = current % width;
+            var y = current / width;
+            Visit(x - 1, y);
+            Visit(x + 1, y);
+            Visit(x, y - 1);
+            Visit(x, y + 1);
+
+            void Visit(int nextX, int nextY)
+            {
+                if ((uint)nextX >= (uint)width || (uint)nextY >= (uint)height) return;
+                var next = nextY * width + nextX;
+                if (!component.Contains(next)) return;
+                var nextCost = costs[current] + 1;
+                if (costs.TryGetValue(next, out var oldCost) && oldCost <= nextCost) return;
+                costs[next] = nextCost;
+                parents[next] = current;
+                var heuristic = Math.Abs(nextX - target % width) + Math.Abs(nextY - target / width);
+                frontier.Enqueue(next, (nextCost + heuristic, nextCost));
+            }
+        }
+
+        if (!parents.ContainsKey(target)) return null;
+        var cells = new List<int>();
+        for (var current = target; current >= 0; current = parents[current])
+            cells.Add(current);
+        cells.Reverse();
+
+        var points = new List<CarpetVectorPoint> { fromBoundary };
+        foreach (var index in cells)
+        {
+            var center = new CarpetVectorPoint(index % width + 0.5, index / width + 0.5);
+            if (points[^1] != center) points.Add(center);
+        }
+        if (points[^1] != toBoundary) points.Add(toBoundary);
+        return points;
     }
 
     private static double SquaredDistance(CarpetVectorPoint first, CarpetVectorPoint second)
