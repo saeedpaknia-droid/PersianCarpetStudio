@@ -56,4 +56,50 @@ public sealed class CarpetEdgeDetectorTests
         Assert.Throws<ArgumentException>(() =>
             CarpetEdgeDetector.Detect(document, 10, 0, 0));
     }
+    [Fact]
+    public void Detect_CanIncludeDiagonalBoundaries()
+    {
+        var grid = new KnotGrid(3, 3, 0);
+        grid.SetColorIndex(0, 0, 1);
+        grid.SetColorIndex(2, 0, 1);
+        grid.SetColorIndex(0, 2, 1);
+        grid.SetColorIndex(2, 2, 1);
+        var document = new CarpetDocument("diagonal", grid,
+            new CarpetPalette([new PaletteColor(0, 0, 0), new PaletteColor(255, 255, 255),
+                new PaletteColor(255, 0, 0)]), new CarpetDensity(35, 35));
+
+        var orthogonal = CarpetEdgeDetector.Detect(document, 20, 2, 0);
+        var diagonal = CarpetEdgeDetector.Detect(document, 20, 2, 0, includeDiagonals: true);
+
+        Assert.Equal(0, orthogonal.Grid.GetColorIndex(1, 1));
+        Assert.Equal(2, diagonal.Grid.GetColorIndex(1, 1));
+        Assert.True(diagonal.EdgeKnotCount > orthogonal.EdgeKnotCount);
+    }
+
+    [Fact]
+    public void Detect_RejectsSourceIndexOutsidePaletteWithoutChangingSource()
+    {
+        var grid = new KnotGrid(2, 1);
+        grid.SetColorIndex(1, 0, 3);
+        var document = new CarpetDocument("invalid-map", grid,
+            new CarpetPalette([new PaletteColor(0, 0, 0), new PaletteColor(255, 255, 255)]),
+            new CarpetDensity(35, 35));
+
+        Assert.Throws<ArgumentException>(() => CarpetEdgeDetector.Detect(document, 10, 0, 1));
+        Assert.Equal(new[] { 0, 3 }, grid.ToArray());
+    }
+
+    [Fact]
+    public void Detect_ObservesCancellation()
+    {
+        var document = new CarpetDocument("cancel", new KnotGrid(2, 2),
+            new CarpetPalette([new PaletteColor(0, 0, 0), new PaletteColor(255, 255, 255)]),
+            new CarpetDensity(35, 35));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() =>
+            CarpetEdgeDetector.Detect(document, 10, 1, 0, cancellationToken: cancellation.Token));
+    }
+
 }
