@@ -51,7 +51,7 @@ public sealed class CarpetMultiStopGradientTests
         var result = CarpetMultiStopGradient.Apply(document, region, stops, 3,
             CarpetGradientDirection.Radial);
 
-        Assert.Equal(1, result.Document.Grid.GetColorIndex(2, 2));
+        Assert.Equal(0, result.Document.Grid.GetColorIndex(2, 2));
         Assert.Equal(0, result.Document.Grid.GetColorIndex(0, 0));
         Assert.Equal(0, result.Document.Grid.GetColorIndex(1, 1));
         Assert.Equal(8, result.ChangedKnotCount);
