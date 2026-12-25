@@ -52,6 +52,7 @@ public sealed class CarpetProductionToolsWindow : Window
 
     private readonly TextBox _plantHeight = new() { Text = "500" };
     private readonly TextBox _maximumFrameColors = new() { Text = "8" };
+    private readonly TextBox _availablePlantSlots = new() { Text = "8" };
     private readonly TextBlock _crossPlantingResult = new() { TextWrapping = TextWrapping.Wrap };
 
     private readonly ComboBox _pileSource = new();
