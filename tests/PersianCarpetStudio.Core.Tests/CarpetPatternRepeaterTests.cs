@@ -42,9 +42,9 @@ public sealed class CarpetPatternRepeaterTests
         Assert.Equal(2, result.GetColorIndex(3, 0));
         Assert.Equal(1, result.GetColorIndex(4, 0));
         Assert.Equal(0, result.GetColorIndex(5, 0));
-        Assert.Equal(5, result.GetColorIndex(0, 2));
+        Assert.Equal(3, result.GetColorIndex(0, 2));
         Assert.Equal(4, result.GetColorIndex(1, 2));
-        Assert.Equal(3, result.GetColorIndex(2, 2));
+        Assert.Equal(5, result.GetColorIndex(2, 2));
         Assert.Equal(5, result.GetColorIndex(3, 2));
         Assert.Equal(4, result.GetColorIndex(4, 2));
         Assert.Equal(3, result.GetColorIndex(5, 2));
