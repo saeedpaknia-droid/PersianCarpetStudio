@@ -12,7 +12,9 @@ public sealed record CarpetResizeRegionRisk(
     double HorizontalScale,
     double VerticalScale,
     bool IsAtRisk,
-    string Reason);
+    string Reason,
+    bool IsMissingInCandidate = false,
+    bool IsNewInCandidate = false);
 
 public sealed record CarpetResizePreflightReport(
     int SourceWidth,
@@ -60,8 +62,8 @@ public sealed record CarpetResizePreflightReport(
         }
         var risks = new List<CarpetResizeRegionRisk>();
 
-        var count = Math.Min(source.Regions.Count, candidate.Regions.Count);
-        for (var index = 0; index < count; index++)
+        var pairedCount = Math.Min(source.Regions.Count, candidate.Regions.Count);
+        for (var index = 0; index < pairedCount; index++)
         {
             var original = source.Regions[index];
             var resized = candidate.Regions[index];
@@ -69,16 +71,42 @@ public sealed record CarpetResizePreflightReport(
             var vertical = (double)resized.Height / original.Height;
             var collapsed = resized.Width < 2 || resized.Height < 2;
             var stronglyReduced = horizontal < 0.5 || vertical < 0.5;
-            var isAtRisk = collapsed || stronglyReduced;
-            var reason = collapsed
-                ? "The region is only one knot thick in the target; fine detail may disappear."
-                : stronglyReduced
-                    ? "The region is reduced below half its original size; inspect small motifs and outlines."
-                    : "No severe dimensional reduction detected.";
+            var identityChanged = original.Kind != resized.Kind ||
+                !string.Equals(original.Name, resized.Name, StringComparison.Ordinal);
+            var isAtRisk = collapsed || stronglyReduced || identityChanged;
+            var reason = identityChanged
+                ? "Region identity or ordering changed between source and candidate; verify the semantic mapping."
+                : collapsed
+                    ? "The region is only one knot thick in the target; fine detail may disappear."
+                    : stronglyReduced
+                        ? "The region is reduced below half its original size; inspect small motifs and outlines."
+                        : "No severe dimensional reduction detected.";
 
             risks.Add(new CarpetResizeRegionRisk(
                 original.Name, original.Kind, original.Width, original.Height,
                 resized.Width, resized.Height, horizontal, vertical, isAtRisk, reason));
+        }
+
+        // A missing or newly introduced semantic region must not disappear from the
+        // preflight merely because the source and candidate lists have different lengths.
+        for (var index = pairedCount; index < source.Regions.Count; index++)
+        {
+            var original = source.Regions[index];
+            risks.Add(new CarpetResizeRegionRisk(
+                original.Name, original.Kind, original.Width, original.Height,
+                0, 0, 0d, 0d, true,
+                "This source region is missing from the resized candidate.",
+                IsMissingInCandidate: true));
+        }
+
+        for (var index = pairedCount; index < candidate.Regions.Count; index++)
+        {
+            var added = candidate.Regions[index];
+            risks.Add(new CarpetResizeRegionRisk(
+                added.Name, added.Kind, 0, 0,
+                added.Width, added.Height, 0d, 0d, true,
+                "This semantic region exists only in the resized candidate.",
+                IsNewInCandidate: true));
         }
 
         return new CarpetResizePreflightReport(
