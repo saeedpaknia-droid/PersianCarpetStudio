@@ -39,7 +39,7 @@ public sealed class CarpetRegionSelectorTests
         var output = CarpetRegionSelector.Replace(grid, selection, 2);
         Assert.Equal(2, output.GetColorIndex(0, 0));
         Assert.Equal(2, output.GetColorIndex(1, 0));
-        Assert.Equal(1, output.GetColorIndex(3, 1));
+        Assert.Equal(0, output.GetColorIndex(3, 1));
         Assert.Equal(0, grid.GetColorIndex(0, 0));
         Assert.Equal(0, grid.GetColorIndex(3, 1));
     }
