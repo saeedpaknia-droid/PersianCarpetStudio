@@ -96,7 +96,7 @@ public sealed class CarpetVectorizerTests
     }
 
     [Fact]
-    public void Vectorize_SpiralFillCreatesNestedOpenContourPathWithoutChangingSource()
+    public void Vectorize_NestedContourFillCreatesSeparateClosedPathsWithoutChangingSource()
     {
         var grid = new KnotGrid(7, 7, 1);
         var original = grid.ToArray();
@@ -105,13 +105,17 @@ public sealed class CarpetVectorizerTests
         {
             Mode = CarpetVectorizationMode.Fill,
             PaletteIndex = 1,
-            FillDirection = CarpetVectorFillDirection.Spiral
+            FillDirection = CarpetVectorFillDirection.NestedContours
         });
 
-        var path = Assert.Single(result.Paths);
-        Assert.False(path.IsClosed);
-        Assert.Equal(CarpetVectorPathKind.Fill, path.Kind);
-        Assert.True(path.Points.Count > 20);
+        Assert.True(result.Paths.Count >= 3);
+        Assert.All(result.Paths, path =>
+        {
+            Assert.True(path.IsClosed);
+            Assert.Equal(CarpetVectorPathKind.Fill, path.Kind);
+            Assert.Equal(path.Points[0], path.Points[^1]);
+            Assert.True(path.Points.Count >= 5);
+        });
         Assert.Equal(original, grid.ToArray());
     }
 
