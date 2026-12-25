@@ -45,6 +45,22 @@ public sealed class CarpetRegionSelectorTests
     }
 
     [Fact]
+    public void Replace_RejectsSelectionWhenSourceRegionHasChanged()
+    {
+        var grid = new KnotGrid(3, 2, 1);
+        grid.SetColorIndex(0, 0, 0);
+        grid.SetColorIndex(1, 0, 0);
+        var selection = CarpetRegionSelector.Select(grid, 0, 0);
+
+        grid.SetColorIndex(1, 0, 2);
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            CarpetRegionSelector.Replace(grid, selection, 3));
+        Assert.Contains("دوباره ناحیه را انتخاب کنید", exception.Message);
+        Assert.Equal(2, grid.GetColorIndex(1, 0));
+    }
+
+    [Fact]
     public void Select_ValidatesSeedAndConnectivity()
     {
         var grid = new KnotGrid(2, 2);
