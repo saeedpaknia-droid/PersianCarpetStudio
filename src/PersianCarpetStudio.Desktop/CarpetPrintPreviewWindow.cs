@@ -21,6 +21,7 @@ public sealed class CarpetPrintPreviewWindow : Window
     private readonly TextBox _margin = new() { Text = "10", Width = 48, Margin = new Thickness(4) };
     private readonly CheckBox _landscape = new() { Content = "افقی", Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _grid = new() { Content = "نمایش شبکهٔ گره‌ها", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _tenGrid = new() { Content = "خطوط پررنگ هر ۱۰ گره", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _legend = new() { Content = "راهنمای کلی رنگ", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _tileLegend = new() { Content = "مصرف رنگ هر صفحه", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
 
@@ -70,6 +71,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         toolbar.Children.Add(_margin);
         toolbar.Children.Add(_landscape);
         toolbar.Children.Add(_grid);
+        toolbar.Children.Add(_tenGrid);
         toolbar.Children.Add(_legend);
         toolbar.Children.Add(_tileLegend);
         toolbar.Children.Add(updateButton);
@@ -116,7 +118,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         {
             var options = ReadOptions();
             var plan = CarpetPrintLayout.Plan(_carpet.Grid.Width, _carpet.Grid.Height, _carpet.Density, options);
-            _viewer.Document = BuildDocument(_carpet, options, plan, _grid.IsChecked == true, _legend.IsChecked == true, _tileLegend.IsChecked == true);
+            _viewer.Document = BuildDocument(_carpet, options, plan, _grid.IsChecked == true, _tenGrid.IsChecked == true, _legend.IsChecked == true, _tileLegend.IsChecked == true);
         }
         catch (Exception exception) when (exception is ArgumentException or OverflowException or InvalidOperationException)
         {
@@ -129,6 +131,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         CarpetPrintLayoutOptions options,
         CarpetPrintLayoutResult plan,
         bool showGrid,
+        bool showTenGrid,
         bool showLegend,
         bool showTileLegend)
     {
@@ -161,18 +164,49 @@ public sealed class CarpetPrintPreviewWindow : Window
             var drawing = new DrawingGroup();
             drawing.Children.Add(new ImageDrawing(crop,
                 new Rect(0, 0, tile.WidthKnots, tile.HeightKnots)));
-            if (showGrid)
+            if (showGrid || showTenGrid)
             {
-                var gridGeometry = new GeometryGroup();
-                var interval = (long)tile.WidthKnots * tile.HeightKnots <= 250_000 ? 1 :
-                    (long)tile.WidthKnots * tile.HeightKnots <= 2_000_000 ? 5 : 10;
-                for (var x = 0; x <= tile.WidthKnots; x += (int)interval)
-                    gridGeometry.Children.Add(new LineGeometry(new Point(x, 0), new Point(x, tile.HeightKnots)));
-                for (var y = 0; y <= tile.HeightKnots; y += (int)interval)
-                    gridGeometry.Children.Add(new LineGeometry(new Point(0, y), new Point(tile.WidthKnots, y)));
-                drawing.Children.Add(new GeometryDrawing(null,
-                    new Pen(new SolidColorBrush(Color.FromArgb(95, 25, 25, 25)), interval == 1 ? 0.035 : 0.07),
-                    gridGeometry));
+                // Global knot coordinates keep every 10-knot block aligned across printed tiles.
+                var minorGeometry = new GeometryGroup();
+                var majorGeometry = new GeometryGroup();
+                if (showGrid)
+                {
+                    var interval = (long)tile.WidthKnots * tile.HeightKnots <= 2_000_000 ? 1 : 5;
+                    for (var x = 0; x <= tile.WidthKnots; x += interval)
+                    {
+                        var globalX = tile.StartX + x;
+                        var isMajor = globalX % 10 == 0;
+                        if (isMajor && showTenGrid)
+                            majorGeometry.Children.Add(new LineGeometry(new Point(x, 0), new Point(x, tile.HeightKnots)));
+                        else
+                            minorGeometry.Children.Add(new LineGeometry(new Point(x, 0), new Point(x, tile.HeightKnots)));
+                    }
+                    for (var y = 0; y <= tile.HeightKnots; y += interval)
+                    {
+                        var globalY = tile.StartY + y;
+                        var isMajor = globalY % 10 == 0;
+                        if (isMajor && showTenGrid)
+                            majorGeometry.Children.Add(new LineGeometry(new Point(0, y), new Point(tile.WidthKnots, y)));
+                        else
+                            minorGeometry.Children.Add(new LineGeometry(new Point(0, y), new Point(tile.WidthKnots, y)));
+                    }
+                }
+                else if (showTenGrid)
+                {
+                    for (var x = 0; x <= tile.WidthKnots; x++)
+                        if ((tile.StartX + x) % 10 == 0)
+                            majorGeometry.Children.Add(new LineGeometry(new Point(x, 0), new Point(x, tile.HeightKnots)));
+                    for (var y = 0; y <= tile.HeightKnots; y++)
+                        if ((tile.StartY + y) % 10 == 0)
+                            majorGeometry.Children.Add(new LineGeometry(new Point(0, y), new Point(tile.WidthKnots, y)));
+                }
+
+                if (minorGeometry.Children.Count > 0)
+                    drawing.Children.Add(new GeometryDrawing(null,
+                        new Pen(new SolidColorBrush(Color.FromArgb(80, 35, 35, 35)), 0.035), minorGeometry));
+                if (majorGeometry.Children.Count > 0)
+                    drawing.Children.Add(new GeometryDrawing(null,
+                        new Pen(new SolidColorBrush(Color.FromArgb(190, 15, 15, 15)), 0.12), majorGeometry));
             }
             var registration = new GeometryGroup();
             var markLength = Math.Max(2, Math.Min(tile.WidthKnots, tile.HeightKnots) * 0.015);
@@ -220,7 +254,10 @@ public sealed class CarpetPrintPreviewWindow : Window
 
             document.Blocks.Add(new Paragraph(new Run(
                 $"مقیاس: {options.ScalePercent:0.##}% | اندازهٔ قطعه: {tile.WidthKnots} × {tile.HeightKnots} گره | " +
-                $"مبدأ قطعه: X={tile.StartX + 1}, Y={tile.StartY + 1} | هم‌پوشانی: {options.OverlapMillimeters:0.##} mm"))
+                $"ستون‌های گره: {tile.StartX + 1} تا {tile.StartX + tile.WidthKnots} | " +
+                $"ردیف‌های گره: {tile.StartY + 1} تا {tile.StartY + tile.HeightKnots} | " +
+                $"بلوک‌های ۱۰تایی از ستون {(tile.StartX / 10) + 1} و ردیف {(tile.StartY / 10) + 1} | " +
+                $"هم‌پوشانی: {options.OverlapMillimeters:0.##} mm"))
             {
                 FontSize = 7,
                 Foreground = Brushes.DimGray,
