@@ -1,0 +1,281 @@
+namespace PersianCarpetStudio.Core;
+
+public sealed record CarpetToolpathOptimizationOptions
+{
+    /// <summary>Machine stitch speed in millimetres per second.</summary>
+    public double StitchSpeedMmPerSecond { get; init; } = 120;
+
+    /// <summary>Non-stitching travel speed in millimetres per second.</summary>
+    public double TravelSpeedMmPerSecond { get; init; } = 500;
+
+    /// <summary>Local 2-opt improvement passes. Set to zero to use greedy ordering only.</summary>
+    public int TwoOptPasses { get; init; } = 2;
+
+    /// <summary>2-opt is disabled above this path count to keep preview latency bounded.</summary>
+    public int TwoOptPathLimit { get; init; } = 120;
+
+    /// <summary>For very large jobs, keep the input order instead of doing quadratic greedy search.</summary>
+    public int MaximumGreedyPathCount { get; init; } = 3000;
+
+    /// <summary>Machine starting position in knot-grid coordinates.</summary>
+    public CarpetVectorPoint StartPointKnots { get; init; } = new(0, 0);
+}
+
+public sealed record CarpetToolpathOptimizationResult(
+    IReadOnlyList<CarpetVectorPath> Paths,
+    double BeforeTravelLengthMm,
+    double AfterTravelLengthMm,
+    double StitchingLengthMm,
+    double BeforeProductionTimeSeconds,
+    double AfterProductionTimeSeconds,
+    double OptimizationPercentage,
+    bool OrderingApplied,
+    bool TwoOptApplied,
+    bool SearchSkippedForPerformance);
+
+/// <summary>
+/// Reorders paths to reduce non-stitching travel. Open paths may be reversed and
+/// closed contours may be rotated to a nearer start vertex without changing winding.
+/// The objective estimates production time from stitch length, travel length and speeds.
+/// </summary>
+public static class CarpetToolpathOptimizer
+{
+    private sealed record RouteMeasurement(
+        IReadOnlyList<CarpetVectorPath> OrientedPaths,
+        double TravelLengthMm,
+        double StitchingLengthMm,
+        double ProductionTimeSeconds);
+
+    public static CarpetToolpathOptimizationResult Optimize(
+        IReadOnlyList<CarpetVectorPath> paths,
+        CarpetDensity density,
+        CarpetToolpathOptimizationOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(density);
+        options ??= new CarpetToolpathOptimizationOptions();
+        ValidateOptions(options);
+
+        if (paths.Any(path => path is null))
+            throw new ArgumentException("The path collection cannot contain null entries.", nameof(paths));
+
+        var xMillimetersPerKnot = 70d / density.Horizontal;
+        var yMillimetersPerKnot = 70d / density.Vertical;
+        var identityOrder = Enumerable.Range(0, paths.Count).ToArray();
+        var before = Measure(paths, identityOrder, options.StartPointKnots,
+            xMillimetersPerKnot, yMillimetersPerKnot, options, cancellationToken);
+
+        var searchSkipped = paths.Count > options.MaximumGreedyPathCount;
+        var order = searchSkipped
+            ? identityOrder
+            : BuildGreedyOrder(paths, options.StartPointKnots,
+                xMillimetersPerKnot, yMillimetersPerKnot, cancellationToken);
+
+        var best = Measure(paths, order, options.StartPointKnots,
+            xMillimetersPerKnot, yMillimetersPerKnot, options, cancellationToken);
+        var orderingApplied = !searchSkipped &&
+                              best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
+        if (!orderingApplied)
+        {
+            order = identityOrder;
+            best = before;
+        }
+
+        var twoOptApplied = false;
+        if (orderingApplied && paths.Count >= 3 && paths.Count <= options.TwoOptPathLimit)
+        {
+            for (var pass = 0; pass < options.TwoOptPasses; pass++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var improvedThisPass = false;
+                for (var first = 0; first < order.Length - 1; first++)
+                for (var last = first + 1; last < order.Length; last++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var candidateOrder = (int[])order.Clone();
+                    Array.Reverse(candidateOrder, first, last - first + 1);
+                    var candidate = Measure(paths, candidateOrder, options.StartPointKnots,
+                        xMillimetersPerKnot, yMillimetersPerKnot, options, cancellationToken);
+                    if (candidate.ProductionTimeSeconds + 1e-9 >= best.ProductionTimeSeconds) continue;
+                    order = candidateOrder;
+                    best = candidate;
+                    improvedThisPass = true;
+                    twoOptApplied = true;
+                }
+
+                if (!improvedThisPass) break;
+            }
+        }
+
+        var percentage = before.ProductionTimeSeconds <= 0
+            ? 0
+            : Math.Max(0, (before.ProductionTimeSeconds - best.ProductionTimeSeconds) /
+                         before.ProductionTimeSeconds * 100);
+
+        return new CarpetToolpathOptimizationResult(
+            best.OrientedPaths,
+            before.TravelLengthMm,
+            best.TravelLengthMm,
+            best.StitchingLengthMm,
+            before.ProductionTimeSeconds,
+            best.ProductionTimeSeconds,
+            percentage,
+            orderingApplied,
+            twoOptApplied,
+            searchSkipped);
+    }
+
+    private static void ValidateOptions(CarpetToolpathOptimizationOptions options)
+    {
+        if (!double.IsFinite(options.StitchSpeedMmPerSecond) || options.StitchSpeedMmPerSecond <= 0)
+            throw new ArgumentOutOfRangeException(nameof(options.StitchSpeedMmPerSecond));
+        if (!double.IsFinite(options.TravelSpeedMmPerSecond) || options.TravelSpeedMmPerSecond <= 0)
+            throw new ArgumentOutOfRangeException(nameof(options.TravelSpeedMmPerSecond));
+        if (options.TwoOptPasses is < 0 or > 5)
+            throw new ArgumentOutOfRangeException(nameof(options.TwoOptPasses));
+        if (options.TwoOptPathLimit is < 1 or > 512)
+            throw new ArgumentOutOfRangeException(nameof(options.TwoOptPathLimit));
+        if (options.MaximumGreedyPathCount is < 1 or > 10000)
+            throw new ArgumentOutOfRangeException(nameof(options.MaximumGreedyPathCount));
+        if (!double.IsFinite(options.StartPointKnots.X) || !double.IsFinite(options.StartPointKnots.Y))
+            throw new ArgumentOutOfRangeException(nameof(options.StartPointKnots));
+    }
+
+    private static int[] BuildGreedyOrder(
+        IReadOnlyList<CarpetVectorPath> paths,
+        CarpetVectorPoint start,
+        double xScale,
+        double yScale,
+        CancellationToken cancellationToken)
+    {
+        var remaining = new bool[paths.Count];
+        Array.Fill(remaining, true);
+        var order = new int[paths.Count];
+        var current = start;
+
+        for (var step = 0; step < paths.Count; step++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var bestIndex = -1;
+            var bestDistance = double.PositiveInfinity;
+            for (var index = 0; index < paths.Count; index++)
+            {
+                if (!remaining[index]) continue;
+                var distance = DistanceToEntry(paths[index], current, xScale, yScale);
+                if (distance + 1e-9 < bestDistance)
+                {
+                    bestDistance = distance;
+                    bestIndex = index;
+                }
+            }
+
+            if (bestIndex < 0) throw new InvalidOperationException("The path ordering search lost a remaining path.");
+            order[step] = bestIndex;
+            remaining[bestIndex] = false;
+            current = OrientPath(paths[bestIndex], current, xScale, yScale).Points[^1];
+        }
+
+        return order;
+    }
+
+    private static double DistanceToEntry(CarpetVectorPath path, CarpetVectorPoint current,
+        double xScale, double yScale)
+    {
+        var points = path.Points;
+        if (path.IsClosed)
+        {
+            var uniqueCount = points.Count > 1 && points[0] == points[^1] ? points.Count - 1 : points.Count;
+            var best = double.PositiveInfinity;
+            for (var index = 0; index < uniqueCount; index++)
+                best = Math.Min(best, Distance(current, points[index], xScale, yScale));
+            return best;
+        }
+
+        return Math.Min(
+            Distance(current, points[0], xScale, yScale),
+            Distance(current, points[^1], xScale, yScale));
+    }
+
+    private static RouteMeasurement Measure(
+        IReadOnlyList<CarpetVectorPath> paths,
+        IReadOnlyList<int> order,
+        CarpetVectorPoint start,
+        double xScale,
+        double yScale,
+        CarpetToolpathOptimizationOptions options,
+        CancellationToken cancellationToken)
+    {
+        var oriented = new List<CarpetVectorPath>(order.Count);
+        var current = start;
+        var travelLength = 0d;
+        var stitchingLength = 0d;
+
+        foreach (var index in order)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var path = OrientPath(paths[index], current, xScale, yScale);
+            var first = path.Points[0];
+            travelLength += Distance(current, first, xScale, yScale);
+            stitchingLength += GetLengthMm(path, xScale, yScale);
+            current = path.Points[^1];
+            oriented.Add(path);
+        }
+
+        var productionTime =
+            stitchingLength / options.StitchSpeedMmPerSecond +
+            travelLength / options.TravelSpeedMmPerSecond;
+        return new RouteMeasurement(oriented.AsReadOnly(), travelLength, stitchingLength, productionTime);
+    }
+
+    private static CarpetVectorPath OrientPath(
+        CarpetVectorPath path,
+        CarpetVectorPoint current,
+        double xScale,
+        double yScale)
+    {
+        var source = path.Points;
+        if (path.IsClosed)
+        {
+            var uniqueCount = source.Count > 1 && source[0] == source[^1] ? source.Count - 1 : source.Count;
+            var bestIndex = 0;
+            var bestDistance = double.PositiveInfinity;
+            for (var index = 0; index < uniqueCount; index++)
+            {
+                var distance = Distance(current, source[index], xScale, yScale);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    bestIndex = index;
+                }
+            }
+
+            var rotated = new List<CarpetVectorPoint>(uniqueCount + 1);
+            for (var offset = 0; offset < uniqueCount; offset++)
+                rotated.Add(source[(bestIndex + offset) % uniqueCount]);
+            rotated.Add(rotated[0]);
+            return new CarpetVectorPath(path.PaletteIndex, path.Kind, true, rotated);
+        }
+
+        var reverse = Distance(current, source[^1], xScale, yScale) <
+                      Distance(current, source[0], xScale, yScale);
+        return new CarpetVectorPath(path.PaletteIndex, path.Kind, false,
+            reverse ? source.Reverse() : source);
+    }
+
+    private static double GetLengthMm(CarpetVectorPath path, double xScale, double yScale)
+    {
+        var length = 0d;
+        for (var index = 1; index < path.Points.Count; index++)
+            length += Distance(path.Points[index - 1], path.Points[index], xScale, yScale);
+        return length;
+    }
+
+    private static double Distance(CarpetVectorPoint first, CarpetVectorPoint second,
+        double xScale, double yScale)
+    {
+        var dx = (second.X - first.X) * xScale;
+        var dy = (second.Y - first.Y) * yScale;
+        return Math.Sqrt(dx * dx + dy * dy);
+    }
+}
