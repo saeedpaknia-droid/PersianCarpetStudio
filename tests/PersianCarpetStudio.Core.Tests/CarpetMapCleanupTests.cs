@@ -88,7 +88,7 @@ public sealed class CarpetMapCleanupTests
 
         Assert.Equal(new[] { 2, 1, 2 }, result.Grid.ToArray());
         Assert.Equal(new[] { 1, 2, 2 }, grid.ToArray());
-        Assert.Equal(1, result.ChangedKnotCount);
+        Assert.Equal(2, result.ChangedKnotCount);
     }
     [Fact]
     public void ApplyNeighborFilter_FourWayUsesOnlyOrthogonalNeighbors()
