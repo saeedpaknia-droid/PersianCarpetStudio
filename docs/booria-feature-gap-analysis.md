@@ -160,4 +160,22 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 - This is a geometry/material input model for the next 3D rendering stage. It is not yarn-fiber physics, a loom simulator, or proof of physical double-pile behavior.
 - Added tests for Pile/Loop/DoublePile height mapping, coverage totals, min/max height, missing profiles, invalid values and source immutability.
 - Implementation commits: `8142917331df170306d03e88292e10fab0c3e32f` and `2d89febbdc6c11579f8affdfd8ee4ba1126225ef`.
-- Desktop integration and CI validation for these new files are still pending.
+- The per-palette WPF profile editor and 3D preview integration are now connected; CI passed for the UI wiring on the validated commit.
+
+
+### Multi-layer Border Wizard
+
+- Added `CarpetBorderWizard` to create up to 32 ordered rectangular color bands on a copy of the indexed knot grid.
+- Supports any combination of top, bottom, left and right sides, independently selected palette colors and optional preservation of corner regions for partial frames.
+- Rejects invalid palette indices, invalid side flags, empty/oversized layer lists and bands that consume the map dimensions.
+- The WPF production-tools tab exposes three editable layers, per-layer width and color, side selection and corner preservation.
+- This is a geometric band builder. It does not yet synthesize ornamental border motifs or automatically design bespoke corner ornaments.
+
+### Indexed motif tiling and repeat
+
+- Added `CarpetPatternRepeater` to tile the active indexed map into a larger design with 1–64 columns and rows.
+- Supports horizontal/vertical knot gaps, explicit gap palette color, alternating horizontal/vertical mirroring and half-motif-width staggering on alternate rows.
+- Copies palette indices exactly, validates all source indices against the active palette and never mutates the source grid.
+- Added tests for exact tiling, both mirror axes, explicit gaps, staggered rows, invalid counts and invalid palette indices.
+- Integrated a WPF “تکرار نقش” tab into the production tools so the operator can build the repeated map from the active document.
+- This treats the current document as the motif source; a persistent searchable motif-library browser and dedicated motif asset format remain future work.
