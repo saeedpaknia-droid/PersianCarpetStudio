@@ -347,7 +347,7 @@ public static class CarpetVectorizer
         CancellationToken cancellationToken)
     {
         var remaining = new HashSet<int>(component);
-        var spiralPoints = new List<CarpetVectorPoint>();
+        CarpetVectorPoint? previousLoopEnd = null;
         var layerLimit = Math.Min(grid.Width, grid.Height);
 
         for (var layer = 0; layer < layerLimit && remaining.Count > 0; layer++)
@@ -360,7 +360,6 @@ public static class CarpetVectorizer
             while (unvisited.Count > 0)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var current = spiralPoints.Count == 0 ? (CarpetVectorPoint?)null : spiralPoints[^1];
                 var bestLoopIndex = 0;
                 var bestStartIndex = 0;
                 var bestDistance = double.PositiveInfinity;
@@ -372,11 +371,11 @@ public static class CarpetVectorizer
                     for (var pointIndex = 0; pointIndex < uniqueCount; pointIndex++)
                     {
                         var point = loop[pointIndex];
-                        if (current is null)
+                        if (previousLoopEnd is null)
                         {
-                            if (point.Y < unvisited[bestLoopIndex][bestStartIndex].Y ||
-                                (point.Y == unvisited[bestLoopIndex][bestStartIndex].Y &&
-                                 point.X < unvisited[bestLoopIndex][bestStartIndex].X))
+                            var currentBest = unvisited[bestLoopIndex][bestStartIndex];
+                            if (point.Y < currentBest.Y ||
+                                (point.Y == currentBest.Y && point.X < currentBest.X))
                             {
                                 bestLoopIndex = loopIndex;
                                 bestStartIndex = pointIndex;
@@ -384,7 +383,7 @@ public static class CarpetVectorizer
                             continue;
                         }
 
-                        var distance = SquaredDistance(current.Value, point);
+                        var distance = SquaredDistance(previousLoopEnd.Value, point);
                         if (distance < bestDistance)
                         {
                             bestDistance = distance;
@@ -394,15 +393,17 @@ public static class CarpetVectorizer
                     }
                 }
 
+                // Keep every contour as its own closed path. Joining nested loops into one
+                // polyline would turn the connector between rings into an unintended stitch.
                 var selected = unvisited[bestLoopIndex];
                 var count = selected.Count - 1;
+                var orderedPoints = new List<CarpetVectorPoint>(count + 1);
                 for (var offset = 0; offset < count; offset++)
-                {
-                    var index = (bestStartIndex + offset) % count;
-                    var point = selected[index];
-                    if (spiralPoints.Count == 0 || spiralPoints[^1] != point)
-                        spiralPoints.Add(point);
-                }
+                    orderedPoints.Add(selected[(bestStartIndex + offset) % count]);
+                orderedPoints.Add(orderedPoints[0]);
+                output.Add(new CarpetVectorPath(
+                    colorIndex, CarpetVectorPathKind.Fill, true, orderedPoints));
+                previousLoopEnd = orderedPoints[^1];
                 unvisited.RemoveAt(bestLoopIndex);
             }
 
@@ -422,9 +423,6 @@ public static class CarpetVectorizer
             if (inner.Count == remaining.Count) break;
             remaining = inner;
         }
-
-        if (spiralPoints.Count >= 2)
-            output.Add(new CarpetVectorPath(colorIndex, CarpetVectorPathKind.Fill, false, spiralPoints));
     }
 
     private static double SquaredDistance(CarpetVectorPoint first, CarpetVectorPoint second)
