@@ -139,3 +139,5 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 - The print preview can show a compact per-page color table with swatches, palette indices, knot counts, percentages and RGB hex values. This lets a weaver prepare yarn for each physical sheet rather than relying only on the whole-carpet legend.
 - Added A3 paper preset and adjustable print margins alongside A4 / Letter, portrait / landscape, scale and overlap controls.
 - Added tests for crop-local color accounting, percentages and out-of-map tile rejection.
+
+- Every poster sheet now includes a nominal 50 mm calibration ruler. Before production use, print at 100% / actual size and measure this bar; adjust printer-driver scaling if it is not exactly 50 mm.
