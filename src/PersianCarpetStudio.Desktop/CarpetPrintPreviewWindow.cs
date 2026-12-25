@@ -295,15 +295,12 @@ public sealed class CarpetPrintPreviewWindow : Window
         });
 
         var table = new Table { CellSpacing = 0 };
-        table.Columns.Add(new TableColumn { Width = new GridLength(28) });
-        table.Columns.Add(new TableColumn { Width = new GridLength(52) });
-        table.Columns.Add(new TableColumn { Width = new GridLength(62) });
-        table.Columns.Add(new TableColumn { Width = new GridLength(55) });
-        table.Columns.Add(new TableColumn { Width = new GridLength(62) });
+        foreach (var width in new[] { 22d, 32d, 72d, 48d, 48d, 48d, 48d, 38d })
+            table.Columns.Add(new TableColumn { Width = new GridLength(width) });
         var group = new TableRowGroup();
         table.RowGroups.Add(group);
-        var header = new TableRow();
-        foreach (var label in new[] { "رنگ", "اندیس", "تعداد", "درصد", "کد" })
+        var header = new TableRow { IsHeader = true };
+        foreach (var label in new[] { "رنگ", "اندیس", "جنس نخ", "تعداد گره", "مصرف g", "موجودی g", "خرید g", "درصد" })
             header.Cells.Add(new TableCell(new Paragraph(new Run(label)))
             {
                 FontWeight = FontWeights.Bold,
@@ -324,9 +321,29 @@ public sealed class CarpetPrintPreviewWindow : Window
                 Padding = new Thickness(2)
             });
             row.Cells.Add(new TableCell(new Paragraph(new Run(usage.PaletteIndex.ToString(CultureInfo.InvariantCulture)))));
-            row.Cells.Add(new TableCell(new Paragraph(new Run(usage.KnotCount.ToString("N0", CultureInfo.InvariantCulture)))));
+
+            if (carpet.YarnProfiles.TryGetValue(usage.PaletteIndex, out var profile))
+            {
+                var grams = usage.KnotCount * profile.GramsPerThousandKnots / 1000d;
+                var stock = YarnStockLedger.GetBalance(
+                    profile.InventoryGrams, carpet.YarnStockMovements, usage.PaletteIndex);
+                var purchase = Math.Max(0, grams - stock);
+                row.Cells.Add(new TableCell(new Paragraph(new Run(profile.MaterialName))));
+                row.Cells.Add(new TableCell(new Paragraph(new Run(usage.KnotCount.ToString("N0", CultureInfo.InvariantCulture)))));
+                row.Cells.Add(new TableCell(new Paragraph(new Run(grams.ToString("0.##", CultureInfo.InvariantCulture)))));
+                row.Cells.Add(new TableCell(new Paragraph(new Run(stock.ToString("0.##", CultureInfo.InvariantCulture)))));
+                row.Cells.Add(new TableCell(new Paragraph(new Run(purchase.ToString("0.##", CultureInfo.InvariantCulture)))));
+            }
+            else
+            {
+                row.Cells.Add(new TableCell(new Paragraph(new Run("بدون کالیبراسیون"))));
+                row.Cells.Add(new TableCell(new Paragraph(new Run(usage.KnotCount.ToString("N0", CultureInfo.InvariantCulture)))));
+                row.Cells.Add(new TableCell(new Paragraph(new Run("—"))));
+                row.Cells.Add(new TableCell(new Paragraph(new Run("—"))));
+                row.Cells.Add(new TableCell(new Paragraph(new Run("—"))));
+            }
+
             row.Cells.Add(new TableCell(new Paragraph(new Run(usage.Percentage.ToString("0.##", CultureInfo.InvariantCulture) + "%"))));
-            row.Cells.Add(new TableCell(new Paragraph(new Run($"#{usage.Color.Red:X2}{usage.Color.Green:X2}{usage.Color.Blue:X2}"))));
             foreach (var cell in row.Cells)
             {
                 cell.FontSize = 7;
@@ -335,6 +352,16 @@ public sealed class CarpetPrintPreviewWindow : Window
             group.Rows.Add(row);
         }
         document.Blocks.Add(table);
+        if (analysis.Colors.Any(usage => !carpet.YarnProfiles.ContainsKey(usage.PaletteIndex)))
+        {
+            document.Blocks.Add(new Paragraph(new Run(
+                "توجه: برای رنگ‌های فاقد کالیبراسیون نخ، مقدار مصرف و خرید محاسبه نشده است."))
+            {
+                FontSize = 7,
+                Foreground = Brushes.DarkRed,
+                Margin = new Thickness(0, 2, 0, 0)
+            });
+        }
     }
 
     private static void AddColorLegend(FlowDocument document, CarpetDocument carpet)
