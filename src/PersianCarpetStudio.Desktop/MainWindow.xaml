@@ -53,6 +53,7 @@
                     <Button Content="Redo" Click="Redo_Click"/>
                     <Button Content="3D preview" Click="Preview3D_Click"/>
                     <Button Content="Analyze map" Click="Analyze_Click"/>
+                    <Button Content="Production tools / RoboTuft" Click="ProductionTools_Click"/>
                 </WrapPanel>
             </Border>
         </StackPanel>
