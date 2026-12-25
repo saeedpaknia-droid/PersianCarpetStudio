@@ -29,6 +29,8 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _fillAngle = new() { Text = "45" };
     private readonly TextBox _stitchSpeed = new() { Text = "120" };
     private readonly TextBox _travelSpeed = new() { Text = "500" };
+    private readonly TextBox _manualPolylinePoints = new() { Text = "0,0; 10,0; 10,10" };
+    private readonly CheckBox _manualPolylineClosed = new() { Content = "بستن مسیر چندخطی", IsChecked = false };
     private readonly TextBox _machineOriginX = new() { Text = "0" };
     private readonly TextBox _machineOriginY = new() { Text = "0" };
     private readonly TextBox _machineWidth = new() { Text = "1000" };
@@ -365,6 +367,10 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("مسیر دوم برای اتصال", _joinPathIndex));
         panel.Children.Add(Field("حداکثر فاصله برای اتصال (گره)", _joinGap));
         panel.Children.Add(Field("تلرانس ساده‌سازی (گره)", _simplifyTolerance));
+        AddHeading(panel, "ترسیم دستی چندخطی");
+        AddNote(panel, "نقاط را به شکل x,y و با جداکنندهٔ نقطه‌ویرگول وارد کنید؛ مختصات در فضای گره و با مبدأ گوشهٔ بالا-چپ است.");
+        panel.Children.Add(Field("نقاط مسیر (x,y; x,y; ...)", _manualPolylinePoints));
+        panel.Children.Add(_manualPolylineClosed);
 
         AddEnumItems(_vectorMode,
         [
@@ -382,6 +388,7 @@ public sealed class CarpetProductionToolsWindow : Window
 
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
         actions.Children.Add(CreateButton("ساخت مسیرها", Vectorize_Click));
+        actions.Children.Add(CreateButton("افزودن مسیر چندخطی دستی", AddManualPolyline_Click));
         actions.Children.Add(CreateButton("اندازه‌گیری دقیق مسیرها", MeasureVectorPaths_Click));
         actions.Children.Add(CreateButton("تحلیل گراف مسیرها", AnalyzeVectorGraph_Click));
         actions.Children.Add(CreateButton("بهینه‌سازی ترتیب حرکت", Optimize_Click));
@@ -1984,6 +1991,51 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OperationCanceledException)
         {
             ShowError("خطا در برداری‌سازی", exception);
+        }
+    }
+
+    private void AddManualPolyline_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var rawPoints = _manualPolylinePoints.Text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (rawPoints.Length is < 2 or > 100_000)
+                throw new ArgumentException("مسیر باید دست‌کم دو نقطه و حداکثر ۱۰۰ هزار نقطه داشته باشد.");
+
+            var points = new List<CarpetVectorPoint>(rawPoints.Length + 1);
+            foreach (var rawPoint in rawPoints)
+            {
+                var coordinates = rawPoint.Split(',', StringSplitOptions.TrimEntries);
+                if (coordinates.Length != 2 ||
+                    !double.TryParse(coordinates[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x) ||
+                    !double.TryParse(coordinates[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) ||
+                    !double.IsFinite(x) || !double.IsFinite(y) ||
+                    x < 0 || x > _document.Grid.Width || y < 0 || y > _document.Grid.Height)
+                    throw new ArgumentException($"مختصات «{rawPoint}» نامعتبر یا خارج از محدودهٔ نقشه است.");
+
+                points.Add(new CarpetVectorPoint(x, y));
+            }
+
+            var isClosed = _manualPolylineClosed.IsChecked == true;
+            if (isClosed && points[^1] != points[0])
+                points.Add(points[0]);
+            if (isClosed && points.Distinct().Count() < 3)
+                throw new ArgumentException("مسیر بسته باید دست‌کم سه رأس متمایز داشته باشد.");
+
+            var paletteIndex = SelectedInt(_vectorColor);
+            var kind = isClosed ? CarpetVectorPathKind.Outline : CarpetVectorPathKind.Centerline;
+            var path = new CarpetVectorPath(paletteIndex, kind, isClosed, points);
+            _vectorPaths = _vectorPaths.Append(path).ToArray();
+            RefreshVectorPathSelectors();
+            _vectorResult.Text =
+                $"مسیر چندخطی دستی اضافه شد: {points.Count:N0} نقطه، رنگ پالت {paletteIndex}، " +
+                (isClosed ? "کانتور بسته." : "مسیر باز.") +
+                $" تعداد کل مسیرها: {_vectorPaths.Count:N0}.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or FormatException)
+        {
+            _vectorResult.Text = exception.Message;
+            ShowError("ترسیم چندخطی ناموفق بود", exception);
         }
     }
 
