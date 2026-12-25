@@ -19,7 +19,8 @@ public sealed class CarpetPrintPreviewWindow : Window
     private readonly TextBox _overlap = new() { Text = "5", Width = 48, Margin = new Thickness(4) };
     private readonly CheckBox _landscape = new() { Content = "افقی", Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _grid = new() { Content = "نمایش شبکهٔ گره‌ها", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _legend = new() { Content = "راهنمای رنگ", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _legend = new() { Content = "راهنمای کلی رنگ", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _tileLegend = new() { Content = "مصرف رنگ هر صفحه", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
 
     public CarpetPrintPreviewWindow(CarpetDocument carpet)
     {
@@ -65,6 +66,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         toolbar.Children.Add(_landscape);
         toolbar.Children.Add(_grid);
         toolbar.Children.Add(_legend);
+        toolbar.Children.Add(_tileLegend);
         toolbar.Children.Add(updateButton);
         toolbar.Children.Add(printButton);
         toolbar.Children.Add(closeButton);
@@ -105,7 +107,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         {
             var options = ReadOptions();
             var plan = CarpetPrintLayout.Plan(_carpet.Grid.Width, _carpet.Grid.Height, _carpet.Density, options);
-            _viewer.Document = BuildDocument(_carpet, options, plan, _grid.IsChecked == true, _legend.IsChecked == true);
+            _viewer.Document = BuildDocument(_carpet, options, plan, _grid.IsChecked == true, _legend.IsChecked == true, _tileLegend.IsChecked == true);
         }
         catch (Exception exception) when (exception is ArgumentException or OverflowException or InvalidOperationException)
         {
@@ -118,7 +120,8 @@ public sealed class CarpetPrintPreviewWindow : Window
         CarpetPrintLayoutOptions options,
         CarpetPrintLayoutResult plan,
         bool showGrid,
-        bool showLegend)
+        bool showLegend,
+        bool showTileLegend)
     {
         var source = CarpetRenderer.Render(carpet);
         source.Freeze();
@@ -214,6 +217,9 @@ public sealed class CarpetPrintPreviewWindow : Window
                 Foreground = Brushes.DimGray,
                 Margin = new Thickness(0, 4, 0, 0)
             });
+
+            if (showTileLegend)
+                AddTileColorLegend(document, carpet, tile);
         }
 
         if (showLegend)
@@ -227,6 +233,63 @@ public sealed class CarpetPrintPreviewWindow : Window
             new Point(x - length, y), new Point(x + length, y)));
         geometry.Children.Add(new LineGeometry(
             new Point(x, y - length), new Point(x, y + length)));
+    }
+
+    private static void AddTileColorLegend(
+        FlowDocument document,
+        CarpetDocument carpet,
+        CarpetPrintTile tile)
+    {
+        var analysis = CarpetPrintTileAnalyzer.Analyze(carpet, tile);
+        document.Blocks.Add(new Paragraph(new Run(
+            $"مصرف رنگ همین صفحه — {analysis.TotalKnots:N0} گره، {analysis.Colors.Count:N0} رنگ"))
+        {
+            FontSize = 8,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 3, 0, 2)
+        });
+
+        var table = new Table { CellSpacing = 0 };
+        table.Columns.Add(new TableColumn { Width = new GridLength(28) });
+        table.Columns.Add(new TableColumn { Width = new GridLength(52) });
+        table.Columns.Add(new TableColumn { Width = new GridLength(62) });
+        table.Columns.Add(new TableColumn { Width = new GridLength(55) });
+        table.Columns.Add(new TableColumn { Width = new GridLength(62) });
+        var group = new TableRowGroup();
+        table.RowGroups.Add(group);
+        var header = new TableRow();
+        foreach (var label in new[] { "رنگ", "اندیس", "تعداد", "درصد", "کد" })
+            header.Cells.Add(new TableCell(new Paragraph(new Run(label)))
+            {
+                FontWeight = FontWeights.Bold,
+                FontSize = 7,
+                Padding = new Thickness(2)
+            });
+        group.Rows.Add(header);
+
+        foreach (var usage in analysis.Colors)
+        {
+            var color = Color.FromArgb(usage.Color.Alpha, usage.Color.Red, usage.Color.Green, usage.Color.Blue);
+            var row = new TableRow();
+            row.Cells.Add(new TableCell(new Paragraph(new Run(" ")))
+            {
+                Background = new SolidColorBrush(color),
+                BorderBrush = Brushes.Gray,
+                BorderThickness = new Thickness(0.5),
+                Padding = new Thickness(2)
+            });
+            row.Cells.Add(new TableCell(new Paragraph(new Run(usage.PaletteIndex.ToString(CultureInfo.InvariantCulture)))));
+            row.Cells.Add(new TableCell(new Paragraph(new Run(usage.KnotCount.ToString("N0", CultureInfo.InvariantCulture)))));
+            row.Cells.Add(new TableCell(new Paragraph(new Run(usage.Percentage.ToString("0.##", CultureInfo.InvariantCulture) + "%"))));
+            row.Cells.Add(new TableCell(new Paragraph(new Run($"#{usage.Color.Red:X2}{usage.Color.Green:X2}{usage.Color.Blue:X2}"))));
+            foreach (var cell in row.Cells)
+            {
+                cell.FontSize = 7;
+                cell.Padding = new Thickness(2, 0, 2, 0);
+            }
+            group.Rows.Add(row);
+        }
+        document.Blocks.Add(table);
     }
 
     private static void AddColorLegend(FlowDocument document, CarpetDocument carpet)
