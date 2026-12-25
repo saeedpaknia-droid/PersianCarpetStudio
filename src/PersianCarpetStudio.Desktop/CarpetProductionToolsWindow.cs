@@ -205,6 +205,10 @@ public sealed class CarpetProductionToolsWindow : Window
     private KnotGrid? _savedMotifGrid;
     private string? _savedMotifName;
     private readonly TextBox _motifName = new() { Text = "نقش جدید" };
+    private readonly TextBox _motifCatalogDirectory = new();
+    private readonly TextBox _motifCatalogSearch = new();
+    private readonly ListBox _motifCatalogList = new() { MinHeight = 100, MaxHeight = 180 };
+    private readonly TextBlock _motifCatalogResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _motifLibraryResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _repeatColumns = new() { Text = "2" };
     private readonly TextBox _repeatRows = new() { Text = "2" };
@@ -1251,6 +1255,15 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("بارگذاری نقش از کتابخانه", LoadMotif_Click));
         panel.Children.Add(CreateButton("استفاده از نقشهٔ فعال به‌عنوان نقش", UseActiveMapAsMotif_Click));
         panel.Children.Add(ResultCard(_motifLibraryResult, "وضعیت کتابخانهٔ نقش"));
+        AddHeading(panel, "فهرست محلی و جست‌وجوی نقش‌ها");
+        AddNote(panel, "یک فایل نقش را از پوشهٔ موردنظر انتخاب کنید تا پوشه شناسایی شود. سپس فهرست فایل‌های pcmotif.json همان پوشه را جست‌وجو و از داخل همین پنجره بارگذاری کنید.");
+        panel.Children.Add(Field("مسیر پوشهٔ نقش‌ها", _motifCatalogDirectory));
+        panel.Children.Add(CreateButton("انتخاب پوشه با انتخاب یک فایل نقش", BrowseMotifCatalogFolder_Click));
+        panel.Children.Add(Field("جست‌وجو در نام نقش", _motifCatalogSearch));
+        panel.Children.Add(CreateButton("به‌روزرسانی فهرست", ScanMotifCatalog_Click));
+        panel.Children.Add(_motifCatalogList);
+        panel.Children.Add(CreateButton("بارگذاری نقش انتخاب‌شده", LoadCatalogMotif_Click));
+        panel.Children.Add(ResultCard(_motifCatalogResult, "نتیجهٔ فهرست نقش‌ها"));
         AddHeading(panel, "تنظیمات تکرار نقش");
         AddNote(panel, "اگر یک فایل نقش بارگذاری کرده باشید، همان نقش منبع تکرار خواهد بود؛ در غیر این صورت از نقشهٔ فعال استفاده می‌شود.");
         panel.Children.Add(Field("تعداد تکرار افقی (۱ تا ۶۴)", _repeatColumns));
@@ -1298,45 +1311,103 @@ public sealed class CarpetProductionToolsWindow : Window
                 Filter = "Persian Carpet motif (*.pcmotif.json;*.json)|*.pcmotif.json;*.json|All files (*.*)|*.*"
             };
             if (dialog.ShowDialog(this) != true) return;
-            var entry = CarpetMotifLibraryFile.Parse(File.ReadAllText(dialog.FileName));
-            var mergedColors = _document.Palette.ToArray().ToList();
-            var colorMap = new int[entry.Palette.Count];
-            for (var index = 0; index < entry.Palette.Count; index++)
-            {
-                var color = entry.Palette[index];
-                var mapped = mergedColors.IndexOf(color);
-                if (mapped < 0)
-                {
-                    if (mergedColors.Count >= CarpetPalette.MaximumWeavingColorCount)
-                        throw new InvalidOperationException("برای افزودن رنگ‌های نقش، ظرفیت ۲۵۶ رنگ پالت سند کافی نیست.");
-                    mapped = mergedColors.Count;
-                    mergedColors.Add(color);
-                }
-                colorMap[index] = mapped;
-            }
-
-            var mappedGrid = new KnotGrid(entry.Grid.Width, entry.Grid.Height);
-            for (var y = 0; y < entry.Grid.Height; y++)
-            for (var x = 0; x < entry.Grid.Width; x++)
-                mappedGrid.SetColorIndex(x, y, colorMap[entry.Grid.GetColorIndex(x, y)]);
-
-            var mergedPalette = new CarpetPalette(mergedColors);
-            if (mergedPalette.Count != _document.Palette.Count)
-            {
-                _document = RebuildDocument(_document.Grid, mergedPalette);
-                UpdatedDocument = _document;
-                RefreshPaletteControls();
-            }
-
-            _savedMotifGrid = mappedGrid;
-            _savedMotifName = entry.Name;
-            _motifName.Text = entry.Name;
-            _motifLibraryResult.Text = $"نقش «{entry.Name}» بارگذاری شد: {mappedGrid.Width:N0} × {mappedGrid.Height:N0} گره. {entry.Palette.Count} رنگ ذخیره‌شده با پالت سند تطبیق یافت؛ رنگ‌های جدید به انتهای پالت افزوده شدند.";
+            ApplyMotifEntry(CarpetMotifLibraryFile.Parse(File.ReadAllText(dialog.FileName)));
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OverflowException)
         {
             _motifLibraryResult.Text = exception.Message;
             ShowError("بارگذاری نقش ناموفق بود", exception);
+        }
+    }
+
+    private void ApplyMotifEntry(CarpetMotifLibraryEntry entry)
+    {
+        var mergedColors = _document.Palette.ToArray().ToList();
+        var colorMap = new int[entry.Palette.Count];
+        for (var index = 0; index < entry.Palette.Count; index++)
+        {
+            var color = entry.Palette[index];
+            var mapped = mergedColors.IndexOf(color);
+            if (mapped < 0)
+            {
+                if (mergedColors.Count >= CarpetPalette.MaximumWeavingColorCount)
+                    throw new InvalidOperationException("برای افزودن رنگ‌های نقش، ظرفیت ۲۵۶ رنگ پالت سند کافی نیست.");
+                mapped = mergedColors.Count;
+                mergedColors.Add(color);
+            }
+            colorMap[index] = mapped;
+        }
+
+        var mappedGrid = new KnotGrid(entry.Grid.Width, entry.Grid.Height);
+        for (var y = 0; y < entry.Grid.Height; y++)
+        for (var x = 0; x < entry.Grid.Width; x++)
+            mappedGrid.SetColorIndex(x, y, colorMap[entry.Grid.GetColorIndex(x, y)]);
+
+        var mergedPalette = new CarpetPalette(mergedColors);
+        if (mergedPalette.Count != _document.Palette.Count)
+        {
+            _document = RebuildDocument(_document.Grid, mergedPalette);
+            UpdatedDocument = _document;
+            RefreshPaletteControls();
+        }
+
+        _savedMotifGrid = mappedGrid;
+        _savedMotifName = entry.Name;
+        _motifName.Text = entry.Name;
+        _motifLibraryResult.Text = $"نقش «{entry.Name}» بارگذاری شد: {mappedGrid.Width:N0} × {mappedGrid.Height:N0} گره. {entry.Palette.Count} رنگ ذخیره‌شده با پالت سند تطبیق یافت؛ رنگ‌های جدید به انتهای پالت افزوده شدند.";
+    }
+
+    private void BrowseMotifCatalogFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Persian Carpet motif (*.pcmotif.json)|*.pcmotif.json",
+            Title = "یک فایل نقش از پوشهٔ کتابخانه انتخاب کنید"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        _motifCatalogDirectory.Text = Path.GetDirectoryName(dialog.FileName) ?? "";
+        ScanMotifCatalog_Click(sender, e);
+    }
+
+    private void ScanMotifCatalog_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var result = CarpetMotifCatalog.Scan(_motifCatalogDirectory.Text, _motifCatalogSearch.Text);
+            _motifCatalogList.Items.Clear();
+            foreach (var item in result.Items)
+                _motifCatalogList.Items.Add(new ListBoxItem
+                {
+                    Content = $"{item.Name} — {item.Width:N0} × {item.Height:N0} — {item.PaletteColorCount} رنگ",
+                    Tag = item
+                });
+            _motifCatalogResult.Text =
+                $"{result.Items.Count:N0} نقش پیدا شد؛ {result.Issues.Count:N0} فایل نامعتبر یا غیرقابل‌خواندن." +
+                (result.Issues.Count > 0 ? "\\n" + string.Join("\\n", result.Issues.Take(5).Select(issue => Path.GetFileName(issue.FilePath) + ": " + issue.Message)) : "");
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            _motifCatalogResult.Text = exception.Message;
+            ShowError("فهرست‌کردن نقش‌ها ناموفق بود", exception);
+        }
+    }
+
+    private void LoadCatalogMotif_Click(object sender, RoutedEventArgs e)
+    {
+        if (_motifCatalogList.SelectedItem is not ListBoxItem { Tag: CarpetMotifCatalogItem item })
+        {
+            _motifCatalogResult.Text = "ابتدا یک نقش از فهرست انتخاب کنید.";
+            return;
+        }
+        try
+        {
+            ApplyMotifEntry(CarpetMotifCatalog.Load(item));
+            _motifCatalogResult.Text = $"نقش «{item.Name}» از فهرست محلی بارگذاری شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OverflowException)
+        {
+            _motifCatalogResult.Text = exception.Message;
+            ShowError("بارگذاری نقش از فهرست ناموفق بود", exception);
         }
     }
 
