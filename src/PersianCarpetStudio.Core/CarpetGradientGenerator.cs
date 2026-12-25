@@ -5,7 +5,8 @@ public enum CarpetGradientDirection
     Horizontal,
     Vertical,
     Diagonal,
-    Radial
+    Radial,
+    Contour
 }
 
 public sealed record CarpetGradientResult(
@@ -70,6 +71,7 @@ public static class CarpetGradientGenerator
             grid.SetColorIndex(x, y, source.Grid.GetColorIndex(x, y));
 
         var changed = 0;
+        var maximumContourDepth = Math.Max(0, (Math.Min(region.Width, region.Height) - 1) / 2);
         var centerX = region.X + (region.Width - 1) / 2d;
         var centerY = region.Y + (region.Height - 1) / 2d;
         var maximumRadius = Math.Sqrt(
@@ -92,6 +94,10 @@ public static class CarpetGradientGenerator
                 CarpetGradientDirection.Radial => maximumRadius <= 1e-12
                     ? 0
                     : Math.Sqrt(Math.Pow(x - centerX, 2) + Math.Pow(y - centerY, 2)) / maximumRadius,
+                CarpetGradientDirection.Contour => maximumContourDepth == 0
+                    ? 0
+                    : Math.Min(Math.Min(x - region.X, region.RightExclusive - 1 - x),
+                        Math.Min(y - region.Y, region.BottomExclusive - 1 - y)) / (double)maximumContourDepth,
                 _ => throw new ArgumentOutOfRangeException(nameof(direction))
             };
             var step = Math.Clamp((int)Math.Round(t * (steps - 1), MidpointRounding.AwayFromZero), 0, steps - 1);
