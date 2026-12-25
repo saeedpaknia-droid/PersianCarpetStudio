@@ -504,7 +504,18 @@ public partial class MainWindow : Window
         PaletteValue.Text = _currentDocument.Palette.Count.ToString("N0");
         DensityValue.Text = $"{_currentDocument.Density.Horizontal:0.##} × {_currentDocument.Density.Vertical:0.##}";
         RegionCountValue.Text = $"Regions: {_regions.Count}";
+        RefreshWorkspaceIndicators();
         RefreshResizePreflight();
+    }
+
+    private void RefreshWorkspaceIndicators()
+    {
+        if (_currentDocument is null)
+            MapSizeStatusText.Text = "ابعاد: —";
+        else
+            MapSizeStatusText.Text = $"ابعاد: {_currentDocument.Grid.Width:N0} × {_currentDocument.Grid.Height:N0} گره";
+
+        ZoomStatusText.Text = $"بزرگ‌نمایی: {_zoomTransform.ScaleX:P0}";
     }
 
     private void RefreshResizePreflight()
@@ -1033,6 +1044,7 @@ public partial class MainWindow : Window
         var fitScale = Math.Clamp(Math.Min(widthScale, heightScale), 0.01, 16);
         _zoomTransform.ScaleX = fitScale;
         _zoomTransform.ScaleY = fitScale;
+        RefreshWorkspaceIndicators();
         StatusText.Text = $"Map fitted to viewport: {fitScale:P0}. Source knot indices are unchanged.";
     }
 
@@ -1045,6 +1057,7 @@ public partial class MainWindow : Window
         var next = Math.Clamp(value, 0.01, 16);
         _zoomTransform.ScaleX = next;
         _zoomTransform.ScaleY = next;
+        RefreshWorkspaceIndicators();
         StatusText.Text = $"Zoom: {next:P0}";
     }
 
@@ -1060,6 +1073,7 @@ public partial class MainWindow : Window
     {
         _zoomTransform.ScaleX = 1;
         _zoomTransform.ScaleY = 1;
+        RefreshWorkspaceIndicators();
         StatusText.Text = "Zoom reset to 100%.";
     }
 
