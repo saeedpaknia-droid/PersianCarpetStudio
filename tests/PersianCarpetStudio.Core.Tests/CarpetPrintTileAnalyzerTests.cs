@@ -35,11 +35,11 @@ public sealed class CarpetPrintTileAnalyzerTests
     {
         var palette = new CarpetPalette(
         [
-            new PaletteColor(255, 0, 0, 0),
-            new PaletteColor(255, 255, 0, 0),
-            new PaletteColor(255, 0, 255, 0)
+            new PaletteColor(0, 0, 0),
+            new PaletteColor(255, 0, 0),
+            new PaletteColor(0, 255, 0)
         ]);
-        var grid = new KnotGrid(4, 3, 0);
+        var grid = new KnotGrid(4, 3);
         grid.SetColorIndex(1, 0, 1);
         grid.SetColorIndex(2, 0, 1);
         grid.SetColorIndex(1, 1, 1);
