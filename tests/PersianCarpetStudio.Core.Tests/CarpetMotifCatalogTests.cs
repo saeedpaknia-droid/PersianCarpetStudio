@@ -24,6 +24,7 @@ public sealed class CarpetMotifCatalogTests
             Assert.Equal("گل و ترنج", filtered.Items[0].Name);
             Assert.Equal(3, filtered.Items[0].Width);
             Assert.Equal(2, filtered.Items[0].Height);
+            Assert.Equal(64, filtered.Items[0].ContentSha256.Length);
         }
         finally { Directory.Delete(folder, recursive: true); }
     }
@@ -66,6 +67,24 @@ public sealed class CarpetMotifCatalogTests
     }
 
     [Fact]
+    public void Load_RejectsContentChangedAfterScanEvenWhenMetadataIsUnchanged()
+    {
+        var folder = CreateFolder();
+        try
+        {
+            var path = WriteMotif(folder, "نمونه", 2, 3);
+            var item = Assert.Single(CarpetMotifCatalog.Scan(folder).Items);
+            WriteMotif(folder, "نمونه", 2, 3);
+
+            var error = Assert.Throws<InvalidDataException>(() => CarpetMotifCatalog.Load(item));
+
+            Assert.Contains("contents changed", error.Message);
+            Assert.Equal(path, item.FilePath);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
     public void Scan_RejectsMissingFolder()
     {
         Assert.Throws<DirectoryNotFoundException>(() =>
@@ -85,7 +104,7 @@ public sealed class CarpetMotifCatalogTests
         var grid = new KnotGrid(width, height);
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
-            grid.SetColorIndex(x, y, (x + y) % 2);
+            grid.SetColorIndex(x, y, (x + y + 1) % 2);
         var path = Path.Combine(folder, name + ".pcmotif.json");
         File.WriteAllText(path, CarpetMotifLibraryFile.Serialize(name, grid, palette));
         return Path.GetFullPath(path);
