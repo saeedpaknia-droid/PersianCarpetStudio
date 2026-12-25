@@ -1347,6 +1347,8 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("نام نقش برای ذخیره", _motifName));
         panel.Children.Add(CreateButton("ذخیرهٔ نقش فعلی در کتابخانه", SaveMotif_Click));
         panel.Children.Add(CreateButton("بارگذاری نقش از کتابخانه", LoadMotif_Click));
+        AddNote(panel, "برای واردکردن نمونه‌های تصویری کتابخانه‌های Booria، فایل PNG، BMP، JPEG یا TIFF را انتخاب کنید. تصویر با تطبیق ادراکی CIE Lab و اختیاری‌سازی خطای Floyd–Steinberg به پالت فعال تبدیل می‌شود؛ نقشهٔ اصلی تغییر نمی‌کند.");
+        panel.Children.Add(CreateButton("واردکردن نقش از تصویر", ImportRasterMotif_Click));
         panel.Children.Add(CreateButton("استفاده از نقشهٔ فعال به‌عنوان نقش", UseActiveMapAsMotif_Click));
         panel.Children.Add(ResultCard(_motifLibraryResult, "وضعیت کتابخانهٔ نقش"));
         AddHeading(panel, "فهرست محلی و جست‌وجوی نقش‌ها");
@@ -1411,6 +1413,65 @@ public sealed class CarpetProductionToolsWindow : Window
         {
             _motifLibraryResult.Text = exception.Message;
             ShowError("بارگذاری نقش ناموفق بود", exception);
+        }
+    }
+
+    private void ImportRasterMotif_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "انتخاب تصویر نقش برای تبدیل به نقشهٔ گره‌ای",
+            Filter = "Raster images|*.png;*.bmp;*.jpg;*.jpeg;*.tif;*.tiff|All files (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            BitmapImage bitmap;
+            using (var stream = File.OpenRead(dialog.FileName))
+            {
+                bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.StreamSource = stream;
+                bitmap.EndInit();
+                bitmap.Freeze();
+            }
+
+            var converted = new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
+            var width = converted.PixelWidth;
+            var height = converted.PixelHeight;
+            var stride = checked(width * 4);
+            var bgra = new byte[checked(stride * height)];
+            converted.CopyPixels(bgra, stride, 0);
+            var rgba = new byte[bgra.Length];
+            for (var index = 0; index < bgra.Length; index += 4)
+            {
+                rgba[index] = bgra[index + 2];
+                rgba[index + 1] = bgra[index + 1];
+                rgba[index + 2] = bgra[index];
+                rgba[index + 3] = bgra[index + 3];
+            }
+
+            var imported = CarpetRasterMotifImporter.ImportRgba(
+                width, height, rgba, _document.Palette,
+                new CarpetRasterMotifImportOptions { UseFloydSteinbergDithering = true });
+            _savedMotifGrid = imported.Grid;
+            _savedMotifName = Path.GetFileNameWithoutExtension(dialog.FileName);
+            _motifLibraryResult.Text =
+                $"تصویر «{_savedMotifName}» به نقش اندیس‌دار تبدیل شد: {width:N0} × {height:N0} گره. " +
+                $"میانگین اختلاف رنگ Delta E: {imported.MeanDeltaE76:0.##}؛ " +
+                $"بیشینه: {imported.MaximumDeltaE76:0.##}؛ " +
+                $"پیکسل شفاف: {imported.TransparentPixelCount:N0}. " +
+                "نقشهٔ اصلی دست‌نخورده ماند و تصویر به‌عنوان منبع تکرار نقش انتخاب شد.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+                                           ArgumentException or InvalidOperationException or
+                                           NotSupportedException or OverflowException or FormatException)
+        {
+            _motifLibraryResult.Text = exception.Message;
+            ShowError("واردکردن تصویر نقش ناموفق بود", exception);
         }
     }
 
