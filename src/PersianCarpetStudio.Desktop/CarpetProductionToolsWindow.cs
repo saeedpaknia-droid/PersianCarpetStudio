@@ -76,6 +76,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _neighborVotes = new() { Text = "5" };
     private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
     private CarpetColorDictionary? _colorDictionary;
+    private CarpetBorderTemplate? _borderTemplate;
     private readonly TextBlock _interopResult = new() { TextWrapping = TextWrapping.Wrap };
 
     private readonly TextBox _perspectiveTlX = new() { Text = "0" };
@@ -372,8 +373,10 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("ورود پالت از فایل PAL", ImportPalette_Click));
         panel.Children.Add(CreateButton("ذخیرهٔ پالت به فرمت PAL", ExportPalette_Click));
         panel.Children.Add(CreateButton("بارگذاری فرهنگ رنگ BCD", ImportColorDictionary_Click));
+        panel.Children.Add(CreateButton("ذخیرهٔ فرهنگ رنگ BCD", ExportColorDictionary_Click));
         panel.Children.Add(CreateButton("تطبیق نام رنگ‌های پالت", MatchColorDictionary_Click));
         panel.Children.Add(CreateButton("خواندن فرادادهٔ حاشیه BRD", ReadBorderMetadata_Click));
+        panel.Children.Add(CreateButton("ذخیرهٔ فرادادهٔ حاشیه BRD", ExportBorderMetadata_Click));
         panel.Children.Add(ResultCard(_interopResult, "وضعیت ورود و خروج"));
         return Tab("ورود / خروج Booria", panel);
     }
@@ -1206,6 +1209,60 @@ public sealed class CarpetProductionToolsWindow : Window
         _interopResult.Text = string.Join("\n", matches);
     }
 
+    private void ExportColorDictionary_Click(object sender, RoutedEventArgs e)
+    {
+        if (_colorDictionary is null)
+        {
+            _interopResult.Text = "ابتدا یک فرهنگ رنگ BCD را بارگذاری کنید.";
+            return;
+        }
+        var dialog = new SaveFileDialog
+        {
+            Title = "ذخیرهٔ فرهنگ رنگ Booria",
+            Filter = "Booria color dictionary (*.bcd)|*.bcd",
+            DefaultExt = ".bcd",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dialog.FileName, _colorDictionary.ToBooriaText(),
+                new System.Text.UTF8Encoding(false));
+            _interopResult.Text = $"فرهنگ رنگ با {_colorDictionary.Entries.Count} نام ذخیره شد: {dialog.FileName}";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            ShowError("ذخیرهٔ فرهنگ رنگ ناموفق بود", exception);
+        }
+    }
+
+    private void ExportBorderMetadata_Click(object sender, RoutedEventArgs e)
+    {
+        if (_borderTemplate is null)
+        {
+            _interopResult.Text = "ابتدا یک فایل BRD را بخوانید.";
+            return;
+        }
+        var dialog = new SaveFileDialog
+        {
+            Title = "ذخیرهٔ فرادادهٔ حاشیه Booria",
+            Filter = "Booria border metadata (*.brd)|*.brd",
+            DefaultExt = ".brd",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dialog.FileName, CarpetBorderTemplateReader.ToBooriaText(_borderTemplate),
+                new System.Text.UTF8Encoding(false));
+            _interopResult.Text = $"فرادادهٔ {_borderTemplate.Entries.Count} جزء حاشیه ذخیره شد: {dialog.FileName}";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError("ذخیرهٔ فرادادهٔ حاشیه ناموفق بود", exception);
+        }
+    }
+
     private void ReadBorderMetadata_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
@@ -1217,6 +1274,7 @@ public sealed class CarpetProductionToolsWindow : Window
         try
         {
             var template = CarpetBorderTemplateReader.ParseBooriaText(File.ReadAllText(dialog.FileName));
+            _borderTemplate = template;
             _interopResult.Text = $"اجزای حاشیه: {template.Entries.Count}\n" +
                 string.Join("\n", template.Entries.Select((entry, index) =>
                     $"{index}: رنگ {entry.ColorIndex}، اندازه {entry.Width}×{entry.Height}، فاصله {entry.Rest}، شفافیت {(entry.TransparencyEnabled ? "روشن" : "خاموش")}")) +
