@@ -105,6 +105,15 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _borderWidth3 = new() { Text = "1" };
     private readonly CheckBox _preserveBorderCorners = new() { Content = "حفظ نقش گوشه‌ها (در حاشیه‌های ناقص)", IsChecked = true };
     private readonly TextBlock _borderWizardResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _repeatColumns = new() { Text = "2" };
+    private readonly TextBox _repeatRows = new() { Text = "2" };
+    private readonly TextBox _repeatGapX = new() { Text = "0" };
+    private readonly TextBox _repeatGapY = new() { Text = "0" };
+    private readonly ComboBox _repeatGapColor = new();
+    private readonly CheckBox _repeatMirrorColumns = new() { Content = "آینه‌ای‌کردن ستون‌های زوج" };
+    private readonly CheckBox _repeatMirrorRows = new() { Content = "آینه‌ای‌کردن ردیف‌های زوج" };
+    private readonly CheckBox _repeatStaggerRows = new() { Content = "جابجایی نیم‌عرضی ردیف‌های زوج" };
+    private readonly TextBlock _patternRepeatResult = new() { TextWrapping = TextWrapping.Wrap };
 
     private readonly TextBox _perspectiveTlX = new() { Text = "0" };
     private readonly TextBox _perspectiveTlY = new() { Text = "0" };
@@ -177,6 +186,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateGradientTab());
         tabs.Items.Add(CreateCleanupTab());
         tabs.Items.Add(CreatePaperRemovalTab());
+        tabs.Items.Add(CreatePatternRepeatTab());
         tabs.Items.Add(CreateBorderWizardTab());
         tabs.Items.Add(CreateInteropTab());
         tabs.Items.Add(CreatePerspectiveTab());
@@ -440,6 +450,50 @@ public sealed class CarpetProductionToolsWindow : Window
         return Tab("حذف کاغذ شطرنجی", panel);
     }
 
+    private TabItem CreatePatternRepeatTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "کتابخانهٔ نقش — تکرار و چیدمان کاشی‌وار");
+        AddNote(panel, "کل نقشهٔ فعلی به‌عنوان یک قطعهٔ نقش در نظر گرفته می‌شود. تعداد تکرارها، فاصلهٔ بین قطعات، آینه‌سازی و جابه‌جایی ردیف‌ها را تنظیم کنید. رنگ‌ها با همان اندیس پالت حفظ می‌شوند و نتیجه به‌صورت نقشهٔ جدید ساخته می‌شود.");
+        panel.Children.Add(Field("تعداد تکرار افقی (۱ تا ۶۴)", _repeatColumns));
+        panel.Children.Add(Field("تعداد تکرار عمودی (۱ تا ۶۴)", _repeatRows));
+        panel.Children.Add(Field("فاصلهٔ افقی بین نقش‌ها (گره)", _repeatGapX));
+        panel.Children.Add(Field("فاصلهٔ عمودی بین نقش‌ها (گره)", _repeatGapY));
+        panel.Children.Add(Field("رنگ فاصله‌ها", _repeatGapColor));
+        panel.Children.Add(_repeatMirrorColumns);
+        panel.Children.Add(_repeatMirrorRows);
+        panel.Children.Add(_repeatStaggerRows);
+        panel.Children.Add(CreateButton("ساخت نقشهٔ تکرارشونده", RepeatPattern_Click));
+        panel.Children.Add(ResultCard(_patternRepeatResult, "گزارش تکرار نقش"));
+        return Tab("تکرار نقش", panel);
+    }
+
+    private void RepeatPattern_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!TryReadInt(_repeatColumns, "تعداد تکرار افقی", out var columns) ||
+                !TryReadInt(_repeatRows, "تعداد تکرار عمودی", out var rows) ||
+                !TryReadInt(_repeatGapX, "فاصلهٔ افقی", out var gapX) ||
+                !TryReadInt(_repeatGapY, "فاصلهٔ عمودی", out var gapY))
+                return;
+            var options = new CarpetPatternRepeatOptions(columns, rows, gapX, gapY,
+                _repeatMirrorColumns.IsChecked == true,
+                _repeatMirrorRows.IsChecked == true,
+                _repeatStaggerRows.IsChecked == true,
+                SelectedInt(_repeatGapColor));
+            var grid = CarpetPatternRepeater.Repeat(_document.Grid, _document.Palette.Count, options);
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _patternRepeatResult.Text = $"نقشهٔ جدید ساخته شد: {grid.Width:N0} × {grid.Height:N0} گره. تعداد قطعات: {columns * rows:N0}. اندیس رنگ‌های نقش اصلی حفظ شده است.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            _patternRepeatResult.Text = exception.Message;
+            ShowError("تکرار نقش ناموفق بود", exception);
+        }
+    }
+
     private TabItem CreateBorderWizardTab()
     {
         var panel = NewPanel();
@@ -559,6 +613,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_borderColor1);
         PopulatePalette(_borderColor2);
         PopulatePalette(_borderColor3);
+        PopulatePalette(_repeatGapColor);
         _vectorColor.SelectedIndex = 0;
         _floatColor.SelectedIndex = 0;
         _floatReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
@@ -575,6 +630,7 @@ public sealed class CarpetProductionToolsWindow : Window
         _borderColor1.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
         _borderColor2.SelectedIndex = Math.Min(2, _document.Palette.Count - 1);
         _borderColor3.SelectedIndex = Math.Min(3, _document.Palette.Count - 1);
+        _repeatGapColor.SelectedIndex = 0;
         _vectorMode.SelectedIndex = 0;
         _vectorDirection.SelectedIndex = 0;
         _pilePattern.SelectedIndex = 0;
