@@ -49,6 +49,18 @@ public sealed class CarpetGlobalCleanupTests
     }
 
     [Fact]
+    public void Apply_RejectsCleanupTargetOutsideActivePalette()
+    {
+        var grid = new KnotGrid(2, 2, 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => CarpetGlobalCleanup.Apply(
+            grid, 1, new CarpetGlobalCleanupOptions
+            {
+                RemoveSmallComponents = true,
+                ComponentPaletteIndex = 1
+            }));
+    }
+
+    [Fact]
     public void Apply_ValidatesPaletteIndicesBeforeRunningStages()
     {
         var grid = new KnotGrid(2, 2, 1);
