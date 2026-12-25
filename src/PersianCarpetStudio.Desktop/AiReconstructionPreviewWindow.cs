@@ -27,10 +27,10 @@ public sealed class AiReconstructionPreviewWindow : Window
             nearestNeighbor.Grid.Height != aiCandidate.Grid.Height ||
             !nearestNeighbor.Palette.ToArray().SequenceEqual(aiCandidate.Palette.ToArray()))
         {
-            throw new ArgumentException("AI and nearest-neighbor candidates must share dimensions and the exact palette.");
+            throw new ArgumentException("نامزد هوش مصنوعی و روش نزدیک‌ترین همسایه باید ابعاد و پالت دقیقاً یکسان داشته باشند.");
         }
 
-        Title = "Experimental AI reconstruction preview";
+        Title = "پیش‌نمایش آزمایشی بازسازی هوشمند";
         Width = 1440;
         Height = 920;
         MinWidth = 900;
@@ -39,11 +39,11 @@ public sealed class AiReconstructionPreviewWindow : Window
         Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
         Foreground = Brushes.White;
 
-        var root = new DockPanel { Margin = new Thickness(16) };
+        var root = new DockPanel { Margin = new Thickness(16), FlowDirection = FlowDirection.RightToLeft };
         var heading = new StackPanel { Margin = new Thickness(4, 0, 4, 12) };
         heading.Children.Add(new TextBlock
         {
-            Text = "REVIEW THE AI RESULT BEFORE APPLYING",
+            Text = "پیش از اعمال، نتیجهٔ هوش مصنوعی را بازبینی کنید",
             FontSize = 20,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Color.FromRgb(220, 184, 112))
@@ -52,7 +52,7 @@ public sealed class AiReconstructionPreviewWindow : Window
         {
             Text = $"Original: {original.Grid.Width:N0} × {original.Grid.Height:N0} knots  →  " +
                    $"Target: {aiCandidate.Grid.Width:N0} × {aiCandidate.Grid.Height:N0} knots  |  " +
-                   $"Palette indices and RGBA colors remain categorical and unchanged.",
+                   $"شناسه‌های پالت و رنگ‌های RGBA بدون تغییر حفظ می‌شوند.",
             Margin = new Thickness(0, 5, 0, 0),
             Foreground = Brushes.LightGray,
             TextWrapping = TextWrapping.Wrap
@@ -105,7 +105,7 @@ public sealed class AiReconstructionPreviewWindow : Window
         {
             heading.Children.Add(new TextBlock
             {
-                Text = "PROJECT DATA REVIEW\n" + string.Join(Environment.NewLine, report.PreservationNotes),
+                Text = "بازبینی اطلاعات پروژه\n" + string.Join(Environment.NewLine, report.PreservationNotes),
                 Margin = new Thickness(0, 6, 0, 0),
                 Foreground = new SolidColorBrush(Color.FromRgb(240, 196, 128)),
                 TextWrapping = TextWrapping.Wrap
@@ -114,7 +114,7 @@ public sealed class AiReconstructionPreviewWindow : Window
 
         heading.Children.Add(new TextBlock
         {
-            Text = $"Model SHA-256: {report.ModelSha256}",
+            Text = $"شناسهٔ SHA-256 مدل: {report.ModelSha256}",
             Margin = new Thickness(0, 5, 0, 0),
             Foreground = Brushes.LightGray,
             FontSize = 11
@@ -130,15 +130,15 @@ public sealed class AiReconstructionPreviewWindow : Window
         };
         var cancel = new Button
         {
-            Content = "Cancel",
+            Content = "انصراف",
             Padding = new Thickness(18, 8, 18, 8),
             Margin = new Thickness(6, 0, 0, 0),
-            IsCancel = true
+            Isانصراف = true
         };
         cancel.Click += (_, _) => { ApplyChanges = false; DialogResult = false; };
         var apply = new Button
         {
-            Content = "Apply AI result",
+            Content = "اعمال نتیجهٔ هوش مصنوعی",
             Padding = new Thickness(18, 8, 18, 8),
             Margin = new Thickness(6, 0, 0, 0),
             IsDefault = true
@@ -149,14 +149,14 @@ public sealed class AiReconstructionPreviewWindow : Window
         DockPanel.SetDock(actions, Dock.Bottom);
         root.Children.Add(actions);
 
-        var comparison = new Grid();
+        var comparison = new Grid { FlowDirection = FlowDirection.LeftToRight };
         for (var index = 0; index < 3; index++)
             comparison.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        comparison.Children.Add(CreatePanel("ORIGINAL", original));
-        var baselinePanel = CreatePanel("NEAREST-NEIGHBOR BASELINE", nearestNeighbor);
+        comparison.Children.Add(CreatePanel("نقشهٔ اصلی", original));
+        var baselinePanel = CreatePanel("مبنای نزدیک‌ترین همسایه", nearestNeighbor);
         Grid.SetColumn(baselinePanel, 1);
         comparison.Children.Add(baselinePanel);
-        var aiPanel = CreatePanel("EXPERIMENTAL AI RESULT", aiCandidate);
+        var aiPanel = CreatePanel("نتیجهٔ آزمایشی هوش مصنوعی", aiCandidate);
         Grid.SetColumn(aiPanel, 2);
         comparison.Children.Add(aiPanel);
         root.Children.Add(comparison);
@@ -175,7 +175,7 @@ public sealed class AiReconstructionPreviewWindow : Window
 
     private static FrameworkElement CreatePanel(string title, CarpetDocument document)
     {
-        var panel = new DockPanel { Margin = new Thickness(5) };
+        var panel = new DockPanel { Margin = new Thickness(5), FlowDirection = FlowDirection.RightToLeft };
         var label = new TextBlock
         {
             Text = $"{title}\n{document.Grid.Width:N0} × {document.Grid.Height:N0}",
@@ -191,7 +191,8 @@ public sealed class AiReconstructionPreviewWindow : Window
         {
             Source = CarpetRenderer.Render(document),
             Stretch = Stretch.Uniform,
-            SnapsToDevicePixels = true
+            SnapsToDevicePixels = true,
+            FlowDirection = FlowDirection.LeftToRight
         };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
         panel.Children.Add(new Border
