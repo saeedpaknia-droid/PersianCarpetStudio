@@ -76,7 +76,7 @@ The following independent implementations have since been added to the branch an
 The original gap list below is updated to distinguish completed independent implementations from proprietary behaviors that cannot be claimed without Booria source, schemas or production benchmarks.
 
 1. **Path optimization:** greedy ordering, bounded 2-opt/3-opt and Or-opt chain relocation are implemented with production-time estimates and UI reporting. This is a stronger deterministic local-search pipeline, but it is not claimed to be a byte-for-byte or algorithmically identical Lin-Kernighan/LKH implementation. Benchmarking on representative large carpet jobs remains necessary.
-2. **Vector editing:** node add/move/delete, reverse, split/join, simplification, endpoint graph analysis, manual open/closed polylines, outline/fill, scanline and approximate nested-contour fill are available. Mouse-driven freehand capture and production-grade continuous spiral winding remain possible future improvements.
+2. **Vector editing:** node add/move/delete, reverse, split/join, simplification, endpoint graph analysis, manual open/closed polylines, outline/fill, scanline and approximate nested-contour fill are available. Mouse-driven freehand capture is now available in the WPF vector tab; production-grade continuous spiral winding remains a possible future improvement.
 3. **Machine-specific output:** excluded at the user's request. Generic G-code and controller-neutral geometry profiles remain review/interchange only.
 4. **Textile semantics:** per-knot Pile/Loop/DoublePile surface profiles, yarn family, diameter, roughness, sheen, pile direction and pressure-compression approximation now feed 3D relief and room previews. This is an independent material/geometry model, not a reconstruction of proprietary UCL definitions or calibrated fiber/loom mechanics.
 5. **Float repair:** explicit-color, neighbor-majority and nearest-perpendicular-boundary repair are implemented and exposed in the WPF UI. Repair uses a snapshot and creates a copied grid.
@@ -252,3 +252,10 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 - Supports open centerlines and closed contours, palette-color selection, point undo and clear.
 - The captured path is added to the same vector-path collection used by graph analysis, node editing, path optimization and SVG/DXF export.
 - Latest mouse-capture UI commit: `5e35c694b926c47a20a11d1d9fc5c0dc67577a1a`; CI for this commit is pending.
+
+
+### Verification — current extended implementation
+
+- Commit `5cf35b74ff71b604434d44bdc81bafc3de05790f` passed PR workflow [#51847994498](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51847994498).
+- Release solution build succeeded with 0 warnings / 0 errors; **606/606 Core tests passed**.
+- This validation includes room placement and 3D room preview, material/pressure controls, mouse vector drawing, float repair strategies, paper-color inference, and scalable CIE Lab raster import.
