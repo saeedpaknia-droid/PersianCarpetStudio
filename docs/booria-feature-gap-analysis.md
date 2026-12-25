@@ -117,3 +117,17 @@ GitHub Actions run `51818249039` on commit `fdfa83f497fa34b5e837a42778cb6e221d98
 
 
 - **Cross-planting slot planner:** added deterministic conflict-graph coloring so palette colors that occur in the same frame are assigned different plant slots, while colors that never co-occur can reuse a slot. The WPF Cross Planting tab now reports both per-frame color counts and the required/available plant slots. The planner is a heuristic and does not claim an optimal schedule.
+
+
+## Print-map expansion
+
+The previous print preview used fixed 1,500 × 1,900 pixel crops and scaled each crop into a fixed image box. That was not a dependable physical-scale print workflow. It has been replaced on this branch with:
+
+- A Core print-layout planner that converts knot density (knots per 7 cm) into physical millimeters per knot.
+- A4 and US Letter paper presets, portrait/landscape, 1–1,000% print scale and configurable poster-page overlap.
+- Deterministic page tiling with page/row/column labels, source knot offsets and overlap metadata; page count is bounded to 10,000.
+- Optional knot-grid overlay, with automatic coarser grid intervals on very large tiles to avoid excessive vector geometry.
+- An optional color legend with palette index, swatch, RGB hex, exact knot usage and percentage; detailed legend is omitted with an explicit notice if the analyzer's 4,096-color detail limit is exceeded.
+- The map is printed at the configured physical knot scale rather than being stretched to a fixed preview rectangle.
+
+The printer dialog still controls the actual device/PDF destination. A physical ruler test on the target printer is required before using a printout as a production template; printer-driver scaling such as “fit to page” can change the physical scale.
