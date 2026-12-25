@@ -106,7 +106,9 @@ public sealed class CarpetToolpathOptimizerTests
         Assert.True(result.AfterTravelLengthMm < result.BeforeTravelLengthMm);
         Assert.True(result.AfterProductionTimeSeconds < result.BeforeProductionTimeSeconds);
         Assert.Equal(paths.Length, result.Paths.Count);
-        Assert.Equal(paths.Select(path => path.PaletteIndex).Order(), result.Paths.Select(path => path.PaletteIndex).Order());
+        Assert.Equal(
+            paths.Select(path => path.Points.Min(point => point.X)).Order(),
+            result.Paths.Select(path => path.Points.Min(point => point.X)).Order());
     }
 
     [Fact]
