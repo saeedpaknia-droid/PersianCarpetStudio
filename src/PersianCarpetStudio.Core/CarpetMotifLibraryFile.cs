@@ -90,11 +90,11 @@ public static class CarpetMotifLibraryFile
     private static void ValidateName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 80 ||
-            name.Any(char.IsControl) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            name.Any(char.IsControl) || name.IndexOfAny("<>:\"/\\\\|?*".ToCharArray()) >= 0)
             throw new ArgumentException("Motif name must contain 1–80 valid characters.", nameof(name));
     }
 
-    private sealed class MotifDto
+    public sealed class MotifDto
     {
         public string Format { get; set; } = "";
         public int Version { get; set; }
