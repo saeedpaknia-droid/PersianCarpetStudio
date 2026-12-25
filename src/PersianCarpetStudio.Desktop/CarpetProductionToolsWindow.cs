@@ -106,6 +106,12 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly ComboBox _lassoReplacement = new();
     private readonly TextBlock _lassoResult = new() { TextWrapping = TextWrapping.Wrap };
     private CarpetPolygonSelection? _lassoSelection;
+    private readonly ComboBox _mapColorA = new();
+    private readonly ComboBox _mapColorB = new();
+    private readonly TextBox _shiftFirst = new() { Text = "0" };
+    private readonly TextBox _shiftLast = new() { Text = "1" };
+    private readonly TextBox _shiftOffset = new() { Text = "1" };
+    private readonly TextBlock _mapColorOpsResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _paperColor = new();
     private readonly ComboBox _edgeColor = new();
     private readonly ComboBox _edgeBackground = new();
@@ -226,6 +232,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateCloneStampTab());
         tabs.Items.Add(CreateAirbrushTab());
         tabs.Items.Add(CreateLassoTab());
+        tabs.Items.Add(CreateMapColorOperationsTab());
         tabs.Items.Add(CreatePaperRemovalTab());
         tabs.Items.Add(CreatePatternRepeatTab());
         tabs.Items.Add(CreateBorderWizardTab());
@@ -511,6 +518,8 @@ public sealed class CarpetProductionToolsWindow : Window
         _airbrushColor.SelectedIndex = 0;
         _lassoReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _lassoSelection = null;
+        _mapColorA.SelectedIndex = 0;
+        _mapColorB.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
             ShowError("انتخاب ناحیه ناموفق بود", exception);
         }
     }
@@ -676,6 +685,78 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("جایگزینی ناحیه ناموفق بود", exception);
+        }
+    }
+
+    private TabItem CreateMapColorOperationsTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "جست‌وجو، جایگزینی و جابه‌جایی رنگ‌ها");
+        AddNote(panel, "این عملیات روی اندیس‌های گره‌های نقشه انجام می‌شود و تعریف پالت و مشخصات نخ را دست‌کاری نمی‌کند. جایگزینی، تعداد موارد پیدا شده و تعداد گره‌های تغییرکرده را گزارش می‌دهد.");
+        panel.Children.Add(Field("رنگ اول / رنگ مورد جست‌وجو", _mapColorA));
+        panel.Children.Add(Field("رنگ دوم / رنگ جایگزین", _mapColorB));
+        panel.Children.Add(CreateButton("یافتن و جایگزینی همهٔ موارد", ReplaceMapColor_Click));
+        panel.Children.Add(CreateButton("جابه‌جایی دو رنگ در نقشه", SwapMapColors_Click));
+        AddHeading(panel, "جابجایی چرخه‌ای بازهٔ اندیس‌ها");
+        panel.Children.Add(Field("اندیس شروع", _shiftFirst));
+        panel.Children.Add(Field("اندیس پایان", _shiftLast));
+        panel.Children.Add(Field("میزان جابه‌جایی (منفی یا مثبت)", _shiftOffset));
+        panel.Children.Add(CreateButton("جابجایی بازهٔ رنگ", ShiftMapColors_Click));
+        panel.Children.Add(ResultCard(_mapColorOpsResult, "گزارش عملیات رنگ"));
+        return Tab("عملیات رنگ", panel);
+    }
+
+    private void ApplyMapColorResult(CarpetMapColorOperationResult result, string description)
+    {
+        _document = RebuildDocument(result.Grid, _document.Palette);
+        UpdatedDocument = _document;
+        _mapColorOpsResult.Text =
+            $"{description}\nموارد پیدا شده: {result.MatchingKnotCount:N0} گره؛ گره‌های تغییرکرده: {result.ChangedKnotCount:N0}.";
+    }
+
+    private void ReplaceMapColor_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var result = CarpetMapColorOperations.ReplaceIndex(_document.Grid,
+                SelectedInt(_mapColorA), SelectedInt(_mapColorB), _document.Palette.Count);
+            ApplyMapColorResult(result, "جست‌وجو و جایگزینی انجام شد.");
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("جایگزینی رنگ ناموفق بود", exception);
+        }
+    }
+
+    private void SwapMapColors_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var result = CarpetMapColorOperations.SwapIndexes(_document.Grid,
+                SelectedInt(_mapColorA), SelectedInt(_mapColorB), _document.Palette.Count);
+            ApplyMapColorResult(result, "جابه‌جایی دو رنگ انجام شد.");
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("جابه‌جایی رنگ ناموفق بود", exception);
+        }
+    }
+
+    private void ShiftMapColors_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_shiftFirst, "اندیس شروع", out var first) ||
+            !TryReadInt(_shiftLast, "اندیس پایان", out var last) ||
+            !TryReadInt(_shiftOffset, "میزان جابه‌جایی", out var offset))
+            return;
+        try
+        {
+            var result = CarpetMapColorOperations.ShiftRange(_document.Grid,
+                first, last, offset, _document.Palette.Count);
+            ApplyMapColorResult(result, "جابجایی چرخه‌ای بازهٔ اندیس‌ها انجام شد.");
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("جابجایی بازهٔ رنگ ناموفق بود", exception);
         }
     }
 
@@ -1042,6 +1123,8 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_regionReplacement);
         PopulatePalette(_airbrushColor);
         PopulatePalette(_lassoReplacement);
+        PopulatePalette(_mapColorA);
+        PopulatePalette(_mapColorB);
         PopulatePalette(_paperColor);
         PopulatePalette(_edgeColor);
         PopulatePalette(_edgeBackground);
