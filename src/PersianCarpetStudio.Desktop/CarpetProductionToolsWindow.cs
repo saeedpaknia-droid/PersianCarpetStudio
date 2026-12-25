@@ -95,6 +95,13 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _cloneTargetY = new() { Text = "10" };
     private readonly TextBox _cloneRadius = new() { Text = "5" };
     private readonly TextBlock _cloneResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _airbrushColor = new();
+    private readonly TextBox _airbrushCenterX = new() { Text = "0" };
+    private readonly TextBox _airbrushCenterY = new() { Text = "0" };
+    private readonly TextBox _airbrushRadius = new() { Text = "6" };
+    private readonly TextBox _airbrushDensity = new() { Text = "0.35" };
+    private readonly TextBox _airbrushSeed = new() { Text = "1" };
+    private readonly TextBlock _airbrushResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _paperColor = new();
     private readonly ComboBox _edgeColor = new();
     private readonly ComboBox _edgeBackground = new();
@@ -213,6 +220,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateCleanupTab());
         tabs.Items.Add(CreateRegionSelectionTab());
         tabs.Items.Add(CreateCloneStampTab());
+        tabs.Items.Add(CreateAirbrushTab());
         tabs.Items.Add(CreatePaperRemovalTab());
         tabs.Items.Add(CreatePatternRepeatTab());
         tabs.Items.Add(CreateBorderWizardTab());
@@ -495,6 +503,7 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             _regionSelection = null;
+        _airbrushColor.SelectedIndex = 0;
             ShowError("انتخاب ناحیه ناموفق بود", exception);
         }
     }
@@ -558,6 +567,46 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("اجرای مُهر کپی ناموفق بود", exception);
+        }
+    }
+
+    private TabItem CreateAirbrushTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "قلم‌پاش (Airbrush)");
+        AddNote(panel, "رنگ انتخابی به‌صورت نقاط پراکنده و تکرارپذیر در یک ناحیهٔ دایره‌ای پاشیده می‌شود. تراکم ۱ تمام گره‌های داخل دایره و تراکم کمتر، پوشش نقطه‌ای ایجاد می‌کند. مقدار Seed الگوی پاشش را ثابت نگه می‌دارد.");
+        panel.Children.Add(Field("رنگ پاشش", _airbrushColor));
+        panel.Children.Add(Field("مختصات مرکز X", _airbrushCenterX));
+        panel.Children.Add(Field("مختصات مرکز Y", _airbrushCenterY));
+        panel.Children.Add(Field("شعاع قلم (گره)", _airbrushRadius));
+        panel.Children.Add(Field("تراکم (۰ تا ۱)", _airbrushDensity));
+        panel.Children.Add(Field("Seed الگوی پاشش", _airbrushSeed));
+        panel.Children.Add(CreateButton("اجرای قلم‌پاش", ApplyAirbrush_Click));
+        panel.Children.Add(ResultCard(_airbrushResult, "گزارش Airbrush"));
+        return Tab("قلم‌پاش", panel);
+    }
+
+    private void ApplyAirbrush_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_airbrushCenterX, "مرکز X", out var x) ||
+            !TryReadInt(_airbrushCenterY, "مرکز Y", out var y) ||
+            !TryReadInt(_airbrushRadius, "شعاع", out var radius) ||
+            !TryReadInt(_airbrushSeed, "Seed", out var seed) ||
+            !TryReadFiniteDouble(_airbrushDensity, "تراکم", out var density))
+            return;
+        try
+        {
+            var result = CarpetAirbrush.Apply(_document.Grid,
+                new CarpetAirbrushOptions(x, y, radius, SelectedInt(_airbrushColor), density, seed),
+                _document.Palette.Count);
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _airbrushResult.Text =
+                $"{result.DepositedKnotCount:N0} گره رنگ دریافت کردند؛ {result.ChangedKnotCount:N0} گره واقعاً تغییر کرد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("اجرای قلم‌پاش ناموفق بود", exception);
         }
     }
 
@@ -922,6 +971,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_gradientEnd);
         PopulatePalette(_cleanupColor);
         PopulatePalette(_regionReplacement);
+        PopulatePalette(_airbrushColor);
         PopulatePalette(_paperColor);
         PopulatePalette(_edgeColor);
         PopulatePalette(_edgeBackground);
