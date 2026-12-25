@@ -66,6 +66,8 @@ public sealed class CarpetPrintPreviewWindow : Window
 
         var updateButton = new Button { Content = "به‌روزرسانی پیش‌نمایش", Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4) };
         updateButton.Click += (_, _) => RefreshPreview();
+        var advancedButton = new Button { Content = "چاپ پیشرفته / امکانات Booria", Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(4) };
+        advancedButton.Click += (_, _) => new CarpetPrintAdvancedWindow(_carpet) { Owner = this }.ShowDialog();
         var printButton = new Button { Content = "چاپ / ذخیره PDF", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(4) };
         printButton.Click += Print_Click;
         var closeButton = new Button { Content = "بستن", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(4) };
@@ -89,6 +91,7 @@ public sealed class CarpetPrintPreviewWindow : Window
         toolbar.Children.Add(_majorRows);
         toolbar.Children.Add(_legend);
         toolbar.Children.Add(_tileLegend);
+        toolbar.Children.Add(advancedButton);
         toolbar.Children.Add(updateButton);
         toolbar.Children.Add(printButton);
         toolbar.Children.Add(closeButton);
