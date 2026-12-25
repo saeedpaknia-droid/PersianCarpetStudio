@@ -349,6 +349,7 @@ public static class CarpetVectorizer
         bool connectLoopsIntoSinglePath = false)
     {
         var remaining = new HashSet<int>(component);
+        var originalRegion = new HashSet<int>(component);
         var continuousPoints = new List<CarpetVectorPoint>();
         CarpetVectorPoint? previousLoopEnd = null;
         var layerLimit = Math.Min(grid.Width, grid.Height);
@@ -412,7 +413,7 @@ public static class CarpetVectorizer
                         // Route the connector through the original indexed region. A straight
                         // chord can cross holes or concavities and would stitch across background.
                         var connector = FindInRegionConnector(
-                            grid.Width, grid.Height, componentSet,
+                            grid.Width, grid.Height, originalRegion,
                             continuousPoints[^1], orderedPoints[0], cancellationToken);
                         if (connector is null)
                         {
