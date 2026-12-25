@@ -122,7 +122,7 @@ public static class CarpetSkeletonizer
         int paletteIndex,
         CancellationToken cancellationToken)
     {
-        var graph = new List<int>[mask.Length];
+        var graph = new List<int>?[mask.Length];
         for (var index = 0; index < mask.Length; index++)
         {
             if (!mask[index]) continue;
@@ -145,7 +145,8 @@ public static class CarpetSkeletonizer
         for (var start = 0; start < graph.Length; start++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (graph[start] is not { Count: > 0 } neighbors || neighbors.Count == 2) continue;
+            var neighbors = graph[start];
+            if (neighbors is null || neighbors.Count == 0 || neighbors.Count == 2) continue;
             foreach (var next in neighbors)
             {
                 var edge = PixelEdge.Create(start, next);
@@ -158,7 +159,8 @@ public static class CarpetSkeletonizer
         // Any still-unvisited edges belong to loops with no branch/end points.
         for (var start = 0; start < graph.Length; start++)
         {
-            if (graph[start] is not { Count: > 0 } neighbors) continue;
+            var neighbors = graph[start];
+            if (neighbors is null || neighbors.Count == 0) continue;
             foreach (var next in neighbors)
             {
                 if (visited.Contains(PixelEdge.Create(start, next))) continue;
@@ -170,7 +172,7 @@ public static class CarpetSkeletonizer
         return paths;
     }
 
-    private static List<int> TraceBranch(int start, int next, List<int>[] graph,
+    private static List<int> TraceBranch(int start, int next, List<int>?[] graph,
         HashSet<PixelEdge> visited, CancellationToken cancellationToken)
     {
         var path = new List<int> { start };
