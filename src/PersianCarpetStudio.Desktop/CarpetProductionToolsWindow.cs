@@ -71,11 +71,29 @@ public sealed class CarpetProductionToolsWindow : Window
     private CarpetColorDictionary? _colorDictionary;
     private readonly TextBlock _interopResult = new() { TextWrapping = TextWrapping.Wrap };
 
+    private readonly TextBox _perspectiveTlX = new() { Text = "0" };
+    private readonly TextBox _perspectiveTlY = new() { Text = "0" };
+    private readonly TextBox _perspectiveTrX;
+    private readonly TextBox _perspectiveTrY = new() { Text = "0" };
+    private readonly TextBox _perspectiveBrX;
+    private readonly TextBox _perspectiveBrY;
+    private readonly TextBox _perspectiveBlX = new() { Text = "0" };
+    private readonly TextBox _perspectiveBlY;
+    private readonly TextBox _perspectiveWidth;
+    private readonly TextBox _perspectiveHeight;
+    private readonly TextBlock _perspectiveResult = new() { TextWrapping = TextWrapping.Wrap };
+
     public CarpetProductionToolsWindow(CarpetDocument document)
     {
         _document = document ?? throw new ArgumentNullException(nameof(document));
         _gradientWidth = new TextBox { Text = document.Grid.Width.ToString(CultureInfo.InvariantCulture) };
         _gradientHeight = new TextBox { Text = document.Grid.Height.ToString(CultureInfo.InvariantCulture) };
+        _perspectiveTrX = new TextBox { Text = document.Grid.Width.ToString(CultureInfo.InvariantCulture) };
+        _perspectiveBrX = new TextBox { Text = document.Grid.Width.ToString(CultureInfo.InvariantCulture) };
+        _perspectiveBrY = new TextBox { Text = document.Grid.Height.ToString(CultureInfo.InvariantCulture) };
+        _perspectiveBlY = new TextBox { Text = document.Grid.Height.ToString(CultureInfo.InvariantCulture) };
+        _perspectiveWidth = new TextBox { Text = document.Grid.Width.ToString(CultureInfo.InvariantCulture) };
+        _perspectiveHeight = new TextBox { Text = document.Grid.Height.ToString(CultureInfo.InvariantCulture) };
         Title = $"ابزارهای تولید و مسیر ماشین — {document.Name}";
         Width = 900;
         Height = 760;
@@ -124,6 +142,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateGradientTab());
         tabs.Items.Add(CreateCleanupTab());
         tabs.Items.Add(CreateInteropTab());
+        tabs.Items.Add(CreatePerspectiveTab());
         root.Children.Add(tabs);
         Content = root;
     }
@@ -335,6 +354,26 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(CreateButton("خواندن فرادادهٔ حاشیه BRD", ReadBorderMetadata_Click));
         panel.Children.Add(ResultCard(_interopResult, "وضعیت ورود و خروج"));
         return Tab("ورود / خروج Booria", panel);
+    }
+
+    private TabItem CreatePerspectiveTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "اصلاح پرسپکتیو نقشه");
+        AddNote(panel, "چهار گوشهٔ ناحیهٔ فرش را روی نقشهٔ ورودی وارد کنید؛ خروجی با تبدیل پرسپکتیو به مستطیل صاف تبدیل می‌شود. مختصات برحسب گره و مبدأ گوشهٔ بالا-چپ است. نمونهٔ پیش‌فرض تمام نقشه را انتخاب می‌کند.");
+        panel.Children.Add(Field("گوشهٔ بالا-چپ X", _perspectiveTlX));
+        panel.Children.Add(Field("گوشهٔ بالا-چپ Y", _perspectiveTlY));
+        panel.Children.Add(Field("گوشهٔ بالا-راست X", _perspectiveTrX));
+        panel.Children.Add(Field("گوشهٔ بالا-راست Y", _perspectiveTrY));
+        panel.Children.Add(Field("گوشهٔ پایین-راست X", _perspectiveBrX));
+        panel.Children.Add(Field("گوشهٔ پایین-راست Y", _perspectiveBrY));
+        panel.Children.Add(Field("گوشهٔ پایین-چپ X", _perspectiveBlX));
+        panel.Children.Add(Field("گوشهٔ پایین-چپ Y", _perspectiveBlY));
+        panel.Children.Add(Field("عرض خروجی (گره)", _perspectiveWidth));
+        panel.Children.Add(Field("ارتفاع خروجی (گره)", _perspectiveHeight));
+        panel.Children.Add(CreateButton("اصلاح و تولید نقشهٔ صاف", CorrectPerspective_Click));
+        panel.Children.Add(ResultCard(_perspectiveResult, "نتیجهٔ اصلاح پرسپکتیو"));
+        return Tab("اصلاح پرسپکتیو", panel);
     }
 
     private void RefreshPaletteControls()
@@ -819,6 +858,59 @@ public sealed class CarpetProductionToolsWindow : Window
         {
             ShowError("فیلتر همسایگی ناموفق بود", exception);
         }
+    }
+
+    private void CorrectPerspective_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadCoordinate(_perspectiveTlX, "گوشهٔ بالا-چپ X", out var tlx) ||
+            !TryReadCoordinate(_perspectiveTlY, "گوشهٔ بالا-چپ Y", out var tly) ||
+            !TryReadCoordinate(_perspectiveTrX, "گوشهٔ بالا-راست X", out var trx) ||
+            !TryReadCoordinate(_perspectiveTrY, "گوشهٔ بالا-راست Y", out var tryValue) ||
+            !TryReadCoordinate(_perspectiveBrX, "گوشهٔ پایین-راست X", out var brx) ||
+            !TryReadCoordinate(_perspectiveBrY, "گوشهٔ پایین-راست Y", out var bry) ||
+            !TryReadCoordinate(_perspectiveBlX, "گوشهٔ پایین-چپ X", out var blx) ||
+            !TryReadCoordinate(_perspectiveBlY, "گوشهٔ پایین-چپ Y", out var bly) ||
+            !TryReadInt(_perspectiveWidth, "عرض خروجی", out var width) ||
+            !TryReadInt(_perspectiveHeight, "ارتفاع خروجی", out var height))
+            return;
+
+        if (width < 1 || height < 1)
+        {
+            _perspectiveResult.Text = "ابعاد خروجی باید بزرگ‌تر از صفر باشند.";
+            return;
+        }
+
+        try
+        {
+            var corners = new CarpetPerspectiveCorners(
+                new CarpetVectorPoint(tlx, tly),
+                new CarpetVectorPoint(trx, tryValue),
+                new CarpetVectorPoint(brx, bry),
+                new CarpetVectorPoint(blx, bly));
+            var corrected = CarpetPerspectiveCorrector.Correct(_document, corners, width, height);
+            _document = corrected;
+            UpdatedDocument = corrected;
+            _perspectiveResult.Text =
+                $"اصلاح پرسپکتیو انجام شد. ابعاد خروجی: {width:N0} × {height:N0} گره.\n" +
+                $"تراکم جدید: افقی {corrected.Density.Horizontal:N2} و عمودی {corrected.Density.Vertical:N2} گره در ۷ سانتی‌متر.\n" +
+                "اندیس رنگ‌ها حفظ شده و مناطق معنایی داخل تصویر به خروجی نگاشت شده‌اند.";
+            _gradientWidth.Text = width.ToString(CultureInfo.InvariantCulture);
+            _gradientHeight.Text = height.ToString(CultureInfo.InvariantCulture);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("اصلاح پرسپکتیو ناموفق بود", exception);
+        }
+    }
+
+    private static bool TryReadCoordinate(TextBox box, string label, out double value)
+    {
+        if (double.TryParse(box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
+            double.IsFinite(value) && value >= 0)
+            return true;
+        MessageBox.Show($"مختصات «{label}» باید عددی محدود و صفر یا مثبت باشد (با نقطه برای اعشار).",
+            "مختصات نامعتبر", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
     }
 
     private void ImportPalette_Click(object sender, RoutedEventArgs e)
