@@ -43,6 +43,25 @@ public sealed class CarpetCrossPlantingCsvExporterTests
     }
 
     [Fact]
+    public void ToCsv_RejectsHistogramThatDoesNotMatchReport()
+    {
+        var report = new CarpetCrossPlantingReport(5, 2,
+        [
+            new CarpetCrossPlantingFrameUsage(1, 0, 5,
+                [new CarpetCrossPlantingColorUsage(0, 4)], true)
+        ]);
+        var staleHistogram = new CarpetCrossPlantingColorHistogram(5,
+        [
+            new CarpetCrossPlantingColorHistogramEntry(0, 5, 1, 1, 5)
+        ]);
+        var plan = new CarpetCrossPlantingPlan(1, 1, [new CarpetPlantSlotAssignment(0, 1)]);
+        var schedule = CarpetCrossPlantingScheduler.Build(report, plan);
+
+        Assert.Throws<ArgumentException>(() =>
+            CarpetCrossPlantingCsvExporter.ToCsv(report, staleHistogram, schedule));
+    }
+
+    [Fact]
     public void ToCsv_RejectsScheduleThatDoesNotMatchReport()
     {
         var report = new CarpetCrossPlantingReport(5, 2,
