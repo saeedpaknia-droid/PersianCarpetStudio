@@ -10,6 +10,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,12">
             <DockPanel Margin="4,2,4,10">
@@ -285,8 +286,21 @@
                 </ScrollViewer>
             </Border>
         </Grid>
-        <Border Grid.Row="2" Background="#FF172B40" BorderBrush="{StaticResource PanelBorder}"
-                BorderThickness="1" CornerRadius="7" Padding="9" Margin="0,10,0,0">
+        <Border Grid.Row="2" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}"
+                BorderThickness="1" CornerRadius="8" Padding="7" Margin="0,8,0,0">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="PrintSheetSummary" Text="پیش‌نمایش برگه‌های چاپ پس از باز کردن نقشه نمایش داده می‌شود"
+                               Foreground="{StaticResource TextSecondary}" FontSize="10" VerticalAlignment="Center" Margin="8,0"/>
+                    <Button Content="تنظیمات و پیش‌نمایش چاپ" Click="PrintPreview_Click" Padding="10,5"/>
+                </StackPanel>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="PrintSheetPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+        <Border Grid.Row="3" Background="#FF172B40" BorderBrush="{StaticResource PanelBorder}"
+                BorderThickness="1" CornerRadius="7" Padding="9" Margin="0,8,0,0">
             <DockPanel LastChildFill="True">
                 <TextBlock DockPanel.Dock="Right" Text="PERSIAN CARPET STUDIO  •  INDEX-PRESERVING WORKSPACE"
                            Foreground="{StaticResource AccentBrush}" FontSize="9" FontWeight="SemiBold"
