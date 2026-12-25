@@ -149,6 +149,8 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 
 An additional WPF print workspace is now available from the existing print preview. It implements these independent print workflows:
 
+**Version boundary:** the archive package reviewed earlier is identified as Booria 8.20, while the public feature-history entry for Print Mask, Half Grid and Persian Point Paper numbers is for version 10.45. These newer options are implemented here as expanded parity targets; they are not claimed to have existed in the 8.20 package. Earlier Index/RLE and TALAM features are documented in older Booria release notes.
+
 - **Print Mask:** select one or more palette indices, optionally invert the selection, preview a black/white 8-bit mask, and save it as LZW-compressed TIFF.
 - **Print Carpet Indexes:** render every knot as its palette index over a palette-colored cell background, with configurable page rows/columns.
 - **Print Carpet RLE:** produce a row-major run-length report containing row, start column, run length, palette index and RGB color.
