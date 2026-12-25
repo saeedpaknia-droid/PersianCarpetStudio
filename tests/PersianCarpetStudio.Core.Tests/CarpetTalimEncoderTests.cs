@@ -1,0 +1,124 @@
+using PersianCarpetStudio.Core;
+using Xunit;
+
+namespace PersianCarpetStudio.Core.Tests;
+
+public sealed class CarpetTalimEncoderTests
+{
+    [Fact]
+    public void Encode_GroupsConsecutiveColorsIntoSymbolAndKnotCountRuns()
+    {
+        var document = CreateDocument([0, 0, 1, 1, 1, 0], [1, 1, 0, 0, 0, 1]);
+
+        var result = CarpetTalimEncoder.Encode(document);
+
+        Assert.Equal(
+        [
+            new CarpetTalimInstruction(1, 1, 1, 2, 0, "A"),
+            new CarpetTalimInstruction(1, 1, 3, 3, 1, "B"),
+            new CarpetTalimInstruction(1, 1, 6, 1, 0, "A"),
+            new CarpetTalimInstruction(2, 1, 1, 2, 1, "B"),
+            new CarpetTalimInstruction(2, 1, 3, 3, 0, "A"),
+            new CarpetTalimInstruction(2, 1, 6, 1, 1, "B")
+        ], result.Instructions);
+        Assert.Contains("A = palette 0", result.Text);
+        Assert.Contains("B = palette 1", result.Text);
+    }
+
+    [Fact]
+    public void Encode_SplitsSameColorRunsAtConfiguredBlockSize()
+    {
+        var document = CreateDocument([0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]);
+
+        var result = CarpetTalimEncoder.Encode(document, new CarpetTalimOptions { BlockSize = 2 });
+
+        Assert.Equal(new[] { 2, 2, 2, 2, 2, 2 }, result.Instructions.Select(item => item.Length));
+        Assert.All(result.Instructions, item => Assert.Equal("A", item.Symbol));
+    }
+
+    [Fact]
+    public void Encode_SplitsEachRowIntoOrderedWeaverSegments()
+    {
+        var document = CreateDocument([0, 0, 1, 1, 0, 0], [0, 0, 1, 1, 0, 0]);
+
+        var result = CarpetTalimEncoder.Encode(document, new CarpetTalimOptions { WeaverCount = 2 });
+
+        Assert.Contains(result.Instructions, item => item.Row == 1 && item.Weaver == 1 && item.StartColumn == 1 && item.Length == 2);
+        Assert.Contains(result.Instructions, item => item.Row == 1 && item.Weaver == 2 && item.StartColumn == 4 && item.Length == 2);
+        Assert.DoesNotContain(result.Instructions, item => item.Weaver > 2);
+    }
+
+    [Fact]
+    public void Encode_AddsCheckpointsAtConfiguredRowIntervals()
+    {
+        var document = CreateDocument([0, 0, 1, 1, 0, 0], [0, 0, 1, 1, 0, 0]);
+
+        var result = CarpetTalimEncoder.Encode(document, new CarpetTalimOptions { CheckpointEveryRows = 1 });
+
+        Assert.Equal([1], result.CheckpointRows);
+        Assert.Contains("CHECKPOINT AFTER ROW 1", result.Text);
+    }
+
+    [Fact]
+    public void Encode_UsesCustomSymbolsForPaletteColors()
+    {
+        var document = CreateDocument([0, 1, 0, 1, 0, 1], [1, 0, 1, 0, 1, 0]);
+
+        var result = CarpetTalimEncoder.Encode(document, new CarpetTalimOptions
+        {
+            ColorSymbols = new Dictionary<int, string> { [0] = "○", [1] = "△" }
+        });
+
+        Assert.Contains(result.Instructions, item => item.PaletteIndex == 0 && item.Symbol == "○");
+        Assert.Contains(result.Instructions, item => item.PaletteIndex == 1 && item.Symbol == "△");
+        Assert.Contains("○ = palette 0", result.Text);
+    }
+
+    [Fact]
+    public void Encode_OffsetIsDeterministicAndPreservesEveryKnot()
+    {
+        var document = CreateDocument(Enumerable.Repeat(0, 40).ToArray(), Enumerable.Repeat(0, 40).ToArray());
+        var options = new CarpetTalimOptions { BlockSize = 6, BlockSizeOffset = 2, RandomSeed = 1234 };
+
+        var first = CarpetTalimEncoder.Encode(document, options);
+        var second = CarpetTalimEncoder.Encode(document, options);
+
+        Assert.Equal(first.Instructions, second.Instructions);
+        Assert.All(first.Instructions, item => Assert.InRange(item.Length, 1, 8));
+        Assert.Equal(80, first.Instructions.Sum(item => item.Length));
+    }
+
+    [Fact]
+    public void Encode_RejectsInvalidWorkerOffsetAndDuplicateSymbols()
+    {
+        var document = CreateDocument([0, 1, 0, 1, 0, 1], [1, 0, 1, 0, 1, 0]);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetTalimEncoder.Encode(document, new CarpetTalimOptions { WeaverCount = 33 }));
+        Assert.Throws<ArgumentException>(() =>
+            CarpetTalimEncoder.Encode(document, new CarpetTalimOptions { BlockSize = 4, BlockSizeOffset = 4 }));
+        Assert.Throws<ArgumentException>(() =>
+            CarpetTalimEncoder.Encode(document, new CarpetTalimOptions
+            {
+                ColorSymbols = new Dictionary<int, string> { [0] = "X", [1] = "X" }
+            }));
+    }
+
+    private static CarpetDocument CreateDocument(int[] firstRow, int[] secondRow)
+    {
+        if (firstRow.Length != secondRow.Length)
+            throw new ArgumentException("Test rows must have equal width.");
+        var palette = new CarpetPalette(
+        [
+            new PaletteColor(180, 20, 20),
+            new PaletteColor(20, 40, 180)
+        ]);
+        var grid = new KnotGrid(firstRow.Length, 2);
+        for (var x = 0; x < firstRow.Length; x++)
+        {
+            grid.SetColorIndex(x, 0, firstRow[x]);
+            grid.SetColorIndex(x, 1, secondRow[x]);
+        }
+        return new CarpetDocument("Talim test", grid, palette, new CarpetDensity(35, 35));
+    }
+}
