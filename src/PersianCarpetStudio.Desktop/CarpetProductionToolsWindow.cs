@@ -57,6 +57,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _availablePlantSlots = new() { Text = "8" };
     private readonly TextBlock _crossPlantingResult = new() { TextWrapping = TextWrapping.Wrap };
     private string _lastCrossPlantingCsv = string.Empty;
+    private KnotGrid? _crossPlantingSourceGrid;
 
     private readonly ComboBox _pileSource = new();
     private readonly ComboBox _pileForeground = new();
@@ -2594,6 +2595,7 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"میانگین {item.AverageKnotsPerFrame:N1} گره در قاب‌های دارای رنگ");
             var schedule = CarpetCrossPlantingScheduler.Build(report, plan);
             _lastCrossPlantingCsv = CarpetCrossPlantingCsvExporter.ToCsv(report, histogram, schedule);
+            _crossPlantingSourceGrid = _document.Grid;
             var scheduleLines = schedule.Frames.Select(frame =>
                 $"قاب {frame.FrameNumber} (ردیف {frame.StartRow}–{frame.EndRowExclusive - 1}): " +
                 string.Join(" | ", frame.Colors.Select(item =>
@@ -2618,9 +2620,16 @@ public sealed class CarpetProductionToolsWindow : Window
 
     private void ExportCrossPlantingCsv_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_lastCrossPlantingCsv))
+        if (string.IsNullOrWhiteSpace(_lastCrossPlantingCsv) || _crossPlantingSourceGrid is null)
         {
             _crossPlantingResult.Text = "ابتدا گزارش Cross Planting را تهیه کنید.";
+            return;
+        }
+        if (!ReferenceEquals(_crossPlantingSourceGrid, _document.Grid))
+        {
+            _lastCrossPlantingCsv = string.Empty;
+            _crossPlantingSourceGrid = null;
+            _crossPlantingResult.Text = "نقشه پس از تهیهٔ گزارش تغییر کرده است؛ گزارش را دوباره تهیه کنید.";
             return;
         }
 
