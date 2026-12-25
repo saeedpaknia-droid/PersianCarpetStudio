@@ -198,8 +198,8 @@ public sealed class YarnStockLedgerWindow : Window
             return;
         }
 
-        var selectedتاریخ = _date.SelectedDate ?? DateTime.Today;
-        var localTime = selectedتاریخ.تاریخ + DateTime.Now.TimeOfDay;
+        var selectedDate = _date.SelectedDate ?? DateTime.Today;
+        var localTime = selectedDate.Date + DateTime.Now.TimeOfDay;
         var occurredAt = new DateTimeOffset(localTime, DateTimeOffset.Now.Offset);
         var note = _note.Text.Trim();
 
