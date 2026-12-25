@@ -102,6 +102,10 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _airbrushDensity = new() { Text = "0.35" };
     private readonly TextBox _airbrushSeed = new() { Text = "1" };
     private readonly TextBlock _airbrushResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _lassoVertices = new() { Text = "1,1; 3,1; 3,3; 1,3", AcceptsReturn = true, Height = 90, TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _lassoReplacement = new();
+    private readonly TextBlock _lassoResult = new() { TextWrapping = TextWrapping.Wrap };
+    private CarpetPolygonSelection? _lassoSelection;
     private readonly ComboBox _paperColor = new();
     private readonly ComboBox _edgeColor = new();
     private readonly ComboBox _edgeBackground = new();
@@ -221,6 +225,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateRegionSelectionTab());
         tabs.Items.Add(CreateCloneStampTab());
         tabs.Items.Add(CreateAirbrushTab());
+        tabs.Items.Add(CreateLassoTab());
         tabs.Items.Add(CreatePaperRemovalTab());
         tabs.Items.Add(CreatePatternRepeatTab());
         tabs.Items.Add(CreateBorderWizardTab());
@@ -504,6 +509,8 @@ public sealed class CarpetProductionToolsWindow : Window
         {
             _regionSelection = null;
         _airbrushColor.SelectedIndex = 0;
+        _lassoReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _lassoSelection = null;
             ShowError("انتخاب ناحیه ناموفق بود", exception);
         }
     }
@@ -607,6 +614,68 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
             ShowError("اجرای قلم‌پاش ناموفق بود", exception);
+        }
+    }
+
+    private TabItem CreateLassoTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "انتخاب آزاد چندضلعی (Lasso)");
+        AddNote(panel, "رأس‌های چندضلعی را به‌شکل X,Y وارد کنید و با نقطه‌ویرگول از هم جدا کنید؛ مختصات بر حسب گره و از گوشهٔ بالا-چپ با شروع از صفر است. گره‌های داخل و روی مرز انتخاب می‌شوند.");
+        panel.Children.Add(Field("رأس‌ها: X,Y; X,Y; ...", _lassoVertices));
+        panel.Children.Add(CreateButton("محاسبهٔ ناحیهٔ انتخاب", SelectLasso_Click));
+        panel.Children.Add(Field("رنگ جایگزین", _lassoReplacement));
+        panel.Children.Add(CreateButton("تغییر رنگ ناحیهٔ انتخاب‌شده", ReplaceLasso_Click));
+        panel.Children.Add(ResultCard(_lassoResult, "گزارش Lasso"));
+        return Tab("انتخاب آزاد", panel);
+    }
+
+    private void SelectLasso_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var points = new List<CarpetSelectionPoint>();
+            foreach (var token in _lassoVertices.Text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var pair = token.Split(',', StringSplitOptions.TrimEntries);
+                if (pair.Length != 2 ||
+                    !double.TryParse(pair[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x) ||
+                    !double.TryParse(pair[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y))
+                    throw new ArgumentException($"مختصات «{token}» معتبر نیست؛ قالب صحیح X,Y است.");
+                points.Add(new CarpetSelectionPoint(x, y));
+            }
+            _lassoSelection = CarpetPolygonSelector.Select(_document.Grid, points);
+            _lassoResult.Text =
+                $"{_lassoSelection.KnotCount:N0} گره انتخاب شد. محدوده: X {_lassoSelection.MinimumX} تا {_lassoSelection.MaximumX} و Y {_lassoSelection.MinimumY} تا {_lassoSelection.MaximumY}.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            _lassoSelection = null;
+            ShowError("انتخاب آزاد ناموفق بود", exception);
+        }
+    }
+
+    private void ReplaceLasso_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lassoSelection is null)
+        {
+            _lassoResult.Text = "ابتدا ناحیهٔ چندضلعی را محاسبه کنید.";
+            return;
+        }
+        try
+        {
+            var paletteIndex = SelectedInt(_lassoReplacement);
+            if ((uint)paletteIndex >= (uint)_document.Palette.Count)
+                throw new ArgumentOutOfRangeException(nameof(paletteIndex));
+            var grid = CarpetPolygonSelector.Replace(_document.Grid, _lassoSelection, paletteIndex);
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _lassoResult.Text = $"رنگ {_lassoSelection.KnotCount:N0} گره تغییر کرد.";
+            _lassoSelection = null;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("جایگزینی ناحیه ناموفق بود", exception);
         }
     }
 
@@ -972,6 +1041,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_cleanupColor);
         PopulatePalette(_regionReplacement);
         PopulatePalette(_airbrushColor);
+        PopulatePalette(_lassoReplacement);
         PopulatePalette(_paperColor);
         PopulatePalette(_edgeColor);
         PopulatePalette(_edgeBackground);
