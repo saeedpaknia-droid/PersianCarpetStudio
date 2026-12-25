@@ -16,7 +16,8 @@ public enum CarpetVectorFillDirection
 public enum CarpetVectorPathKind
 {
     Outline,
-    Fill
+    Fill,
+    Centerline
 }
 
 public readonly record struct CarpetVectorPoint(double X, double Y);
