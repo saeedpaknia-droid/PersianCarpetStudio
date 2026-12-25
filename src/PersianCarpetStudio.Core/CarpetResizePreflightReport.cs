@@ -62,20 +62,56 @@ public sealed record CarpetResizePreflightReport(
         }
         var risks = new List<CarpetResizeRegionRisk>();
 
-        var pairedCount = Math.Min(source.Regions.Count, candidate.Regions.Count);
-        for (var index = 0; index < pairedCount; index++)
+        // Match semantic regions by stable identity first, not list position.
+        // Region order may legitimately change between detector runs or editor saves.
+        var candidateMatched = new bool[candidate.Regions.Count];
+        for (var sourceIndex = 0; sourceIndex < source.Regions.Count; sourceIndex++)
         {
-            var original = source.Regions[index];
-            var resized = candidate.Regions[index];
+            var original = source.Regions[sourceIndex];
+            var matchIndex = -1;
+            for (var candidateIndex = 0; candidateIndex < candidate.Regions.Count; candidateIndex++)
+            {
+                if (candidateMatched[candidateIndex]) continue;
+                var possible = candidate.Regions[candidateIndex];
+                if (possible.Kind == original.Kind &&
+                    string.Equals(possible.Name, original.Name, StringComparison.Ordinal))
+                {
+                    matchIndex = candidateIndex;
+                    break;
+                }
+            }
+
+            var identityChanged = false;
+            if (matchIndex < 0 && sourceIndex < candidate.Regions.Count &&
+                !candidateMatched[sourceIndex])
+            {
+                // Preserve a useful changed-identity warning when a region was renamed
+                // or reclassified in place rather than reporting it as unrelated add/remove.
+                matchIndex = sourceIndex;
+                identityChanged = true;
+            }
+
+            if (matchIndex < 0)
+            {
+                risks.Add(new CarpetResizeRegionRisk(
+                    original.Name, original.Kind, original.Width, original.Height,
+                    0, 0, 0d, 0d, true,
+                    "This source region is missing from the resized candidate.",
+                    IsMissingInCandidate: true));
+                continue;
+            }
+
+            candidateMatched[matchIndex] = true;
+            var resized = candidate.Regions[matchIndex];
             var horizontal = (double)resized.Width / original.Width;
             var vertical = (double)resized.Height / original.Height;
             var collapsed = resized.Width < 2 || resized.Height < 2;
             var stronglyReduced = horizontal < 0.5 || vertical < 0.5;
-            var identityChanged = original.Kind != resized.Kind ||
+            identityChanged |= original.Kind != resized.Kind ||
                 !string.Equals(original.Name, resized.Name, StringComparison.Ordinal);
             var isAtRisk = collapsed || stronglyReduced || identityChanged;
             var reason = identityChanged
-                ? "Region identity or ordering changed between source and candidate; verify the semantic mapping."
+                ? "Region identity or semantic role changed; verify the mapping."
                 : collapsed
                     ? "The region is only one knot thick in the target; fine detail may disappear."
                     : stronglyReduced
@@ -87,21 +123,10 @@ public sealed record CarpetResizePreflightReport(
                 resized.Width, resized.Height, horizontal, vertical, isAtRisk, reason));
         }
 
-        // A missing or newly introduced semantic region must not disappear from the
-        // preflight merely because the source and candidate lists have different lengths.
-        for (var index = pairedCount; index < source.Regions.Count; index++)
+        for (var candidateIndex = 0; candidateIndex < candidate.Regions.Count; candidateIndex++)
         {
-            var original = source.Regions[index];
-            risks.Add(new CarpetResizeRegionRisk(
-                original.Name, original.Kind, original.Width, original.Height,
-                0, 0, 0d, 0d, true,
-                "This source region is missing from the resized candidate.",
-                IsMissingInCandidate: true));
-        }
-
-        for (var index = pairedCount; index < candidate.Regions.Count; index++)
-        {
-            var added = candidate.Regions[index];
+            if (candidateMatched[candidateIndex]) continue;
+            var added = candidate.Regions[candidateIndex];
             risks.Add(new CarpetResizeRegionRisk(
                 added.Name, added.Kind, 0, 0,
                 added.Width, added.Height, 0d, 0d, true,
