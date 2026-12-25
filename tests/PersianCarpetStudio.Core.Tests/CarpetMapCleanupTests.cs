@@ -37,6 +37,33 @@ public sealed class CarpetMapCleanupTests
     }
 
     [Fact]
+    public void RemoveSmallComponents_UsesFourWayConnectivityForComponents()
+    {
+        var grid = new KnotGrid(2, 2, 1);
+        grid.SetColorIndex(0, 0, 2);
+        grid.SetColorIndex(1, 1, 2);
+
+        var result = CarpetMapCleanup.RemoveSmallComponents(grid, maximumComponentKnots: 1,
+            paletteIndex: 2);
+
+        Assert.Equal(2, result.ProcessedComponentCount);
+        Assert.Equal(2, result.ChangedKnotCount);
+        Assert.Equal(new[] { 1, 1, 1, 1 }, result.Grid.ToArray());
+        Assert.Equal(new[] { 2, 1, 1, 2 }, grid.ToArray());
+    }
+
+    [Fact]
+    public void RemoveSmallComponents_ObservesCancellation()
+    {
+        var grid = new KnotGrid(2, 2, 1);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() =>
+            CarpetMapCleanup.RemoveSmallComponents(grid, 1, cancellationToken: cancellation.Token));
+    }
+
+    [Fact]
     public void ApplyNeighborFilter_ReplacesIsolatedCenterColorUsingOriginalNeighborhood()
     {
         var grid = new KnotGrid(5, 5, 1);
@@ -49,5 +76,18 @@ public sealed class CarpetMapCleanupTests
         Assert.Equal(1, result.ChangedKnotCount);
         Assert.Equal(1, result.Grid.GetColorIndex(2, 2));
         Assert.Equal(original, grid.ToArray());
+    }
+
+    [Fact]
+    public void ApplyNeighborFilter_DoesNotCascadeChangesDuringScan()
+    {
+        var grid = new KnotGrid(3, 1, 2);
+        grid.SetColorIndex(0, 0, 1);
+
+        var result = CarpetMapCleanup.ApplyNeighborFilter(grid, minimumNeighborVotes: 1);
+
+        Assert.Equal(new[] { 1, 1, 2 }, result.Grid.ToArray());
+        Assert.Equal(new[] { 1, 2, 2 }, grid.ToArray());
+        Assert.Equal(1, result.ChangedKnotCount);
     }
 }
