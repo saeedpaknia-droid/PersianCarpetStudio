@@ -60,7 +60,9 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private readonly TextBox _indexColumns = new() { Text = "36", Width = 55, Margin = new Thickness(4) };
     private readonly TextBox _indexRows = new() { Text = "24", Width = 55, Margin = new Thickness(4) };
     private readonly CheckBox _indexPersian = new() { Content = "اعداد فارسی", IsChecked = true, Margin = new Thickness(5) };
+    private readonly CheckBox _indexLandscape = new() { Content = "چاپ افقی", Margin = new Thickness(5) };
     private readonly CheckBox _rlePersian = new() { Content = "اعداد فارسی", IsChecked = true, Margin = new Thickness(5) };
+    private readonly CheckBox _rleLandscape = new() { Content = "چاپ افقی", Margin = new Thickness(5) };
     private readonly ComboBox _paletteStyle = new() { Width = 150, Margin = new Thickness(4) };
     private readonly CheckBox _usedPaletteOnly = new() { Content = "فقط رنگ‌های استفاده‌شده", IsChecked = true, Margin = new Thickness(5) };
 
@@ -173,6 +175,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
         AddField(indexPanel, "ستون در هر صفحه", _indexColumns);
         AddField(indexPanel, "ردیف در هر صفحه", _indexRows);
         indexPanel.Children.Add(_indexPersian);
+        indexPanel.Children.Add(_indexLandscape);
         indexPanel.Children.Add(new TextBlock
         {
             Text = "چاپ جدول خانه‌به‌خانهٔ اندیس رنگ؛ هر صفحه یک بخش از نقشه را نشان می‌دهد.",
@@ -184,6 +187,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
         var rlePanel = new WrapPanel { Margin = new Thickness(8) };
         rlePanel.Children.Add(_rlePersian);
+        rlePanel.Children.Add(_rleLandscape);
         rlePanel.Children.Add(new TextBlock
         {
             Text = "هر ردیف به دنباله‌های افقیِ رنگ یکسان تبدیل می‌شود: شمارهٔ ردیف، ستون شروع، طول دنباله و اندیس پالت.",
@@ -648,7 +652,9 @@ public sealed class CarpetPrintAdvancedWindow : Window
         var columns = ReadInt(_indexColumns, "تعداد ستون هر صفحه", 1, 500);
         var rows = ReadInt(_indexRows, "تعداد ردیف هر صفحه", 1, 500);
         var pages = CarpetPrintIndexPlanner.Plan(_carpet, columns, rows);
-        var document = CreateDocument();
+        var document = _indexLandscape.IsChecked == true
+            ? CreateDocument(297, 210, 10)
+            : CreateDocument(210, 297, 10);
         foreach (var page in pages)
         {
             document.Blocks.Add(new Paragraph(new Run(
@@ -660,7 +666,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
             });
             var table = new Table { CellSpacing = 0 };
             for (var x = 0; x < page.Width; x++)
-                table.Columns.Add(new TableColumn { Width = new GridLength(Math.Max(18, 360d / page.Width)) });
+                table.Columns.Add(new TableColumn { Width = new GridLength(Math.Max(8, 460d / page.Width)) });
             var group = new TableRowGroup();
             table.RowGroups.Add(group);
             for (var y = 0; y < page.Height; y++)
@@ -696,7 +702,9 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private FlowDocument BuildRleDocument()
     {
         var runs = CarpetPrintRleEncoder.Encode(_carpet);
-        var document = CreateDocument();
+        var document = _rleLandscape.IsChecked == true
+            ? CreateDocument(297, 210, 10)
+            : CreateDocument(210, 297, 10);
         document.Blocks.Add(new Paragraph(new Run("Print Carpet RLE — کدگذاری طول دنبالهٔ افقی"))
         {
             FontSize = 14,
