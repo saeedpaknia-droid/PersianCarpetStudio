@@ -145,6 +145,32 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 - Every poster sheet now includes a nominal 50 mm calibration ruler. Before production use, print at 100% / actual size and measure this bar; adjust printer-driver scaling if it is not exactly 50 mm.
 
 
+### Booria print-workflow parity expansion
+
+An additional WPF print workspace is now available from the existing print preview. It implements these independent print workflows:
+
+- **Print Mask:** select one or more palette indices, optionally invert the selection, preview a black/white 8-bit mask, and save it as LZW-compressed TIFF.
+- **Print Carpet Indexes:** render every knot as its palette index over a palette-colored cell background, with configurable page rows/columns.
+- **Print Carpet RLE:** produce a row-major run-length report containing row, start column, run length, palette index and RGB color.
+- **Point Paper / Persian numerals:** optionally label knot coordinates at a configurable interval using Persian digits.
+- **Half Grid:** optionally draw horizontal and vertical mid-cell guide lines; this is an independent interpretation of the named Booria option and still needs visual comparison against a Booria sample.
+- **Divider lines:** split the map into a configurable number of row/column blocks and set divider color and thickness.
+- **Header/footer:** configurable text templates support carpet name, page number, total pages, tile row and column.
+- **Palette print:** Classic, Color List and Swatches reports.
+- **Carpet report:** physical dimensions, density, total knot count, per-color counts and calibrated yarn usage/stock/purchase estimates.
+- **Print Vector:** a separate vector-print window renders existing vector paths with palette colors, optional start markers, physical knot scale, overlap and multi-page clipping.
+
+Core operations have tests for mask generation, inversion, index page planning, RLE encoding, Persian numeral conversion and palette counts. The advanced WPF window builds in the .NET CI; actual printer output, TIFF compatibility with downstream software, Persian font rendering and physical 50 mm scale remain subject to Windows/printer validation.
+
+The documented feature names were cross-checked against public Booria/eDesigner version-history and product material. This is a clean-room reimplementation: its Index and RLE output formats are not asserted to be binary-compatible with Booria internals.
+
+**Still open / intentionally not guessed:**
+
+- **Talam/Tallam:** Booria/eDesigner materials confirm a specialized weaving-code print mode, but the authoritative codebook/symbol-to-color mapping and reference output are not yet available in the Dropbox archive text extraction. The UI currently explains this limitation instead of generating potentially incorrect production codes.
+- **Print Vector** is now implemented as vector-path print output, but does not implement any Robotuft/HITEX machine dialect or controller command generation.
+- **Double Workers** is described in some Booria Pro+ palette-print variants; the exact meaning/layout and a reference sample are still needed before claiming parity.
+- Exact print-dialog layout, page break rules, proprietary print files and mask semantics require comparison with a real Booria print sample.
+
 ### Float inspection controls
 
 - The production Float tab now lets the operator inspect horizontal and vertical runs together, or restrict analysis to horizontal-only / vertical-only directions.
