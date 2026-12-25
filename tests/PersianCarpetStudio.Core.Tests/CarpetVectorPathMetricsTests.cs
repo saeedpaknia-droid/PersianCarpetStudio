@@ -19,8 +19,8 @@ public sealed class CarpetVectorPathMetricsTests
         var result = CarpetVectorPathMetrics.Analyze([outline], density);
 
         var metric = Assert.Single(result.Paths);
-        Assert.Equal(5, metric.LengthKnots, 6);
-        Assert.Equal(6, metric.LengthMillimeters, 6);
+        Assert.Equal(10, metric.LengthKnots, 6);
+        Assert.Equal(14, metric.LengthMillimeters, 6);
         Assert.Equal(12, metric.SignedAreaSquareMillimeters, 6);
         Assert.Equal(12, result.TotalClosedAreaSquareMillimeters, 6);
         Assert.Equal(1, result.ClosedPathCount);
@@ -43,9 +43,9 @@ public sealed class CarpetVectorPathMetricsTests
         var result = CarpetVectorPathMetrics.Analyze([open, closed], new CarpetDensity(70, 70));
 
         Assert.Equal(2, result.Paths.Count);
-        Assert.Equal(2, result.OpenPathCount);
-        Assert.Equal(0, result.ClosedPathCount);
-        Assert.Equal(2, result.TotalLengthMillimeters, 6);
+        Assert.Equal(1, result.OpenPathCount);
+        Assert.Equal(1, result.ClosedPathCount);
+        Assert.Equal(2 + Math.Sqrt(2), result.TotalLengthMillimeters, 6);
     }
 
     [Fact]
