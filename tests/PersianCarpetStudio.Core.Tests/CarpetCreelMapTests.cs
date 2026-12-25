@@ -30,7 +30,7 @@ public sealed class CarpetCreelMapTests
 
         Assert.Equal(new[] { 2, 0, 1 }, result.Document.Palette.ToArray()
             .Select(color => Array.IndexOf(palette.ToArray(), color)));
-        Assert.Equal(new[] { 2, 0, 1 }, Enumerable.Range(0, 3)
+        Assert.Equal(new[] { 1, 2, 0 }, Enumerable.Range(0, 3)
             .Select(x => result.Document.Grid.GetColorIndex(x, 0)));
         Assert.Equal(2, result.Document.YarnStockMovements[0].PaletteIndex);
         Assert.Equal(2, result.NewPaletteIndexByOldIndex[1]);
