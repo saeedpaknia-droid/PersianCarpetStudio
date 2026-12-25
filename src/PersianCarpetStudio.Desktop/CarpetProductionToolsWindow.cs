@@ -193,7 +193,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _borderWidth1 = new() { Text = "3" };
     private readonly TextBox _borderWidth2 = new() { Text = "2" };
     private readonly TextBox _borderWidth3 = new() { Text = "1" };
-    private readonly CheckBox _preserveBorderCorners = new() { Content = "حفظ نقش گوشه‌ها (در حاشیه‌های ناقص)", IsChecked = true };
+    private readonly CheckBox _preserveBorderCorners = new() { Content = "حفظ نقش اصلی در چهار گوشهٔ قاب مستطیلی", IsChecked = true };
     private readonly TextBlock _borderWizardResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _motifBorderSides = new();
     private readonly TextBox _motifBorderOffset = new() { Text = "0" };
@@ -1618,6 +1618,7 @@ public sealed class CarpetProductionToolsWindow : Window
             ("فقط راست", CarpetBorderSides.Right)
         ]);
         panel.Children.Add(Field("طرف‌های حاشیه", _borderSides));
+        AddNote(panel, "با فعال‌بودن حفظ گوشه‌ها، ناحیهٔ گوشه‌های اصلی حتی هنگام ساخت قاب چهارطرفه دست‌نخورده می‌ماند؛ برای رنگ‌آمیزی کامل گوشه‌ها این گزینه را خاموش کنید. این گزینه فقط برای قاب مستطیلی است.");
         AddHeading(panel, "لایهٔ بیرونی");
         panel.Children.Add(Field("رنگ لایهٔ اول", _borderColor1));
         panel.Children.Add(Field("ضخامت لایهٔ اول (گره)", _borderWidth1));
