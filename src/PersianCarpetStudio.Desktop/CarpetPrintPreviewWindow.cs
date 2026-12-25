@@ -174,21 +174,28 @@ public sealed class CarpetPrintPreviewWindow : Window
                     var interval = (long)tile.WidthKnots * tile.HeightKnots <= 2_000_000 ? 1 : 5;
                     for (var x = 0; x <= tile.WidthKnots; x += interval)
                     {
-                        var globalX = tile.StartX + x;
-                        var isMajor = globalX % 10 == 0;
-                        if (isMajor && showTenGrid)
-                            majorGeometry.Children.Add(new LineGeometry(new Point(x, 0), new Point(x, tile.HeightKnots)));
-                        else
-                            minorGeometry.Children.Add(new LineGeometry(new Point(x, 0), new Point(x, tile.HeightKnots)));
+                        if (showTenGrid && (tile.StartX + x) % 10 == 0) continue;
+                        minorGeometry.Children.Add(new LineGeometry(new Point(x, 0), new Point(x, tile.HeightKnots)));
                     }
                     for (var y = 0; y <= tile.HeightKnots; y += interval)
                     {
-                        var globalY = tile.StartY + y;
-                        var isMajor = globalY % 10 == 0;
-                        if (isMajor && showTenGrid)
+                        if (showTenGrid && (tile.StartY + y) % 10 == 0) continue;
+                        minorGeometry.Children.Add(new LineGeometry(new Point(0, y), new Point(tile.WidthKnots, y)));
+                    }
+                    if (showTenGrid)
+                    {
+                        var firstGlobalX = ((tile.StartX + 9) / 10) * 10;
+                        for (var globalX = firstGlobalX; globalX <= tile.StartX + tile.WidthKnots; globalX += 10)
+                        {
+                            var x = globalX - tile.StartX;
+                            majorGeometry.Children.Add(new LineGeometry(new Point(x, 0), new Point(x, tile.HeightKnots)));
+                        }
+                        var firstGlobalY = ((tile.StartY + 9) / 10) * 10;
+                        for (var globalY = firstGlobalY; globalY <= tile.StartY + tile.HeightKnots; globalY += 10)
+                        {
+                            var y = globalY - tile.StartY;
                             majorGeometry.Children.Add(new LineGeometry(new Point(0, y), new Point(tile.WidthKnots, y)));
-                        else
-                            minorGeometry.Children.Add(new LineGeometry(new Point(0, y), new Point(tile.WidthKnots, y)));
+                        }
                     }
                 }
                 else if (showTenGrid)
