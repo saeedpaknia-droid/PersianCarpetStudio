@@ -55,4 +55,54 @@ public sealed class CarpetResizePreflightReportTests
         Assert.Throws<ArgumentException>(() =>
             CarpetResizePreflightReport.Analyze(source, candidate));
     }
+
+    [Fact]
+    public void Analyze_WarnsWhenSourceRegionIsMissingFromCandidate()
+    {
+        var palette = new CarpetPalette([new PaletteColor(0, 0, 0)]);
+        var source = new CarpetDocument("Source", new KnotGrid(4, 4), palette,
+            new CarpetDensity(7, 7),
+            [new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 1, 1, 2, 2,
+                RegionResizePolicy.PreserveAspect)]);
+        var candidate = new CarpetDocument("Candidate", new KnotGrid(8, 8), palette,
+            new CarpetDensity(14, 14));
+
+        var report = CarpetResizePreflightReport.Analyze(source, candidate);
+
+        var risk = Assert.Single(report.RegionRisks);
+        Assert.True(risk.IsAtRisk);
+        Assert.True(risk.IsMissingInCandidate);
+        Assert.False(risk.IsNewInCandidate);
+        Assert.Contains("missing", risk.Reason);
+        Assert.True(report.HasWarnings);
+    }
+
+    [Fact]
+    public void Analyze_WarnsWhenCandidateIntroducesOrChangesRegionIdentity()
+    {
+        var palette = new CarpetPalette([new PaletteColor(0, 0, 0)]);
+        var source = new CarpetDocument("Source", new KnotGrid(4, 4), palette,
+            new CarpetDensity(7, 7),
+            [new CarpetRegion("Medallion", CarpetRegionKind.Medallion, 1, 1, 2, 2,
+                RegionResizePolicy.PreserveAspect)]);
+        var candidate = new CarpetDocument("Candidate", new KnotGrid(8, 8), palette,
+            new CarpetDensity(14, 14),
+            [
+                new CarpetRegion("Corner motif", CarpetRegionKind.Corner, 1, 1, 4, 4,
+                    RegionResizePolicy.PreserveAspect),
+                new CarpetRegion("New border", CarpetRegionKind.Border, 0, 0, 8, 1,
+                    RegionResizePolicy.RepeatAlongLongAxis)
+            ]);
+
+        var report = CarpetResizePreflightReport.Analyze(source, candidate);
+
+        Assert.Equal(2, report.RegionRisks.Count);
+        Assert.True(report.RegionRisks[0].IsAtRisk);
+        Assert.False(report.RegionRisks[0].IsMissingInCandidate);
+        Assert.False(report.RegionRisks[0].IsNewInCandidate);
+        Assert.Contains("identity", report.RegionRisks[0].Reason);
+        Assert.True(report.RegionRisks[1].IsAtRisk);
+        Assert.True(report.RegionRisks[1].IsNewInCandidate);
+        Assert.True(report.HasWarnings);
+    }
 }
