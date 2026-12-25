@@ -28,6 +28,12 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _fillAngle = new() { Text = "45" };
     private readonly TextBox _stitchSpeed = new() { Text = "120" };
     private readonly TextBox _travelSpeed = new() { Text = "500" };
+    private readonly TextBox _machineOriginX = new() { Text = "0" };
+    private readonly TextBox _machineOriginY = new() { Text = "0" };
+    private readonly TextBox _machineWidth = new() { Text = "1000" };
+    private readonly TextBox _machineHeight = new() { Text = "1000" };
+    private readonly CheckBox _reverseMachineX = new() { Content = "معکوس‌کردن محور X" };
+    private readonly CheckBox _reverseMachineY = new() { Content = "معکوس‌کردن محور Y" };
     private readonly TextBox _offsetDistance = new() { Text = "0.5" };
     private readonly CheckBox _pauseForColorChange = new() { Content = "توقف برای تعویض رنگ", IsChecked = false };
     private readonly TextBlock _vectorResult = new() { TextWrapping = TextWrapping.Wrap };
@@ -178,6 +184,13 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("زاویهٔ پرکننده (درجه، برای حالت مورب)", _fillAngle));
         panel.Children.Add(Field("سرعت بافت (میلی‌متر بر ثانیه)", _stitchSpeed));
         panel.Children.Add(Field("سرعت حرکت بدون بافت (میلی‌متر بر ثانیه)", _travelSpeed));
+        AddHeading(panel, "پروفایل هندسی دستگاه (عمومی؛ نه فرمان اختصاصی کنترلر)");
+        panel.Children.Add(Field("عرض محدودهٔ کار (میلی‌متر)", _machineWidth));
+        panel.Children.Add(Field("ارتفاع محدودهٔ کار (میلی‌متر)", _machineHeight));
+        panel.Children.Add(Field("جابجایی مبدأ X (میلی‌متر)", _machineOriginX));
+        panel.Children.Add(Field("جابجایی مبدأ Y (میلی‌متر)", _machineOriginY));
+        panel.Children.Add(_reverseMachineX);
+        panel.Children.Add(_reverseMachineY);
         panel.Children.Add(Field("فاصلهٔ آفست مسیر (گره؛ مثبت = بیرون)", _offsetDistance));
         panel.Children.Add(_pauseForColorChange);
         AddHeading(panel, "ویرایش گره‌ها و اتصال مسیرها");
@@ -830,17 +843,28 @@ public sealed class CarpetProductionToolsWindow : Window
         try
         {
             if (!TryReadDouble(_stitchSpeed, "سرعت بافت", out var stitchSpeed)) return;
-            var gcode = CarpetGCodeExporter.ToGCode(_vectorPaths,
-                _document.Grid.Width, _document.Grid.Height, _document.Density,
-                new CarpetGCodeExportOptions
-                {
-                    StitchFeedRateMmPerMinute = stitchSpeed * 60,
-                    PauseForPaletteChanges = _pauseForColorChange.IsChecked == true
-                });
+            if (!TryReadDouble(_machineWidth, "عرض محدودهٔ کار", out var machineWidth) ||
+                !TryReadDouble(_machineHeight, "ارتفاع محدودهٔ کار", out var machineHeight) ||
+                !TryReadDouble(_machineOriginX, "جابجایی مبدأ X", out var originX) ||
+                !TryReadDouble(_machineOriginY, "جابجایی مبدأ Y", out var originY))
+                return;
+            var profile = new CarpetMachineProfile
+            {
+                Name = "پروفایل هندسی عمومی",
+                MaximumWorkWidthMillimeters = machineWidth,
+                MaximumWorkHeightMillimeters = machineHeight,
+                OriginXMillimeters = originX,
+                OriginYMillimeters = originY,
+                ReverseXAxis = _reverseMachineX.IsChecked == true,
+                ReverseYAxis = _reverseMachineY.IsChecked == true,
+                StitchFeedRateMillimetersPerMinute = stitchSpeed * 60
+            };
+            var gcode = CarpetGCodeExporter.ToGCode(_vectorPaths, _document.Density,
+                profile, _pauseForColorChange.IsChecked == true);
             File.WriteAllText(dialog.FileName, gcode, new System.Text.UTF8Encoding(false));
             _vectorResult.Text +=
                 $"\nG-code عمومی ذخیره شد: {dialog.FileName}\n" +
-                "هشدار: این خروجی استاندارد عمومی است؛ پیش از استفاده روی دستگاه واقعی باید مبدأ، سرعت، فرمان‌های تعویض نخ، محور‌ها و قالب کنترلر با پروفایل همان دستگاه بررسی و آزمایش شود.";
+                "پروفایل هندسی اعمال شد (مبدأ، جهت محورها، محدودهٔ کار و سرعت). هشدار: این هنوز G-code عمومی است و فرمان‌های سوزن، نخ، کشش، Z، homing و قالب اختصاصی کنترلر را ندارد؛ پیش از تولید باید با شبیه‌ساز و دستگاه واقعی اعتبارسنجی شود.";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
