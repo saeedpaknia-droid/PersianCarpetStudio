@@ -50,13 +50,21 @@ public static class CarpetCrossPlantingScheduler
         }
 
         var frames = new List<CarpetCrossPlantingFrameSchedule>(report.Frames.Count);
+        var frameNumbers = new HashSet<int>();
         foreach (var frame in report.Frames)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (frame.FrameNumber < 1 || !frameNumbers.Add(frame.FrameNumber))
+                throw new ArgumentException("Frame numbers must be positive and unique.", nameof(report));
+            if (frame.StartRow < 0 || frame.EndRowExclusive <= frame.StartRow)
+                throw new ArgumentException("Frame row bounds must be non-negative and non-empty.", nameof(report));
             var scheduled = new List<CarpetCrossPlantingScheduledColor>(frame.Colors.Count);
             var usedSlots = new HashSet<int>();
+            var framePaletteIndexes = new HashSet<int>();
             foreach (var color in frame.Colors)
             {
+                if (color.PaletteIndex < 0 || !framePaletteIndexes.Add(color.PaletteIndex))
+                    throw new ArgumentException("Frame palette indices must be non-negative and unique.", nameof(report));
                 if (color.KnotCount < 0)
                     throw new ArgumentException("Frame knot counts cannot be negative.", nameof(report));
                 if (!slots.TryGetValue(color.PaletteIndex, out var slot))
