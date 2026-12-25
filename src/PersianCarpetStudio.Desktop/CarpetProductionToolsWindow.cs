@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace PersianCarpetStudio.Desktop;
 
@@ -1376,11 +1377,38 @@ public sealed class CarpetProductionToolsWindow : Window
             var result = CarpetMotifCatalog.Scan(_motifCatalogDirectory.Text, _motifCatalogSearch.Text);
             _motifCatalogList.Items.Clear();
             foreach (var item in result.Items)
-                _motifCatalogList.Items.Add(new ListBoxItem
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(3) };
+                try
                 {
-                    Content = $"{item.Name} — {item.Width:N0} × {item.Height:N0} — {item.PaletteColorCount} رنگ",
-                    Tag = item
+                    var entry = CarpetMotifCatalog.Load(item);
+                    row.Children.Add(new Image
+                    {
+                        Source = CreateMotifThumbnail(entry),
+                        Width = 112,
+                        Height = 72,
+                        Stretch = Stretch.Uniform,
+                        Margin = new Thickness(0, 0, 10, 0)
+                    });
+                }
+                catch (Exception exception) when (exception is ArgumentException or IOException or InvalidOperationException)
+                {
+                    row.Children.Add(new TextBlock
+                    {
+                        Text = "پیش‌نمایش در دسترس نیست",
+                        Width = 112,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(0, 0, 10, 0)
+                    });
+                }
+                row.Children.Add(new TextBlock
+                {
+                    Text = $"{item.Name} — {item.Width:N0} × {item.Height:N0} — {item.PaletteColorCount} رنگ",
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextWrapping = TextWrapping.Wrap
                 });
+                _motifCatalogList.Items.Add(new ListBoxItem { Content = row, Tag = item });
+            }
             _motifCatalogResult.Text =
                 $"{result.Items.Count:N0} نقش پیدا شد؛ {result.Issues.Count:N0} فایل نامعتبر یا غیرقابل‌خواندن." +
                 (result.Issues.Count > 0 ? "\\n" + string.Join("\\n", result.Issues.Take(5).Select(issue => Path.GetFileName(issue.FilePath) + ": " + issue.Message)) : "");
@@ -1409,6 +1437,34 @@ public sealed class CarpetProductionToolsWindow : Window
             _motifCatalogResult.Text = exception.Message;
             ShowError("بارگذاری نقش از فهرست ناموفق بود", exception);
         }
+    }
+
+    private static BitmapSource CreateMotifThumbnail(CarpetMotifLibraryEntry entry)
+    {
+        const int maximumWidth = 112;
+        const int maximumHeight = 72;
+        var scale = Math.Min((double)maximumWidth / entry.Grid.Width,
+            (double)maximumHeight / entry.Grid.Height);
+        var width = Math.Max(1, (int)Math.Round(entry.Grid.Width * scale));
+        var height = Math.Max(1, (int)Math.Round(entry.Grid.Height * scale));
+        var pixels = new byte[checked(width * height * 4)];
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var sourceX = Math.Min(entry.Grid.Width - 1, (int)((long)x * entry.Grid.Width / width));
+            var sourceY = Math.Min(entry.Grid.Height - 1, (int)((long)y * entry.Grid.Height / height));
+            var color = entry.Palette[entry.Grid.GetColorIndex(sourceX, sourceY)];
+            var offset = (y * width + x) * 4;
+            pixels[offset] = color.Blue;
+            pixels[offset + 1] = color.Green;
+            pixels[offset + 2] = color.Red;
+            pixels[offset + 3] = color.Alpha;
+        }
+
+        var bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+        bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
+        bitmap.Freeze();
+        return bitmap;
     }
 
     private void UseActiveMapAsMotif_Click(object sender, RoutedEventArgs e)
