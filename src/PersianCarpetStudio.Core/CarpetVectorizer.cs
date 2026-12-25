@@ -444,8 +444,11 @@ public static class CarpetVectorizer
         }
 
         if (connectLoopsIntoSinglePath && continuousPoints.Count >= 2)
+        {
+            var isClosed = continuousPoints[0] == continuousPoints[^1];
             output.Add(new CarpetVectorPath(
-                colorIndex, CarpetVectorPathKind.Fill, false, continuousPoints));
+                colorIndex, CarpetVectorPathKind.Fill, isClosed, continuousPoints));
+        }
     }
 
     private static double SquaredDistance(CarpetVectorPoint first, CarpetVectorPoint second)
