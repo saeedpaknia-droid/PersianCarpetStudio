@@ -228,7 +228,7 @@ public sealed class YarnStockLedgerWindow : Window
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
-            MessageBox.Show(this, exception.Message, "گردش not added", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, exception.Message, "گردش ثبت نشد", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -253,9 +253,9 @@ public sealed class YarnStockLedgerWindow : Window
                 var alert = row.IsLowStock
                     ? $"  ⚠ کمبود موجودی — کسری {row.ShortfallGrams:N1} گرم"
                     : "";
-                return $"Color {row.PaletteIndex} ({row.ColorHex}, {row.MaterialName}): " +
-                       $"opening {row.OpeningStockGrams:N1} g → current {row.CurrentStockGrams:N1} g; " +
-                       $"expected {row.ExpectedConsumptionGrams:N1} g before waste{alert}";
+                return $"رنگ {row.PaletteIndex} ({row.ColorHex}، {row.MaterialName}): " +
+                       $"موجودی اولیه {row.OpeningStockGrams:N1} گرم ← موجودی فعلی {row.CurrentStockGrams:N1} گرم؛ " +
+                       $"مصرف مورد انتظار پیش از پرت {row.ExpectedConsumptionGrams:N1} گرم{alert}";
             });
         _balance.Text = "موجودی فعلی هر رنگ — بررسی کمبود نخ\n" + string.Join("\n", balances);
     }
