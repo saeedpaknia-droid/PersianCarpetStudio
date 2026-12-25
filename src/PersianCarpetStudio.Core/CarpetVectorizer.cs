@@ -123,7 +123,7 @@ public static class CarpetVectorizer
         if (!Enum.IsDefined(options.FillDirection)) throw new ArgumentOutOfRangeException(nameof(options.FillDirection));
         if (options.MinimumComponentKnots < 1)
             throw new ArgumentOutOfRangeException(nameof(options.MinimumComponentKnots));
-        if (options.PaletteIndex < 0)
+        if (options.PaletteIndex is < 0)
             throw new ArgumentOutOfRangeException(nameof(options.PaletteIndex));
 
         var cellCount = checked(grid.Width * grid.Height);
