@@ -132,6 +132,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private CarpetPalette? _importedPalette;
     private readonly TextBlock _interopResult = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ComboBox _borderSides = new();
+    private readonly ComboBox _borderShape = new();
     private readonly ComboBox _borderColor1 = new();
     private readonly ComboBox _borderColor2 = new();
     private readonly ComboBox _borderColor3 = new();
@@ -988,6 +989,16 @@ public sealed class CarpetProductionToolsWindow : Window
         var panel = NewPanel();
         AddHeading(panel, "Border Wizard — ساخت حاشیهٔ چندلایه");
         AddNote(panel, "سه نوار متوالی از لبه به داخل نقشه ساخته می‌شود. ضخامت هر لایه بر حسب گره است. می‌توانید یک، دو یا سه لایه را فعال کنید؛ نقشهٔ قبلی تا زمان اعمال این عملیات حفظ می‌شود.");
+        AddEnumItems(_borderShape,
+        [
+            ("مستطیل", CarpetBorderShape.Rectangle),
+            ("بیضی", CarpetBorderShape.Oval),
+            ("بیضی کشیده", CarpetBorderShape.Ellipse),
+            ("دایره", CarpetBorderShape.Circle),
+            ("هشت‌ضلعی", CarpetBorderShape.Octagon)
+        ]);
+        panel.Children.Add(Field("شکل قاب", _borderShape));
+        AddNote(panel, "برای شکل‌های هندسی، هر چهار ضلع باید انتخاب شده باشند؛ گزینهٔ شکل مستطیل همچنان انتخاب ضلع‌های مستقل را پشتیبانی می‌کند.");
         AddEnumItems(_borderSides,
         [
             ("چهار طرف", CarpetBorderSides.All),
@@ -1075,7 +1086,8 @@ public sealed class CarpetProductionToolsWindow : Window
                 layers.Add(new CarpetBorderWizardLayer(width, SelectedInt(colorBox)));
             }
             var options = new CarpetBorderWizardOptions(
-                SelectedEnum<CarpetBorderSides>(_borderSides), layers, _preserveBorderCorners.IsChecked == true);
+                SelectedEnum<CarpetBorderSides>(_borderSides), layers, _preserveBorderCorners.IsChecked == true,
+                SelectedEnum<CarpetBorderShape>(_borderShape));
             var grid = CarpetBorderWizard.Apply(_document.Grid, _document.Palette.Count, options);
             _document = RebuildDocument(grid, _document.Palette);
             UpdatedDocument = _document;
