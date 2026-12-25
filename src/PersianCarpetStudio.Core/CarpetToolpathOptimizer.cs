@@ -23,6 +23,12 @@ public sealed record CarpetToolpathOptimizationOptions
     /// <summary>For very large jobs, keep the input order instead of doing quadratic greedy search.</summary>
     public int MaximumGreedyPathCount { get; init; } = 3000;
 
+    /// <summary>Or-opt variable-neighborhood passes that relocate chains of up to three paths.</summary>
+    public int OrOptPasses { get; init; } = 1;
+
+    /// <summary>Or-opt is limited to this many paths to keep full-route candidate measurement bounded.</summary>
+    public int OrOptPathLimit { get; init; } = 64;
+
     /// <summary>Machine starting position in knot-grid coordinates.</summary>
     public CarpetVectorPoint StartPointKnots { get; init; } = new(0, 0);
 }
@@ -38,7 +44,8 @@ public sealed record CarpetToolpathOptimizationResult(
     bool OrderingApplied,
     bool TwoOptApplied,
     bool ThreeOptApplied,
-    bool SearchSkippedForPerformance);
+    bool SearchSkippedForPerformance,
+    bool OrOptApplied = false);
 
 /// <summary>
 /// Reorders paths to reduce non-stitching travel. Open paths may be reversed and
@@ -146,6 +153,51 @@ public static class CarpetToolpathOptimizer
             }
         }
 
+        var orOptApplied = false;
+        if (options.OrOptPasses > 0 &&
+            paths.Count >= 3 &&
+            paths.Count <= options.OrOptPathLimit)
+        {
+            for (var pass = 0; pass < options.OrOptPasses; pass++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var improvedThisPass = false;
+                for (var segmentStart = 0; segmentStart < order.Length; segmentStart++)
+                {
+                    for (var segmentLength = 1; segmentLength <= Math.Min(3, order.Length - segmentStart); segmentLength++)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var remaining = order.ToList();
+                        var segment = remaining.GetRange(segmentStart, segmentLength);
+                        remaining.RemoveRange(segmentStart, segmentLength);
+
+                        for (var insertionIndex = 0; insertionIndex <= remaining.Count; insertionIndex++)
+                        {
+                            if (insertionIndex == segmentStart) continue;
+                            for (var reverse = 0; reverse < 2; reverse++)
+                            {
+                                cancellationToken.ThrowIfCancellationRequested();
+                                var candidateOrder = new List<int>(order.Length);
+                                candidateOrder.AddRange(remaining.Take(insertionIndex));
+                                candidateOrder.AddRange(reverse == 0 ? segment : segment.AsEnumerable().Reverse());
+                                candidateOrder.AddRange(remaining.Skip(insertionIndex));
+                                var candidate = Measure(paths, candidateOrder, options.StartPointKnots,
+                                    xMillimetersPerKnot, yMillimetersPerKnot, options, cancellationToken);
+                                if (candidate.ProductionTimeSeconds + 1e-9 >= best.ProductionTimeSeconds) continue;
+                                order = candidateOrder.ToArray();
+                                best = candidate;
+                                improvedThisPass = true;
+                                orOptApplied = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (!improvedThisPass) break;
+            }
+        }
+
         var orderingApplied = best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
         var percentage = before.ProductionTimeSeconds <= 0
             ? 0
@@ -163,7 +215,8 @@ public static class CarpetToolpathOptimizer
             orderingApplied,
             twoOptApplied,
             threeOptApplied,
-            searchSkipped);
+            searchSkipped,
+            orOptApplied);
     }
 
     private static int[] BuildThreeOptCandidate(
@@ -209,6 +262,10 @@ public static class CarpetToolpathOptimizer
             throw new ArgumentOutOfRangeException(nameof(options.ThreeOptPathLimit));
         if (options.MaximumGreedyPathCount is < 1 or > 10000)
             throw new ArgumentOutOfRangeException(nameof(options.MaximumGreedyPathCount));
+        if (options.OrOptPasses is < 0 or > 3)
+            throw new ArgumentOutOfRangeException(nameof(options.OrOptPasses));
+        if (options.OrOptPathLimit is < 3 or > 128)
+            throw new ArgumentOutOfRangeException(nameof(options.OrOptPathLimit));
         if (!double.IsFinite(options.StartPointKnots.X) || !double.IsFinite(options.StartPointKnots.Y))
             throw new ArgumentOutOfRangeException(nameof(options.StartPointKnots));
     }
