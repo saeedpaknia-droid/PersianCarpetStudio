@@ -1959,6 +1959,12 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"رنگ {item.PaletteIndex}: {item.TotalKnots:N0} گره، " +
                 $"{item.FrameCount} قاب، {item.PercentageOfCarpet:P1} از کل، " +
                 $"میانگین {item.AverageKnotsPerFrame:N1} گره در قاب‌های دارای رنگ");
+            var schedule = CarpetCrossPlantingScheduler.Build(report, plan);
+            var scheduleLines = schedule.Frames.Select(frame =>
+                $"قاب {frame.FrameNumber} (ردیف {frame.StartRow}–{frame.EndRowExclusive - 1}): " +
+                string.Join(" | ", frame.Colors.Select(item =>
+                    $"Plant {item.PlantSlot} ← رنگ {item.PaletteIndex} ({item.KnotCount:N0} گره)")) +
+                (frame.FitsAvailablePlantSlots ? "" : " ⚠ خارج از ظرفیت Plant"));
             _crossPlantingResult.Text =
                 $"تعداد قاب‌ها: {report.FrameCount}\n" +
                 $"قاب‌های بیش از ظرفیت رنگ: {report.FramesOverColorLimit}\n" +
@@ -1966,6 +1972,8 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"{(plan.FitsAvailablePlants ? "در ظرفیت دستگاه" : "بیش از ظرفیت دستگاه")}\n\n" +
                 "تخصیص پایدار رنگ به Plant:\n" + string.Join("\n", assignments) +
                 "\n\nراهنمای مصرف رنگ (Histogram):\n" + string.Join("\n", histogramLines) +
+                "\n\nزمان‌بندی قاب به قاب Plant:\n" + string.Join("\n", scheduleLines) +
+                $"\nقاب‌های خارج از ظرفیت Plant: {schedule.FramesOverPlantCapacity}" +
                 "\n\nگزارش قاب‌ها:\n" + string.Join("\n", lines);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
