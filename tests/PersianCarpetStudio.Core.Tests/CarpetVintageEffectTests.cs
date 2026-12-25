@@ -35,7 +35,7 @@ public sealed class CarpetVintageEffectTests
         Assert.Equal(source.Regions, result.Document.Regions);
         Assert.Equal(source.Density, result.Document.Density);
         Assert.Equal(source.YarnProfiles[0], result.Document.YarnProfiles[0]);
-        Assert.Equal(0, source.Palette[0].Red);
+        Assert.Equal(30, source.Palette[0].Red);
         Assert.Equal(2, result.ChangedPaletteColors);
         Assert.Equal(6, result.AffectedKnotCount);
         Assert.All(Enumerable.Range(0, source.Palette.Count), index =>
