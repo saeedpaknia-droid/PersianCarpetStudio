@@ -56,45 +56,66 @@ public static class CarpetPointPaperRemover
         if (directions == 0 || (directions & ~CarpetPaperGridDirections.Both) != 0)
             throw new ArgumentOutOfRangeException(nameof(directions));
 
+        var horizontalCoverage = new List<double>?[paletteCount];
+        var verticalCoverage = new List<double>?[paletteCount];
+
+        if ((directions & CarpetPaperGridDirections.Horizontal) != 0)
+        {
+            for (var y = 0; y < source.Height; y++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var counts = new Dictionary<int, int>();
+                for (var x = 0; x < source.Width; x++)
+                {
+                    var color = source.GetColorIndex(x, y);
+                    if ((uint)color >= (uint)paletteCount)
+                        throw new ArgumentException("The knot grid contains a color outside the supplied palette count.", nameof(source));
+                    counts[color] = counts.GetValueOrDefault(color) + 1;
+                }
+                foreach (var (color, count) in counts)
+                {
+                    var coverage = count / (double)source.Width;
+                    if (coverage >= minimumLineCoverageRatio)
+                        (horizontalCoverage[color] ??= []).Add(coverage);
+                }
+            }
+        }
+
+        if ((directions & CarpetPaperGridDirections.Vertical) != 0)
+        {
+            for (var x = 0; x < source.Width; x++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var counts = new Dictionary<int, int>();
+                for (var y = 0; y < source.Height; y++)
+                {
+                    var color = source.GetColorIndex(x, y);
+                    if ((uint)color >= (uint)paletteCount)
+                        throw new ArgumentException("The knot grid contains a color outside the supplied palette count.", nameof(source));
+                    counts[color] = counts.GetValueOrDefault(color) + 1;
+                }
+                foreach (var (color, count) in counts)
+                {
+                    var coverage = count / (double)source.Height;
+                    if (coverage >= minimumLineCoverageRatio)
+                        (verticalCoverage[color] ??= []).Add(coverage);
+                }
+            }
+        }
+
         var candidates = new List<CarpetPaperColorCandidate>();
         for (var paletteIndex = 0; paletteIndex < paletteCount; paletteIndex++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var horizontalRows = new List<double>();
-            var verticalColumns = new List<double>();
-            if ((directions & CarpetPaperGridDirections.Horizontal) != 0)
-            {
-                for (var y = 0; y < source.Height; y++)
-                {
-                    var count = 0;
-                    for (var x = 0; x < source.Width; x++)
-                        if (source.GetColorIndex(x, y) == paletteIndex) count++;
-                    var coverage = count / (double)source.Width;
-                    if (coverage >= minimumLineCoverageRatio) horizontalRows.Add(coverage);
-                }
-            }
-
-            if ((directions & CarpetPaperGridDirections.Vertical) != 0)
-            {
-                for (var x = 0; x < source.Width; x++)
-                {
-                    var count = 0;
-                    for (var y = 0; y < source.Height; y++)
-                        if (source.GetColorIndex(x, y) == paletteIndex) count++;
-                    var coverage = count / (double)source.Height;
-                    if (coverage >= minimumLineCoverageRatio) verticalColumns.Add(coverage);
-                }
-            }
-
+            var horizontalRows = horizontalCoverage[paletteIndex] ?? [];
+            var verticalColumns = verticalCoverage[paletteIndex] ?? [];
             if (horizontalRows.Count == 0 && verticalColumns.Count == 0) continue;
-            var markedRows = horizontalRows.Count;
-            var markedColumns = verticalColumns.Count;
             var score = horizontalRows.Concat(verticalColumns).Average();
             candidates.Add(new CarpetPaperColorCandidate(
                 paletteIndex,
                 score,
-                markedRows,
-                markedColumns,
+                horizontalRows.Count,
+                verticalColumns.Count,
                 horizontalRows.Count == 0 ? 0 : horizontalRows.Max(),
                 verticalColumns.Count == 0 ? 0 : verticalColumns.Max()));
         }
