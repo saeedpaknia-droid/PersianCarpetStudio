@@ -1114,18 +1114,25 @@ public sealed class CarpetProductionToolsWindow : Window
     private void AnalyzeCrossPlanting_Click(object sender, RoutedEventArgs e)
     {
         if (!TryReadInt(_plantHeight, "ارتفاع قاب", out var height) || height < 1 ||
-            !TryReadInt(_maximumFrameColors, "حداکثر رنگ", out var maximum) || maximum < 1)
+            !TryReadInt(_maximumFrameColors, "حداکثر رنگ", out var maximum) || maximum < 1 ||
+            !TryReadInt(_availablePlantSlots, "تعداد جایگاه‌های Plant", out var plantSlots) || plantSlots < 1)
             return;
         try
         {
             var report = CarpetCrossPlantingAnalyzer.Analyze(_document, height, maximum);
+            var plan = CarpetCrossPlantingPlanner.Plan(report, plantSlots);
             var lines = report.Frames.Select(frame =>
                 $"قاب {frame.FrameNumber}: ردیف {frame.StartRow} تا {frame.EndRowExclusive - 1}، " +
                 $"{frame.Colors.Count} رنگ، {(frame.WithinColorLimit ? "مجاز" : "بیش از حد مجاز")}");
+            var assignments = plan.Assignments.Select(item =>
+                $"رنگ {item.PaletteIndex} ← Plant {item.PlantSlot}");
             _crossPlantingResult.Text =
                 $"تعداد قاب‌ها: {report.FrameCount}\n" +
-                $"قاب‌های بیش از ظرفیت: {report.FramesOverColorLimit}\n\n" +
-                string.Join("\n", lines);
+                $"قاب‌های بیش از ظرفیت رنگ: {report.FramesOverColorLimit}\n" +
+                $"Plant موردنیاز: {plan.RequiredPlantSlots} از {plan.AvailablePlantSlots}؛ " +
+                $"{(plan.FitsAvailablePlants ? "در ظرفیت دستگاه" : "بیش از ظرفیت دستگاه")}\n\n" +
+                "تخصیص پایدار رنگ به Plant:\n" + string.Join("\n", assignments) +
+                "\n\nگزارش قاب‌ها:\n" + string.Join("\n", lines);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
