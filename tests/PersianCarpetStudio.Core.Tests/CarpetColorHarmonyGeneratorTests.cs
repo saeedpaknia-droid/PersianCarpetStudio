@@ -35,7 +35,7 @@ public sealed class CarpetColorHarmonyGeneratorTests
 
         Assert.Equal(15, result.Count);
         Assert.All(result, color => Assert.Equal((byte)120, color.Alpha));
-        Assert.Equal(result[0].Red, result[0].Red);
+        Assert.NotEqual(result[0], result[1]);
         Assert.NotEqual(result[0], result[1]);
     }
 }
