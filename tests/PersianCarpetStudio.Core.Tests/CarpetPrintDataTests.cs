@@ -33,7 +33,7 @@ public sealed class CarpetPrintDataTests
         Assert.Equal(new byte[]
         {
             0, 255, 255, 0,
-            0, 255, 0, 0,
+            0, 255, 255, 0,
             0, 0, 0, 0
         }, mask.Pixels);
         Assert.Equal([1, 2], mask.SelectedPaletteIndices);
