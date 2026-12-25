@@ -61,6 +61,18 @@ public sealed class CarpetPatternFilterTests
     }
 
     [Fact]
+    public void Apply_RejectsPatternWorkThatExceedsSafetyBudget()
+    {
+        var grid = new KnotGrid(1000, 1000, 0);
+        var pattern = Enumerable.Repeat<int?>(0, 15 * 15).ToArray();
+
+        Assert.Throws<InvalidOperationException>(() => CarpetPatternFilter.Apply(grid, 2,
+        [
+            new CarpetPatternFilterRule(15, 15, pattern, 1)
+        ]));
+    }
+
+    [Fact]
     public void Apply_RejectsEvenDimensionsAndWildcardCenter()
     {
         var grid = new KnotGrid(3, 3, 0);
