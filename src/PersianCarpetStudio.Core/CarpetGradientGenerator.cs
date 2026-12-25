@@ -42,9 +42,9 @@ public static class CarpetGradientGenerator
         var start = source.Palette[startPaletteIndex];
         var end = source.Palette[endPaletteIndex];
         var colors = source.Palette.ToArray().ToList();
-        var paletteLookup = colors
-            .Select((color, index) => (color, index))
-            .ToDictionary(item => item.color, item => item.index);
+        var paletteLookup = new Dictionary<PaletteColor, int>();
+        for (var index = 0; index < colors.Count; index++)
+            paletteLookup.TryAdd(colors[index], index);
         var gradientIndices = new int[steps];
 
         for (var index = 0; index < steps; index++)
