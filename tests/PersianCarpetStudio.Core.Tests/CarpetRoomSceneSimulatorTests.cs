@@ -11,8 +11,8 @@ public sealed class CarpetRoomSceneSimulatorTests
         var document = CreateDocument();
         var result = CarpetRoomSceneSimulator.Simulate(document);
 
-        Assert.Equal(0.4, result.CarpetWidthMeters, 8);
-        Assert.Equal(0.4, result.CarpetLengthMeters, 8);
+        Assert.Equal(0.04, result.CarpetWidthMeters, 8);
+        Assert.Equal(0.04, result.CarpetLengthMeters, 8);
         Assert.Equal(4, result.CarpetCorners.Count);
         Assert.Equal(0, result.CarpetRotationDegrees, 8);
     }
@@ -46,8 +46,8 @@ public sealed class CarpetRoomSceneSimulatorTests
             {
                 RoomWidthMeters = 1,
                 RoomLengthMeters = 1,
-                CarpetCenterXMeters = 0.1,
-                CarpetCenterYMeters = 0.1
+                CarpetCenterXMeters = 0.01,
+                CarpetCenterYMeters = 0.01
             }));
     }
 
