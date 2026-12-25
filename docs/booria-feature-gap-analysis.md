@@ -210,3 +210,20 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 - رابط WPF در زبانهٔ Border Wizard به انتخاب گوشه، زاویهٔ چرخش و آینه‌سازی مجهز شد.
 - آزمون‌ها: چهارگوشه و حفظ مرکز، چرخش/آینه‌سازی دقیق و اعتبارسنجی پالت/ابعاد.
 - این قابلیت یک جای‌گذار هندسی برای نقش دلخواه کاربر است؛ تولید خودکار نقش اسلیمی اختصاصی یا استخراج artwork باینری Booria محسوب نمی‌شود.
+
+
+## Continued parity implementation — 2026-12-26
+
+The following work is now implemented on `feature/bod-parity-toolpath` and is undergoing CI validation:
+
+- **Toolpath local-search extension:** bounded Or-opt chain relocation (moving and reversing chains of up to three paths) is added after greedy, 2-opt and 3-opt. It can be disabled and is limited to 128 paths for predictable runtime. The WPF optimizer reports when Or-opt made an improvement. This is a stronger independent local-search solver, but is still not represented as a proven Lin-Kernighan/LKH clone.
+- **Physical yarn/material model:** each palette material can now specify fiber family (wool, silk, cotton, synthetic or blend), yarn diameter, surface roughness and sheen, compression modulus, maximum compression ratio and pile direction. The surface simulator accepts an applied pressure and computes a deterministic compressed pile-height estimate; it validates all material parameters and returns the material profiles used. This is an engineering preview model, not a calibrated fiber/contact mechanics solver.
+- **Room placement model:** `CarpetRoomSceneSimulator` converts knot density to physical carpet dimensions, rotates the rug in room coordinates, checks room boundaries and clearance, and reports floor coverage and corner coordinates.
+- **Room visualization:** the WPF editor now has a separate “نمایش فرش در اتاق” action. It renders a room floor/walls, physically scaled carpet placement, palette materials and user-selected pressure/roughness/sheen. The room is automatically sized to accommodate the carpet with a margin. The scene is a geometric presentation, not a photorealistic lighting or furniture simulator.
+- **Raster library import:** PNG/BMP/JPEG/TIFF motifs can be imported as indexed knot maps against the active palette using CIE Lab nearest-color matching and optional Floyd–Steinberg dithering. Transparency is composited against a configurable (default white) background; image dimensions and memory use are bounded. The imported motif becomes the repeat/border source without mutating the open design.
+- **Booria text interchange remains available:** documented plain-text `.pal` and `.bcd` exchange and metadata-level `.brd` exchange are supported. Proprietary binary library/database formats remain unsupported unless their structures are documented or lawful sample files can be reverse-engineered without executing vendor binaries.
+
+### Current exclusions
+
+- Machine-specific controller dialects, needle/yarn/tension/Z-axis/homing macros and actual device commissioning are excluded at the user's request.
+- No exact compatibility claim is made for proprietary Booria project, brush, texture, report or binary motif containers whose schemas are not established.
