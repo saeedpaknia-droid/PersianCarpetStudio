@@ -25,6 +25,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly ComboBox _vectorMode = new();
     private readonly ComboBox _vectorDirection = new();
     private readonly TextBox _minimumComponent = new() { Text = "1" };
+    private readonly TextBox _fillAngle = new() { Text = "45" };
     private readonly TextBox _stitchSpeed = new() { Text = "120" };
     private readonly TextBox _travelSpeed = new() { Text = "500" };
     private readonly TextBox _offsetDistance = new() { Text = "0.5" };
@@ -118,6 +119,7 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("نوع مسیر", _vectorMode));
         panel.Children.Add(Field("جهت خطوط پرکننده", _vectorDirection));
         panel.Children.Add(Field("حداقل تعداد گره برای هر ناحیه", _minimumComponent));
+        panel.Children.Add(Field("زاویهٔ پرکننده (درجه، برای حالت مورب)", _fillAngle));
         panel.Children.Add(Field("سرعت بافت (میلی‌متر بر ثانیه)", _stitchSpeed));
         panel.Children.Add(Field("سرعت حرکت بدون بافت (میلی‌متر بر ثانیه)", _travelSpeed));
         panel.Children.Add(Field("فاصلهٔ آفست مسیر (گره؛ مثبت = بیرون)", _offsetDistance));
@@ -131,7 +133,8 @@ public sealed class CarpetProductionToolsWindow : Window
         AddEnumItems(_vectorDirection,
         [
             ("افقی", CarpetVectorFillDirection.Horizontal),
-            ("عمودی", CarpetVectorFillDirection.Vertical)
+            ("عمودی", CarpetVectorFillDirection.Vertical),
+            ("مورب زیگزاگ", CarpetVectorFillDirection.Angled)
         ]);
 
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
@@ -305,11 +308,18 @@ public sealed class CarpetProductionToolsWindow : Window
             var selected = SelectedInt(_vectorColor);
             var mode = SelectedEnum<CarpetVectorizationMode>(_vectorMode);
             var direction = SelectedEnum<CarpetVectorFillDirection>(_vectorDirection);
+            if (!double.TryParse(_fillAngle.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var fillAngle) ||
+                !double.IsFinite(fillAngle) || fillAngle is < -180 or > 180)
+            {
+                _vectorResult.Text = "زاویه باید عددی بین ۱۸۰- تا ۱۸۰ درجه باشد.";
+                return;
+            }
             var result = CarpetVectorizer.Vectorize(_document, new CarpetVectorizationOptions
             {
                 PaletteIndex = selected < 0 ? null : selected,
                 Mode = mode,
                 FillDirection = direction,
+                FillAngleDegrees = fillAngle,
                 MinimumComponentKnots = minimum
             });
             _vectorPaths = result.Paths;
