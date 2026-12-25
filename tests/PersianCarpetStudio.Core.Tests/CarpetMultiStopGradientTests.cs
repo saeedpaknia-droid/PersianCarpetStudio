@@ -58,6 +58,24 @@ public sealed class CarpetMultiStopGradientTests
     }
 
     [Fact]
+    public void Apply_ContourGradientRunsFromOuterBorderTowardCenter()
+    {
+        var document = new CarpetDocument("contour", new KnotGrid(5, 5, 0),
+            new CarpetPalette([new PaletteColor(0, 0, 0), new PaletteColor(255, 255, 255)]),
+            new CarpetDensity(30, 30));
+        var region = new CarpetRegion("field", CarpetRegionKind.Field, 0, 0, 5, 5,
+            RegionResizePolicy.Independent);
+        CarpetGradientStop[] stops = [new(0, 0), new(1, 1)];
+
+        var result = CarpetMultiStopGradient.Apply(document, region, stops, 3,
+            CarpetGradientDirection.Contour);
+
+        Assert.Equal(0, result.Document.Grid.GetColorIndex(0, 0));
+        Assert.Equal(0, result.Document.Grid.GetColorIndex(2, 0));
+        Assert.Equal(1, result.Document.Grid.GetColorIndex(2, 2));
+    }
+
+    [Fact]
     public void Apply_RejectsUnorderedOrIncompleteStops()
     {
         var document = new CarpetDocument("invalid-stops", new KnotGrid(2, 1),
