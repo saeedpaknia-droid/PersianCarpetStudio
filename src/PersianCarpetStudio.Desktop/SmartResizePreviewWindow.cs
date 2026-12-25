@@ -175,7 +175,7 @@ public sealed class SmartResizePreviewWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 12, 0, 0)
         };
-        var cancel = new Button { Content = "انصراف", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), Isانصراف = true };
+        var cancel = new Button { Content = "انصراف", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), IsCancel = true };
         cancel.Click += (_, _) => { ApplyChanges = false; DialogResult = false; };
         var apply = new Button { Content = "اعمال تغییر اندازه", Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(6, 0, 0, 0), IsDefault = true };
         apply.Click += (_, _) => { ApplyChanges = true; DialogResult = true; };
