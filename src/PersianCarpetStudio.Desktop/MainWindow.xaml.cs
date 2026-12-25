@@ -2816,19 +2816,11 @@ public partial class MainWindow : Window
         if (profileDialog.ShowDialog() != true || profileDialog.Profiles is null) return;
         try
         {
-            var carpetWidth = _currentDocument.Grid.Width * 0.07 / _currentDocument.Density.Horizontal;
-            var carpetLength = _currentDocument.Grid.Height * 0.07 / _currentDocument.Density.Vertical;
-            var roomWidth = Math.Max(5, carpetWidth + 1.5);
-            var roomLength = Math.Max(6, carpetLength + 1.5);
-            var options = new CarpetRoomSceneOptions
-            {
-                RoomWidthMeters = roomWidth,
-                RoomLengthMeters = roomLength,
-                CarpetCenterXMeters = roomWidth / 2,
-                CarpetCenterYMeters = roomLength / 2
-            };
+            var optionsDialog = new CarpetRoomSceneOptionsWindow(_currentDocument) { Owner = this };
+            if (optionsDialog.ShowDialog() != true || optionsDialog.Options is null) return;
             var preview = new CarpetRoomPreviewWindow(
-                _currentDocument, profileDialog.Profiles, options, profileDialog.AppliedPressureKPa) { Owner = this };
+                _currentDocument, profileDialog.Profiles, optionsDialog.Options,
+                profileDialog.AppliedPressureKPa) { Owner = this };
             preview.Show();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
