@@ -200,7 +200,7 @@ public sealed class CarpetProductionToolsWindow : Window
             ("افقی", CarpetVectorFillDirection.Horizontal),
             ("عمودی", CarpetVectorFillDirection.Vertical),
             ("مورب زیگزاگ", CarpetVectorFillDirection.Angled),
-            ("مارپیچ تو‌در‌تو", CarpetVectorFillDirection.Spiral)
+            ("حلقه‌های تو‌در‌تو (مسیرهای جداگانه)", CarpetVectorFillDirection.NestedContours)
         ]);
 
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
