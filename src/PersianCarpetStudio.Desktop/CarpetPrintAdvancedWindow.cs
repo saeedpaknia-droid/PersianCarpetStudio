@@ -200,6 +200,9 @@ public sealed class CarpetPrintAdvancedWindow : Window
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(8)
         });
+        var saveIndexCsv = new Button { Content = "ذخیرهٔ اندیس‌ها CSV", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(4) };
+        saveIndexCsv.Click += SaveIndexCsv_Click;
+        indexPanel.Children.Add(saveIndexCsv);
         _tabs.Items.Add(new TabItem { Header = "Print Carpet Indexes", Content = indexPanel });
 
         var rlePanel = new WrapPanel { Margin = new Thickness(8) };
@@ -212,6 +215,9 @@ public sealed class CarpetPrintAdvancedWindow : Window
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(8)
         });
+        var saveRleCsv = new Button { Content = "ذخیرهٔ RLE به CSV", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(4) };
+        saveRleCsv.Click += SaveRleCsv_Click;
+        rlePanel.Children.Add(saveRleCsv);
         _tabs.Items.Add(new TabItem { Header = "Print Carpet RLE", Content = rlePanel });
 
         var palettePanel = new WrapPanel { Margin = new Thickness(8) };
@@ -795,6 +801,79 @@ public sealed class CarpetPrintAdvancedWindow : Window
             document.Blocks.Add(table);
         }
         return document;
+    }
+
+    private void SaveIndexCsv_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var builder = new StringBuilder();
+            builder.AppendLine("row,column,palette_index,rgb");
+            for (var y = 0; y < _carpet.Grid.Height; y++)
+            for (var x = 0; x < _carpet.Grid.Width; x++)
+            {
+                var index = _carpet.Grid.GetColorIndex(x, y);
+                if ((uint)index >= (uint)_carpet.Palette.Count)
+                    throw new InvalidOperationException($"Knot ({x}, {y}) has invalid palette index {index}.");
+                var color = _carpet.Palette[index];
+                builder.Append(y + 1).Append(',')
+                    .Append(x + 1).Append(',')
+                    .Append(index).Append(',')
+                    .Append('#').Append(color.Red.ToString("X2", CultureInfo.InvariantCulture))
+                    .Append(color.Green.ToString("X2", CultureInfo.InvariantCulture))
+                    .Append(color.Blue.ToString("X2", CultureInfo.InvariantCulture))
+                    .AppendLine();
+            }
+            SavePrintTextFile("ذخیرهٔ اندیس‌های نقشه", $"{_carpet.Name}-indexes.csv", builder.ToString());
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, exception.Message, "خطا در ذخیرهٔ Index CSV", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void SaveRleCsv_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var runs = CarpetPrintRleEncoder.Encode(_carpet);
+            var builder = new StringBuilder();
+            builder.AppendLine("row,start_column,length,palette_index,rgb");
+            foreach (var run in runs)
+            {
+                var color = _carpet.Palette[run.PaletteIndex];
+                builder.Append(run.Row + 1).Append(',')
+                    .Append(run.StartColumn + 1).Append(',')
+                    .Append(run.Length).Append(',')
+                    .Append(run.PaletteIndex).Append(',')
+                    .Append('#').Append(color.Red.ToString("X2", CultureInfo.InvariantCulture))
+                    .Append(color.Green.ToString("X2", CultureInfo.InvariantCulture))
+                    .Append(color.Blue.ToString("X2", CultureInfo.InvariantCulture))
+                    .AppendLine();
+            }
+            SavePrintTextFile("ذخیرهٔ RLE نقشه", $"{_carpet.Name}-rle.csv", builder.ToString());
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, exception.Message, "خطا در ذخیرهٔ RLE CSV", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void SavePrintTextFile(string title, string fileName, string contents)
+    {
+        var safeName = string.Concat(fileName.Select(character =>
+            System.IO.Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+        var dialog = new SaveFileDialog
+        {
+            Title = title,
+            Filter = "CSV file (*.csv)|*.csv",
+            FileName = safeName,
+            DefaultExt = ".csv",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        File.WriteAllText(dialog.FileName, contents, new UTF8Encoding(true));
+        MessageBox.Show(this, "فایل CSV ذخیره شد.", "ذخیرهٔ خروجی", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private static TableCell TextCell(string text) => new(new Paragraph(new Run(text))
