@@ -47,6 +47,7 @@ public sealed class CarpetProductionToolsWindow : Window
 
     private readonly ComboBox _floatColor = new();
     private readonly ComboBox _floatReplacement = new();
+    private readonly ComboBox _floatDirection = new();
     private readonly TextBox _maximumFloat = new() { Text = "4" };
     private readonly TextBlock _floatResult = new() { TextWrapping = TextWrapping.Wrap };
 
@@ -250,7 +251,14 @@ public sealed class CarpetProductionToolsWindow : Window
         AddHeading(panel, "بررسی و اصلاح Float");
         AddNote(panel, "مسیرهای افقی و عمودی یک‌رنگ را پیدا می‌کند که طول پیوسته‌شان از حد مجاز بیشتر است. اصلاح فقط روی نسخهٔ جدید نقشه اعمال می‌شود.");
         panel.Children.Add(Field("رنگ مورد بررسی", _floatColor));
+        panel.Children.Add(Field("جهت بررسی", _floatDirection));
         panel.Children.Add(Field("حداکثر گرهٔ پیوسته", _maximumFloat));
+        AddEnumItems(_floatDirection,
+        [
+            ("افقی و عمودی", CarpetFloatDirections.Both),
+            ("فقط افقی", CarpetFloatDirections.Horizontal),
+            ("فقط عمودی", CarpetFloatDirections.Vertical)
+        ]);
         panel.Children.Add(Field("رنگ جایگزین برای اصلاح", _floatReplacement));
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
         actions.Children.Add(CreateButton("بررسی افقی و عمودی", AnalyzeFloats_Click));
@@ -1007,7 +1015,11 @@ public sealed class CarpetProductionToolsWindow : Window
         var color = SelectedInt(_floatColor);
         try
         {
-            _floatRuns = CarpetFloatAnalyzer.Analyze(_document.Grid, color, maximum);
+            var directions = _floatDirection.SelectedItem is ComboBoxItem directionItem &&
+                directionItem.Tag is CarpetFloatDirections selectedDirections
+                    ? selectedDirections
+                    : CarpetFloatDirections.Both;
+            _floatRuns = CarpetFloatAnalyzer.Analyze(_document.Grid, color, maximum, directions);
             var horizontal = _floatRuns.Count(run => run.Direction == CarpetFloatDirections.Horizontal);
             var vertical = _floatRuns.Count(run => run.Direction == CarpetFloatDirections.Vertical);
             _floatResult.Text =
