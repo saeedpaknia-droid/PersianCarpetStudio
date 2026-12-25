@@ -59,4 +59,38 @@ public sealed class CarpetPaletteEditorTests
         Assert.Throws<InvalidOperationException>(() => CarpetPaletteEditor.RemoveUnusedColor(source, 0));
         Assert.Equal(2, source.Palette.Count);
     }
+    [Theory]
+    [InlineData(CarpetPaletteSortMode.RedGreenBlue)]
+    [InlineData(CarpetPaletteSortMode.PerceptualBrightness)]
+    [InlineData(CarpetPaletteSortMode.Hue)]
+    public void Sort_ReordersPaletteAndRemapsGridProfilesAndStockMovements(CarpetPaletteSortMode mode)
+    {
+        var colors = new[] { new PaletteColor(255, 0, 0), new PaletteColor(0, 0, 255), new PaletteColor(0, 255, 0) };
+        var grid = new KnotGrid(3, 1);
+        grid.SetColorIndex(0, 0, 0); grid.SetColorIndex(1, 0, 1); grid.SetColorIndex(2, 0, 2);
+        var profile = new YarnMaterialProfile("Blue wool", 12, inventoryGrams: 250);
+        var movement = new YarnStockMovement(1, YarnStockMovementType.Purchase, 50, "receipt");
+        var source = new CarpetDocument("sort", grid, new CarpetPalette(colors), new CarpetDensity(30, 30),
+            yarnProfiles: new Dictionary<int, YarnMaterialProfile> { [1] = profile }, yarnStockMovements: [movement]);
+
+        var result = CarpetPaletteEditor.Sort(source, mode);
+
+        Assert.Equal(3, result.Palette.Count);
+        Assert.Equal(profile, result.YarnProfiles.Values.Single());
+        Assert.Equal(50, result.YarnStockMovements.Single().Grams);
+        Assert.Equal(result.YarnStockMovements.Single().PaletteIndex,
+            Enumerable.Range(0, result.Palette.Count).Single(i => result.Palette[i] == colors[1]));
+        for (var x = 0; x < 3; x++)
+            Assert.Equal(colors[grid.GetColorIndex(x, 0)], result.Palette[result.Grid.GetColorIndex(x, 0)]);
+        Assert.Equal(new[] { 0, 1, 2 }, source.Grid.ToArray());
+    }
+
+    [Fact]
+    public void Sort_RejectsUnknownMode()
+    {
+        var source = new CarpetDocument("sort", new KnotGrid(1, 1),
+            new CarpetPalette([new PaletteColor(0, 0, 0)]), new CarpetDensity(30, 30));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPaletteEditor.Sort(source, (CarpetPaletteSortMode)999));
+    }
+
 }
