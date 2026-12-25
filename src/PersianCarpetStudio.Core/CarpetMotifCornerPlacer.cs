@@ -1,6 +1,5 @@
 namespace PersianCarpetStudio.Core;
 
-[Flags]
 public enum CarpetMotifCornerRotation
 {
     Degrees0 = 0,
