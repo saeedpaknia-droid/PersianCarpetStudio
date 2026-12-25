@@ -56,6 +56,7 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _maximumFrameColors = new() { Text = "8" };
     private readonly TextBox _availablePlantSlots = new() { Text = "8" };
     private readonly TextBlock _crossPlantingResult = new() { TextWrapping = TextWrapping.Wrap };
+    private string _lastCrossPlantingCsv = string.Empty;
 
     private readonly ComboBox _pileSource = new();
     private readonly ComboBox _pileForeground = new();
@@ -490,6 +491,7 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("ارتفاع هر قاب (گره)", _plantHeight));
         panel.Children.Add(Field("حداکثر تعداد رنگ مجاز در هر قاب", _maximumFrameColors));
         panel.Children.Add(CreateButton("تهیهٔ گزارش قاب‌ها", AnalyzeCrossPlanting_Click));
+        panel.Children.Add(CreateButton("ذخیرهٔ گزارش Cross Planting به CSV", ExportCrossPlantingCsv_Click));
         panel.Children.Add(ResultCard(_crossPlantingResult, "گزارش قاب‌ها"));
         return Tab("Cross Planting", panel);
     }
@@ -2591,6 +2593,7 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"{item.FrameCount} قاب، {item.PercentageOfCarpet:P1} از کل، " +
                 $"میانگین {item.AverageKnotsPerFrame:N1} گره در قاب‌های دارای رنگ");
             var schedule = CarpetCrossPlantingScheduler.Build(report, plan);
+            _lastCrossPlantingCsv = CarpetCrossPlantingCsvExporter.ToCsv(report, histogram, schedule);
             var scheduleLines = schedule.Frames.Select(frame =>
                 $"قاب {frame.FrameNumber} (ردیف {frame.StartRow}–{frame.EndRowExclusive - 1}): " +
                 string.Join(" | ", frame.Colors.Select(item =>
@@ -2610,6 +2613,35 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             ShowError("خطا در گزارش Cross Planting", exception);
+        }
+    }
+
+    private void ExportCrossPlantingCsv_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_lastCrossPlantingCsv))
+        {
+            _crossPlantingResult.Text = "ابتدا گزارش Cross Planting را تهیه کنید.";
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "ذخیرهٔ گزارش تولید Cross Planting",
+            Filter = "CSV UTF-8 (*.csv)|*.csv|All files (*.*)|*.*",
+            DefaultExt = ".csv",
+            AddExtension = true,
+            FileName = Path.GetFileNameWithoutExtension(_document.Name) + "-cross-planting.csv"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            File.WriteAllText(dialog.FileName, _lastCrossPlantingCsv, new System.Text.UTF8Encoding(true));
+            _crossPlantingResult.Text += $"\nگزارش CSV ذخیره شد: {dialog.FileName}";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            ShowError("ذخیرهٔ گزارش Cross Planting ناموفق بود", exception);
         }
     }
 
