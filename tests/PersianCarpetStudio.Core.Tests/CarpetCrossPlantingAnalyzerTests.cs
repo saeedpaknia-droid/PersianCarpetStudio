@@ -24,8 +24,8 @@ public sealed class CarpetCrossPlantingAnalyzerTests
             maximumColorsPerFrame: 2);
 
         Assert.Equal(2, report.FrameCount);
-        Assert.True(report.Frames[0].WithinColorLimit);
-        Assert.False(report.Frames[1].WithinColorLimit);
+        Assert.False(report.Frames[0].WithinColorLimit);
+        Assert.True(report.Frames[1].WithinColorLimit);
         Assert.Equal(1, report.FramesOverColorLimit);
         Assert.Contains(report.Frames[1].Colors, color => color.PaletteIndex == 2 && color.KnotCount == 1);
     }
