@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -65,6 +66,13 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private readonly CheckBox _rleLandscape = new() { Content = "چاپ افقی", Margin = new Thickness(5) };
     private readonly ComboBox _paletteStyle = new() { Width = 150, Margin = new Thickness(4) };
     private readonly CheckBox _usedPaletteOnly = new() { Content = "فقط رنگ‌های استفاده‌شده", IsChecked = true, Margin = new Thickness(5) };
+    private readonly TextBox _talamWeavers = new() { Text = "1", Width = 48, Margin = new Thickness(4) };
+    private readonly TextBox _talamBlockSize = new() { Text = "20", Width = 48, Margin = new Thickness(4) };
+    private readonly TextBox _talamOffset = new() { Text = "0", Width = 48, Margin = new Thickness(4) };
+    private readonly TextBox _talamCheckpoint = new() { Text = "0", Width = 48, Margin = new Thickness(4) };
+    private readonly TextBox _talamSeed = new() { Text = "1", Width = 48, Margin = new Thickness(4) };
+    private readonly TextBox _talamSymbols = new() { AcceptsReturn = true, Height = 100, MinWidth = 240, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(4) };
+    private string? _latestTalimText;
 
     public CarpetPrintAdvancedWindow(CarpetDocument carpet)
     {
@@ -98,6 +106,8 @@ public sealed class CarpetPrintAdvancedWindow : Window
         printButton.Click += Print_Click;
         var saveMaskButton = new Button { Content = "ذخیرهٔ ماسک TIFF", Margin = new Thickness(4), Padding = new Thickness(10, 7, 10, 7) };
         saveMaskButton.Click += SaveMask_Click;
+        var saveTalimButton = new Button { Content = "ذخیرهٔ متن Talim", Margin = new Thickness(4), Padding = new Thickness(10, 7, 10, 7) };
+        saveTalimButton.Click += SaveTalim_Click;
         var closeButton = new Button { Content = "بستن", Margin = new Thickness(4), Padding = new Thickness(10, 7, 10, 7) };
         closeButton.Click += (_, _) => Close();
 
@@ -109,6 +119,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
         toolbar.Children.Add(previewButton);
         toolbar.Children.Add(printButton);
         toolbar.Children.Add(saveMaskButton);
+        toolbar.Children.Add(saveTalimButton);
         toolbar.Children.Add(closeButton);
 
         var root = new DockPanel();
@@ -214,12 +225,35 @@ public sealed class CarpetPrintAdvancedWindow : Window
         var talamPanel = new StackPanel { Margin = new Thickness(10) };
         talamPanel.Children.Add(new TextBlock
         {
-            Text = "Talam / Tallam در منابع Booria به‌عنوان روش ویژهٔ کدگذاری بافت معرفی شده است؛ اما جدول رسمی نگاشت نمادها و شماره‌رنگ‌ها در فایل‌های قابل‌خواندن این اتصال در دسترس نیست. تا زمان تأیید جدول کد، خروجی نمادین ساخته نمی‌شود تا کد بافت اشتباه چاپ نشود.",
+            Text = "خروجی مستقل Talim/Tallam: هر ردیف نقشه به دستور نماد رنگ + تعداد گره تبدیل می‌شود. می‌توان ردیف را بین چند بافنده تقسیم کرد، طول بلوک را محدود کرد، بعد از چند ردیف Checkpoint گذاشت و اندازهٔ بلوک را با Offset به‌صورت تکرارپذیر تغییر داد.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(4)
+        });
+        var talamOptions = new WrapPanel();
+        AddField(talamOptions, "تعداد بافنده", _talamWeavers);
+        AddField(talamOptions, "اندازه بلوک (۰=بدون تقسیم)", _talamBlockSize);
+        AddField(talamOptions, "Offset بلوک", _talamOffset);
+        AddField(talamOptions, "Checkpoint هر چند ردیف؟", _talamCheckpoint);
+        AddField(talamOptions, "Seed", _talamSeed);
+        talamPanel.Children.Add(talamOptions);
+        talamPanel.Children.Add(new TextBlock
+        {
+            Text = "جدول نماد اختیاری؛ هر خط به‌شکل index=symbol مانند 0=○ و 1=△. رنگ‌هایی که تعریف نشوند به‌صورت A، B، … کد می‌گیرند.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(4)
+        });
+        talamPanel.Children.Add(_talamSymbols);
+        var talamGenerate = new Button { Content = "ساخت خروجی Talim", Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(4), HorizontalAlignment = HorizontalAlignment.Left };
+        talamGenerate.Click += GenerateTalim_Click;
+        talamPanel.Children.Add(talamGenerate);
+        talamPanel.Children.Add(new TextBlock
+        {
+            Text = "نکته: این یک پیاده‌سازی مستقل بر اساس روش مستندشدهٔ نماد رنگ/تعداد گره است. برای انطباق دقیق با Booria باید جدول نمادها و یک خروجی مرجع همان نسخه وارد شود.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brushes.DarkRed,
-            FontSize = 14
+            Margin = new Thickness(4)
         });
-        _tabs.Items.Add(new TabItem { Header = "Talam / Tallam", Content = talamPanel });
+        _tabs.Items.Add(new TabItem { Header = "Talim / Tallam", Content = talamPanel });
     }
 
     private static void AddField(Panel panel, string label, Control control)
@@ -306,7 +340,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
             else if (_tabs.SelectedIndex == 5)
                 _viewer.Document = BuildReportDocument();
             else if (_tabs.SelectedIndex == 6)
-                _viewer.Document = BuildTalamNotice();
+                _viewer.Document = BuildTalimPreview();
             else
                 _viewer.Document = BuildMapDocument();
         }
@@ -452,7 +486,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
                     if (globalY < tile.StartY || globalY > tile.StartY + tile.HeightKnots) continue;
                     var y = mapOffset.Y + globalY - tile.StartY;
                     var line = new LineGeometry(new Point(mapOffset.X, y), new Point(mapOffset.X + tile.WidthKnots, y));
-                    drawing.Children.Add(new GeometryDrawing(null, new Pen(dividerBrush, dividerThickness * 0.01), line));
+                    drawing.Children.Add(new GeometryDrawing(null, new Pen(dividerBrush, dividerThicknessKnots), line));
                 }
             }
 
@@ -926,8 +960,137 @@ public sealed class CarpetPrintAdvancedWindow : Window
         return document;
     }
 
-    private FlowDocument BuildTalamNotice() =>
-        SimpleNotice("برای چاپ Talam/Tallam به جدول رسمی کدها و نمونهٔ خروجی نسخهٔ Booria نیاز است. این بخش عمداً کد نمادین تولید نمی‌کند تا اطلاعات بافت اشتباه نشود.");
+    private CarpetTalimOptions ReadTalimOptions()
+    {
+        var weavers = ReadInt(_talamWeavers, "تعداد بافنده", 1, 32);
+        var blockSize = ReadInt(_talamBlockSize, "اندازهٔ بلوک", 0, 10_000);
+        var offset = ReadInt(_talamOffset, "Offset بلوک", 0, 1_000);
+        var checkpoint = ReadInt(_talamCheckpoint, "فاصلهٔ Checkpoint", 0, 10_000);
+        var seed = ReadInt(_talamSeed, "Seed", int.MinValue, int.MaxValue);
+        var symbols = new Dictionary<int, string>();
+        foreach (var rawLine in _talamSymbols.Text.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            if (line.Length == 0) continue;
+            var separator = line.IndexOf('=');
+            if (separator <= 0 || separator == line.Length - 1)
+                throw new ArgumentException($"خط جدول نماد نامعتبر است: {line}. قالب درست index=symbol است.");
+            if (!int.TryParse(line[..separator].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var paletteIndex) ||
+                (uint)paletteIndex >= (uint)_carpet.Palette.Count)
+                throw new ArgumentException($"اندیس پالت در خط جدول نماد معتبر نیست: {line}");
+            if (!symbols.TryAdd(paletteIndex, line[(separator + 1)..].Trim()))
+                throw new ArgumentException($"برای اندیس رنگ {paletteIndex} بیش از یک نماد تعریف شده است.");
+        }
+
+        return new CarpetTalimOptions
+        {
+            WeaverCount = weavers,
+            BlockSize = blockSize,
+            BlockSizeOffset = offset,
+            CheckpointEveryRows = checkpoint,
+            RandomSeed = seed,
+            ColorSymbols = symbols.Count == 0 ? null : symbols
+        };
+    }
+
+    private void GenerateTalim_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var result = CarpetTalimEncoder.Encode(_carpet, ReadTalimOptions());
+            _latestTalimText = result.Text;
+            _tabs.SelectedIndex = 6;
+            _viewer.Document = BuildTalimPreview();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            MessageBox.Show(this, exception.Message, "خطا در ساخت Talim", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private FlowDocument BuildTalimPreview()
+    {
+        if (string.IsNullOrWhiteSpace(_latestTalimText))
+            return SimpleNotice("تنظیمات را وارد کن و روی «ساخت خروجی Talim» بزن. برای پیش‌نمایش، دستورهای نماد/تعداد گره ساخته می‌شوند.");
+
+        var document = CreateDocument();
+        var pageBreakBeforeNextRow = false;
+        foreach (var line in _latestTalimText.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None))
+        {
+            if (line.StartsWith("ROW ", StringComparison.Ordinal))
+            {
+                document.Blocks.Add(new Paragraph(new Run(line))
+                {
+                    FontWeight = FontWeights.Bold,
+                    FontSize = 10,
+                    BreakPageBefore = pageBreakBeforeNextRow,
+                    Margin = new Thickness(0, 4, 0, 1)
+                });
+                pageBreakBeforeNextRow = false;
+            }
+            else if (line.StartsWith("========== CHECKPOINT", StringComparison.Ordinal))
+            {
+                document.Blocks.Add(new Paragraph(new Run(line))
+                {
+                    FontWeight = FontWeights.Bold,
+                    Foreground = Brushes.DarkRed,
+                    Margin = new Thickness(0, 4, 0, 4)
+                });
+                pageBreakBeforeNextRow = true;
+            }
+            else if (line.StartsWith("  W", StringComparison.Ordinal))
+            {
+                document.Blocks.Add(new Paragraph(new Run(line))
+                {
+                    FontFamily = new FontFamily("Consolas"),
+                    FontSize = 8,
+                    Margin = new Thickness(0, 0, 0, 1)
+                });
+            }
+            else
+            {
+                var heading = line.StartsWith("TALIM", StringComparison.Ordinal) || line == "COLOR KEY" || line == "ROW INSTRUCTIONS";
+                document.Blocks.Add(new Paragraph(new Run(line))
+                {
+                    FontSize = heading ? 11 : 8,
+                    FontWeight = heading ? FontWeights.Bold : FontWeights.Normal,
+                    Margin = new Thickness(0, 0, 0, 1)
+                });
+            }
+        }
+        return document;
+    }
+
+    private void SaveTalim_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_latestTalimText))
+            {
+                var result = CarpetTalimEncoder.Encode(_carpet, ReadTalimOptions());
+                _latestTalimText = result.Text;
+                _viewer.Document = BuildTalimPreview();
+            }
+
+            var safeName = string.Concat(_carpet.Name.Select(character =>
+                Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+            var dialog = new SaveFileDialog
+            {
+                Title = "ذخیرهٔ دستورهای Talim",
+                Filter = "Talim text (*.txt)|*.txt",
+                FileName = $"{(string.IsNullOrWhiteSpace(safeName) ? "carpet" : safeName)}-talim.txt",
+                DefaultExt = ".txt",
+                AddExtension = true
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            File.WriteAllText(dialog.FileName, _latestTalimText, new UTF8Encoding(true));
+            MessageBox.Show(this, "فایل متن Talim ذخیره شد.", "ذخیرهٔ Talim", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OverflowException)
+        {
+            MessageBox.Show(this, exception.Message, "خطا در ذخیرهٔ Talim", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 
     private FlowDocument SimpleNotice(string message)
     {
