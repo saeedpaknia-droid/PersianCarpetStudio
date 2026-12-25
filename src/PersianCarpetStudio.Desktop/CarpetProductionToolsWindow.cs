@@ -750,16 +750,18 @@ public sealed class CarpetProductionToolsWindow : Window
             var first = _document.Palette[SelectedInt(_mapColorA)];
             var second = _document.Palette[SelectedInt(_mapColorB)];
             var average = CarpetPaletteColorMath.Average([first, second]);
+            var previousPaletteCount = _document.Palette.Count;
             var result = CarpetPaletteEditor.AddColor(_document, average);
             _document = result.Document;
-            if (!ReferenceEquals(_document, result.Document) || result.Index >= 0)
+            var wasAdded = _document.Palette.Count > previousPaletteCount;
+            if (wasAdded)
                 UpdatedDocument = _document;
             RefreshPaletteControls();
             _mapColorA.SelectedIndex = Math.Min(result.Index, _mapColorA.Items.Count - 1);
             _mapColorB.SelectedIndex = Math.Min(result.Index, _mapColorB.Items.Count - 1);
             _mapColorOpsResult.Text =
                 $"میانگین خطی دو رنگ محاسبه شد: #{average.Red:X2}{average.Green:X2}{average.Blue:X2}.\n" +
-                $"رنگ در اندیس {result.Index} {(result.Document.Palette.Count > _document.Palette.Count ? "افزوده شد" : "از قبل در پالت وجود داشت")}.";
+                $"رنگ در اندیس {result.Index} {(wasAdded ? "افزوده شد" : "از قبل در پالت وجود داشت")}.";
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {
