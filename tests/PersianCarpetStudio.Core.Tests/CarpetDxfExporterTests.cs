@@ -45,7 +45,7 @@ public sealed class CarpetDxfExporterTests
         var dxf = CarpetDxfExporter.ToDxf([path], palette, 2, 2, new CarpetDensity(70, 35));
 
         Assert.Contains("\n90\n2\n70\n0\n", dxf);
-        Assert.Contains("\n10\n1\n20\n3\n", dxf);
+        Assert.Contains("\n10\n1\n20\n2\n", dxf);
     }
 
     [Fact]
