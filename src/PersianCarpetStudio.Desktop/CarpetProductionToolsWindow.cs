@@ -53,9 +53,25 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly TextBox _harmonyShades = new() { Text = "1" };
     private readonly TextBlock _harmonyResult = new() { TextWrapping = TextWrapping.Wrap };
 
+    private readonly ComboBox _gradientStart = new();
+    private readonly ComboBox _gradientEnd = new();
+    private readonly ComboBox _gradientDirection = new();
+    private readonly TextBox _gradientX = new() { Text = "0" };
+    private readonly TextBox _gradientY = new() { Text = "0" };
+    private readonly TextBox _gradientWidth;
+    private readonly TextBox _gradientHeight;
+    private readonly TextBox _gradientSteps = new() { Text = "16" };
+
+    private readonly ComboBox _cleanupColor = new();
+    private readonly TextBox _smallComponentLimit = new() { Text = "1" };
+    private readonly TextBox _neighborVotes = new() { Text = "5" };
+    private readonly TextBlock _cleanupResult = new() { TextWrapping = TextWrapping.Wrap };
+
     public CarpetProductionToolsWindow(CarpetDocument document)
     {
         _document = document ?? throw new ArgumentNullException(nameof(document));
+        _gradientWidth = new TextBox { Text = document.Grid.Width.ToString(CultureInfo.InvariantCulture) };
+        _gradientHeight = new TextBox { Text = document.Grid.Height.ToString(CultureInfo.InvariantCulture) };
         Title = $"ابزارهای تولید و مسیر ماشین — {document.Name}";
         Width = 900;
         Height = 760;
@@ -102,6 +118,8 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreatePileLoopTab());
         tabs.Items.Add(CreateCrossPlantingTab());
         tabs.Items.Add(CreateHarmonyTab());
+        tabs.Items.Add(CreateGradientTab());
+        tabs.Items.Add(CreateCleanupTab());
         root.Children.Add(tabs);
         Content = root;
     }
@@ -260,6 +278,44 @@ public sealed class CarpetProductionToolsWindow : Window
         return Tab("هارمونی رنگ", panel);
     }
 
+    private TabItem CreateGradientTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "گرادیان چندرنگ");
+        AddNote(panel, "رنگ‌های میانی به انتهای پالت افزوده می‌شوند و فقط محدوده‌ای که تعیین می‌کنید تغییر می‌کند. چهار نوع گرادیان افقی، عمودی، مورب و شعاعی پشتیبانی می‌شود.");
+        panel.Children.Add(Field("رنگ شروع", _gradientStart));
+        panel.Children.Add(Field("رنگ پایان", _gradientEnd));
+        panel.Children.Add(Field("جهت گرادیان", _gradientDirection));
+        panel.Children.Add(Field("مختصات شروع X", _gradientX));
+        panel.Children.Add(Field("مختصات شروع Y", _gradientY));
+        panel.Children.Add(Field("عرض محدوده به گره", _gradientWidth));
+        panel.Children.Add(Field("ارتفاع محدوده به گره", _gradientHeight));
+        panel.Children.Add(Field("تعداد رنگ‌های میانی", _gradientSteps));
+        AddEnumItems(_gradientDirection,
+        [
+            ("افقی", CarpetGradientDirection.Horizontal),
+            ("عمودی", CarpetGradientDirection.Vertical),
+            ("مورب", CarpetGradientDirection.Diagonal),
+            ("شعاعی", CarpetGradientDirection.Radial)
+        ]);
+        panel.Children.Add(CreateButton("اعمال گرادیان به محدوده", ApplyGradient_Click));
+        return Tab("گرادیان رنگ", panel);
+    }
+
+    private TabItem CreateCleanupTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "پاک‌سازی نقاط و فیلتر همسایگی");
+        AddNote(panel, "حذف لکه‌ها، نقطه‌های منفرد و نویزهای کوچک بر اساس اتصال گره‌ها؛ یا جایگزینی گره‌ای که بیشتر همسایه‌هایش رنگ دیگری دارند. هر عملیات نسخهٔ جدیدی از نقشه ایجاد می‌کند.");
+        panel.Children.Add(Field("رنگ هدف برای پاک‌سازی", _cleanupColor));
+        panel.Children.Add(Field("حداکثر اندازهٔ لکه به گره", _smallComponentLimit));
+        panel.Children.Add(CreateButton("حذف لکه‌های کوچک", RemoveSmallSpots_Click));
+        panel.Children.Add(Field("حداقل رأی همسایه‌ها از ۸", _neighborVotes));
+        panel.Children.Add(CreateButton("اجرای فیلتر همسایگی", ApplyNeighborFilter_Click));
+        panel.Children.Add(ResultCard(_cleanupResult, "گزارش پاک‌سازی"));
+        return Tab("پاک‌سازی نقشه", panel);
+    }
+
     private void RefreshPaletteControls()
     {
         PopulatePalette(_vectorColor, includeAll: true);
@@ -269,6 +325,9 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_pileForeground);
         PopulatePalette(_pileBackground);
         PopulatePalette(_harmonySource);
+        PopulatePalette(_gradientStart);
+        PopulatePalette(_gradientEnd);
+        PopulatePalette(_cleanupColor);
         _vectorColor.SelectedIndex = 0;
         _floatColor.SelectedIndex = 0;
         _floatReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
@@ -276,6 +335,9 @@ public sealed class CarpetProductionToolsWindow : Window
         _pileBackground.SelectedIndex = 0;
         _pileForeground.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _harmonySource.SelectedIndex = 0;
+        _gradientStart.SelectedIndex = 0;
+        _gradientEnd.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _cleanupColor.SelectedIndex = 0;
         _vectorMode.SelectedIndex = 0;
         _vectorDirection.SelectedIndex = 0;
         _pilePattern.SelectedIndex = 0;
@@ -634,6 +696,69 @@ public sealed class CarpetProductionToolsWindow : Window
         UpdatedDocument = _document;
         _harmonyResult.Text += $"\nتعداد رنگ‌های یکتای پالت اکنون {_document.Palette.Count} است.";
         RefreshPaletteControls();
+    }
+
+    private void ApplyGradient_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_gradientX, "مختصات X", out var x) ||
+            !TryReadInt(_gradientY, "مختصات Y", out var y) ||
+            !TryReadInt(_gradientWidth, "عرض محدوده", out var width) ||
+            !TryReadInt(_gradientHeight, "ارتفاع محدوده", out var height) ||
+            !TryReadInt(_gradientSteps, "تعداد رنگ‌ها", out var steps))
+            return;
+
+        try
+        {
+            var region = new CarpetRegion("Gradient selection", CarpetRegionKind.Custom,
+                x, y, width, height, RegionResizePolicy.Independent);
+            var result = CarpetGradientGenerator.Apply(_document, region,
+                SelectedInt(_gradientStart), SelectedInt(_gradientEnd), steps,
+                SelectedEnum<CarpetGradientDirection>(_gradientDirection));
+            _document = result.Document;
+            UpdatedDocument = _document;
+            _cleanupResult.Text = $"گرادیان اعمال شد. {result.ChangedKnotCount:N0} گره تغییر کرد و {result.Document.Palette.Count} رنگ در پالت وجود دارد.";
+            RefreshPaletteControls();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("اعمال گرادیان ناموفق بود", exception);
+        }
+    }
+
+    private void RemoveSmallSpots_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_smallComponentLimit, "حداکثر اندازهٔ لکه", out var maximum) || maximum < 1)
+            return;
+        try
+        {
+            var result = CarpetMapCleanup.RemoveSmallComponents(_document.Grid, maximum,
+                SelectedInt(_cleanupColor));
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _cleanupResult.Text = $"{result.ProcessedComponentCount:N0} لکه حذف شد؛ {result.ChangedKnotCount:N0} گره با رنگ مرزی غالب جایگزین شد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("پاک‌سازی لکه‌ها ناموفق بود", exception);
+        }
+    }
+
+    private void ApplyNeighborFilter_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_neighborVotes, "حداقل رأی همسایه", out var votes) || votes is < 1 or > 8)
+            return;
+        try
+        {
+            var result = CarpetMapCleanup.ApplyNeighborFilter(_document.Grid, votes,
+                SelectedInt(_cleanupColor));
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _cleanupResult.Text = $"فیلتر همسایگی {result.ChangedKnotCount:N0} گره را با رنگ غالب اطراف جایگزین کرد.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            ShowError("فیلتر همسایگی ناموفق بود", exception);
+        }
     }
 
     private CarpetDocument RebuildDocument(KnotGrid grid, CarpetPalette palette) =>
