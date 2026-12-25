@@ -23,6 +23,33 @@ public sealed class CarpetSelectionClipboardTests
     }
 
     [Fact]
+    public void Transform_CanMirrorAndRotateNonSquareSelection()
+    {
+        var patch = new KnotGrid(2, 3);
+        patch.SetColorIndex(0, 0, 0);
+        patch.SetColorIndex(1, 0, 1);
+        patch.SetColorIndex(0, 1, 2);
+        patch.SetColorIndex(1, 1, 3);
+        patch.SetColorIndex(0, 2, 4);
+        patch.SetColorIndex(1, 2, 5);
+
+        var transformed = CarpetSelectionClipboard.Transform(patch,
+            mirrorHorizontal: true, clockwiseDegrees: 90);
+
+        Assert.Equal(3, transformed.Width);
+        Assert.Equal(2, transformed.Height);
+        Assert.Equal(new[] { 5, 3, 1, 4, 2, 0 }, transformed.ToArray());
+        Assert.Equal(new[] { 0, 1, 2, 3, 4, 5 }, patch.ToArray());
+    }
+
+    [Fact]
+    public void Transform_RejectsUnsupportedRotation()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetSelectionClipboard.Transform(new KnotGrid(2, 2), clockwiseDegrees: 45));
+    }
+
+    [Fact]
     public void Paste_CopiesExactIndicesAndLeavesSourceMapsUnchanged()
     {
         var destination = new KnotGrid(5, 4, 0);
