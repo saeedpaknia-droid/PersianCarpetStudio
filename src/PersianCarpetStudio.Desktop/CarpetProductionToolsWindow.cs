@@ -660,7 +660,7 @@ public sealed class CarpetProductionToolsWindow : Window
         ]);
         AddEnumItems(_motifCornerRotation,
         [
-            ("۰°", 0), ("۹۰° ساعت‌گرد", 1), ("۱۸۰°", 2), ("۲۷۰° ساعت‌گرد", 3)
+            ("۰°", CarpetMotifCornerRotation.Degrees0), ("۹۰° ساعت‌گرد", CarpetMotifCornerRotation.Degrees90), ("۱۸۰°", CarpetMotifCornerRotation.Degrees180), ("۲۷۰° ساعت‌گرد", CarpetMotifCornerRotation.Degrees270)
         ]);
         panel.Children.Add(Field("گوشه‌های هدف", _motifCornerSelection));
         panel.Children.Add(Field("چرخش نقش", _motifCornerRotation));
@@ -735,7 +735,7 @@ public sealed class CarpetProductionToolsWindow : Window
                 throw new InvalidOperationException("ابتدا در زبانهٔ تکرار نقش، فایل نقش را بارگذاری کنید.");
             var options = new CarpetMotifCornerOptions(
                 SelectedEnum<CarpetMotifCorners>(_motifCornerSelection),
-                SelectedInt(_motifCornerRotation),
+                (int)SelectedEnum<CarpetMotifCornerRotation>(_motifCornerRotation),
                 _motifCornerMirrorHorizontal.IsChecked == true,
                 _motifCornerMirrorVertical.IsChecked == true);
             var grid = CarpetMotifCornerPlacer.Apply(_document.Grid, motif, _document.Palette.Count, options);
