@@ -41,12 +41,18 @@ public static class CarpetMotifBorderPlacer
         var motifCells = motif.ToArray();
         if (motifCells.Any(index => (uint)index >= (uint)paletteCount))
             throw new ArgumentException("Motif contains a palette index outside the destination palette.", nameof(motif));
-        if ((options.Sides.HasFlag(CarpetMotifBorderSides.Top) ||
-             options.Sides.HasFlag(CarpetMotifBorderSides.Bottom)) && motif.Height >= source.Height)
-            throw new ArgumentException("Motif height must be smaller than the carpet height for top/bottom borders.", nameof(motif));
-        if ((options.Sides.HasFlag(CarpetMotifBorderSides.Left) ||
-             options.Sides.HasFlag(CarpetMotifBorderSides.Right)) && motif.Width >= source.Width)
-            throw new ArgumentException("Motif width must be smaller than the carpet width for side borders.", nameof(motif));
+        var horizontalSides = options.Sides.HasFlag(CarpetMotifBorderSides.Top) ||
+                              options.Sides.HasFlag(CarpetMotifBorderSides.Bottom);
+        var verticalSides = options.Sides.HasFlag(CarpetMotifBorderSides.Left) ||
+                            options.Sides.HasFlag(CarpetMotifBorderSides.Right);
+        var horizontalBands = options.Sides.HasFlag(CarpetMotifBorderSides.Top) &&
+                               options.Sides.HasFlag(CarpetMotifBorderSides.Bottom) ? 2 : 1;
+        var verticalBands = options.Sides.HasFlag(CarpetMotifBorderSides.Left) &&
+                            options.Sides.HasFlag(CarpetMotifBorderSides.Right) ? 2 : 1;
+        if (horizontalSides && (long)motif.Height * horizontalBands >= source.Height)
+            throw new ArgumentException("Selected top/bottom motif strips must leave at least one interior knot row.", nameof(motif));
+        if (verticalSides && (long)motif.Width * verticalBands >= source.Width)
+            throw new ArgumentException("Selected left/right motif strips must leave at least one interior knot column.", nameof(motif));
 
         var result = new KnotGrid(source.Width, source.Height);
         var original = source.ToArray();
