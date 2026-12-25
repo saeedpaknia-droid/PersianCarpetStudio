@@ -110,6 +110,21 @@ public sealed class CarpetProductionToolsWindow : Window
         Content = "اجازهٔ تطبیق ناقص در لبهٔ نقشه",
         IsChecked = false
     };
+    private readonly CheckBox _globalCleanupSpots = new()
+    {
+        Content = "حذف لکه‌های کوچک",
+        IsChecked = true
+    };
+    private readonly CheckBox _globalCleanupNeighbors = new()
+    {
+        Content = "فیلتر همسایگی",
+        IsChecked = false
+    };
+    private readonly CheckBox _globalCleanupPattern = new()
+    {
+        Content = "فیلتر الگوی بالا",
+        IsChecked = false
+    };
     private readonly ComboBox _conditionalTarget = new();
     private readonly ComboBox _conditionalReplacement = new();
     private readonly ComboBox _conditionalNeighbor = new();
@@ -626,6 +641,12 @@ public sealed class CarpetProductionToolsWindow : Window
         panel.Children.Add(Field("رنگ جایگزین مرکز الگو", _patternFilterReplacement));
         panel.Children.Add(_patternFilterPartial);
         panel.Children.Add(CreateButton("اجرای فیلتر الگو", ApplyPatternFilter_Click));
+        AddHeading(panel, "پاک‌سازی سراسری ترکیبی");
+        AddNote(panel, "مراحل انتخاب‌شده به ترتیب روی خروجی مرحلهٔ قبلی اجرا می‌شوند. تنظیمات هر مرحله از بخش‌های بالای همین زبانه خوانده می‌شود و نقشهٔ اصلی تا ثبت نتیجه تغییر نمی‌کند.");
+        panel.Children.Add(_globalCleanupSpots);
+        panel.Children.Add(_globalCleanupNeighbors);
+        panel.Children.Add(_globalCleanupPattern);
+        panel.Children.Add(CreateButton("اجرای پاک‌سازی ترکیبی", ApplyGlobalCleanup_Click));
         AddHeading(panel, "جایگزینی شرطی رنگ بر اساس همسایه‌ها");
         AddNote(panel, "فقط گره‌های رنگ هدف تغییر می‌کنند که دست‌کم به تعداد تعیین‌شده، همسایه‌ای با رنگ شرط داشته باشند. شرط بر اساس نقشهٔ اولیه سنجیده می‌شود.");
         panel.Children.Add(Field("رنگ هدف", _conditionalTarget));
@@ -645,26 +666,31 @@ public sealed class CarpetProductionToolsWindow : Window
         return Tab("پاک‌سازی نقشه", panel);
     }
 
+    private CarpetPatternFilterRule ReadPatternFilterRule()
+    {
+        var rows = _patternFilterTemplate.Text
+            .Split(['\r', '\n', '/', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(row => row.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .ToArray();
+        if (rows.Length == 0 || rows.Any(row => row.Length == 0) ||
+            rows.Any(row => row.Length != rows[0].Length))
+            throw new FormatException("الگو باید سطرهایی با تعداد خانهٔ یکسان داشته باشد.");
+        if ((rows[0].Length & 1) == 0 || (rows.Length & 1) == 0)
+            throw new FormatException("تعداد سطر و ستون الگو باید فرد باشد.");
+        var pattern = rows.SelectMany(row => row).Select(token =>
+            token == "*" ? (int?)null :
+            int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+                ? value
+                : throw new FormatException($"مقدار الگو معتبر نیست: {token}")).ToArray();
+        return new CarpetPatternFilterRule(
+            rows[0].Length, rows.Length, pattern, SelectedInt(_patternFilterReplacement));
+    }
+
     private void ApplyPatternFilter_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var rows = _patternFilterTemplate.Text
-                .Split(['\r', '\n', '/', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(row => row.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                .ToArray();
-            if (rows.Length == 0 || rows.Any(row => row.Length == 0) ||
-                rows.Any(row => row.Length != rows[0].Length))
-                throw new FormatException("الگو باید سطرهایی با تعداد خانهٔ یکسان داشته باشد.");
-            if ((rows[0].Length & 1) == 0 || (rows.Length & 1) == 0)
-                throw new FormatException("تعداد سطر و ستون الگو باید فرد باشد.");
-            var pattern = rows.SelectMany(row => row).Select(token =>
-                token == "*" ? (int?)null :
-                int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
-                    ? value
-                    : throw new FormatException($"مقدار الگو معتبر نیست: {token}")).ToArray();
-            var rule = new CarpetPatternFilterRule(
-                rows[0].Length, rows.Length, pattern, SelectedInt(_patternFilterReplacement));
+            var rule = ReadPatternFilterRule();
             var result = CarpetPatternFilter.Apply(
                 _document.Grid, _document.Palette.Count, [rule],
                 _patternFilterPartial.IsChecked == true);
@@ -676,6 +702,55 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException or OverflowException)
         {
             ShowError("فیلتر الگو ناموفق بود", exception);
+        }
+    }
+
+    private void ApplyGlobalCleanup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_globalCleanupSpots.IsChecked != true &&
+            _globalCleanupNeighbors.IsChecked != true &&
+            _globalCleanupPattern.IsChecked != true)
+        {
+            _cleanupResult.Text = "حداقل یک مرحلهٔ پاک‌سازی را انتخاب کنید.";
+            return;
+        }
+        try
+        {
+            if (_globalCleanupSpots.IsChecked == true &&
+                !TryReadInt(_smallComponentLimit, "حداکثر اندازهٔ لکه", out _))
+                return;
+            if (_globalCleanupNeighbors.IsChecked == true &&
+                !TryReadInt(_neighborVotes, "حداقل رأی همسایه‌ها", out _))
+                return;
+
+            var options = new CarpetGlobalCleanupOptions
+            {
+                RemoveSmallComponents = _globalCleanupSpots.IsChecked == true,
+                MaximumComponentKnots = _globalCleanupSpots.IsChecked == true
+                    ? int.Parse(_smallComponentLimit.Text, CultureInfo.InvariantCulture) : 1,
+                ComponentPaletteIndex = _globalCleanupSpots.IsChecked == true
+                    ? SelectedInt(_cleanupColor) : null,
+                ComponentConnectivity = SelectedEnum<CarpetNeighborConnectivity>(_spotConnectivity),
+                ApplyNeighborFilter = _globalCleanupNeighbors.IsChecked == true,
+                MinimumNeighborVotes = _globalCleanupNeighbors.IsChecked == true
+                    ? int.Parse(_neighborVotes.Text, CultureInfo.InvariantCulture) : 5,
+                NeighborPaletteIndex = _globalCleanupNeighbors.IsChecked == true
+                    ? SelectedInt(_cleanupColor) : null,
+                NeighborConnectivity = SelectedEnum<CarpetNeighborConnectivity>(_neighborConnectivity),
+                PatternRules = _globalCleanupPattern.IsChecked == true
+                    ? [ReadPatternFilterRule()] : null,
+                AllowPartialPatternWindows = _patternFilterPartial.IsChecked == true
+            };
+            var result = CarpetGlobalCleanup.Apply(_document.Grid, _document.Palette.Count, options);
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _cleanupResult.Text = string.Join("\n", result.Stages.Select(stage =>
+                $"{stage.Stage}: تغییر {stage.ChangedKnotCount:N0} گره، تطبیق/مؤلفه {stage.MatchCount:N0}")) +
+                $"\nمجموع تغییرات مرحله‌ای: {result.TotalStageChanges:N0}.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException or OverflowException)
+        {
+            ShowError("پاک‌سازی ترکیبی ناموفق بود", exception);
         }
     }
 
