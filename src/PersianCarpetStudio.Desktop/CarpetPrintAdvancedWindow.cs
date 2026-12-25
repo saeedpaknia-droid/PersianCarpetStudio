@@ -437,7 +437,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
                     if (globalX < tile.StartX || globalX > tile.StartX + tile.WidthKnots) continue;
                     var x = mapOffset.X + globalX - tile.StartX;
                     var line = new LineGeometry(new Point(x, mapOffset.Y), new Point(x, mapOffset.Y + tile.HeightKnots));
-                    drawing.Children.Add(new GeometryDrawing(null, new Pen(dividerBrush, dividerThickness * 0.01), line));
+                    drawing.Children.Add(new GeometryDrawing(null, new Pen(dividerBrush, dividerThicknessKnots), line));
                 }
             }
             if (blockRows > 1)
