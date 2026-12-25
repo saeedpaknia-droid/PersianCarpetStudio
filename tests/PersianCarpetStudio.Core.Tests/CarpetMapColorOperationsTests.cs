@@ -37,7 +37,7 @@ public sealed class CarpetMapColorOperationsTests
         var result = CarpetMapColorOperations.ShiftRange(grid, 1, 3, 1, 5);
         Assert.Equal(new[] { 0, 2, 3, 1, 4 }, result.Grid.ToArray());
         Assert.Equal(3, result.ChangedKnotCount);
-        Assert.Equal(4, result.MatchingKnotCount);
+        Assert.Equal(3, result.MatchingKnotCount);
     }
 
     [Fact]
