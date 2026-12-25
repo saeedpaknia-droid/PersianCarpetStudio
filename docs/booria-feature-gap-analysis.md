@@ -288,3 +288,12 @@ The following work is now implemented on `feature/bod-parity-toolpath` and is un
 - Pattern filtering now rejects a requested rule-set whose estimated map-cell comparisons exceed a fixed 100-million-work budget, before allocating the output map.
 - Added a regression test for large-map work-budget enforcement.
 - Exact PR head `e18d10793149dffc91c09bc90f697c35c380b053` passed PR workflow [#51849553810](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51849553810): Release solution build 0 warnings / 0 errors; **614 passed, 0 failed, 0 skipped**.
+
+
+### Ordered global cleanup pipeline — 2026-12-26
+
+- Added `CarpetGlobalCleanup` to compose small-component removal, neighborhood majority filtering and custom pattern rules in a fixed order.
+- Each stage receives the previous stage's output; each individual operation still reads a stable snapshot and returns a copied map.
+- The Persian cleanup tab now exposes checkboxes for selecting stages and a combined-run action, reusing the existing per-stage settings and template editor.
+- Palette indices and stage parameters are validated before execution; the report lists changed knots and matches per stage.
+- Exact PR head `6b9b5f81e12d79158cef57d41698bf0eefde8e50` passed PR workflow [#51850013097](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51850013097): Release build 0 warnings / 0 errors; **618 passed, 0 failed, 0 skipped**.
