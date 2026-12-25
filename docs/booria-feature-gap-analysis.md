@@ -53,3 +53,37 @@ This table is based on source files in `work/carpet-training-dataset-pipeline` (
 ## Important limits of the comparison
 
 The help manuals are historical version 6.20 manuals. The installed 8.20 configuration, native DLL metadata and bundled resources provide additional evidence, but they do not expose the implementation algorithms or prove performance quality. Where this review says "missing", it means no matching implementation was found in the reviewed repository source, not that no future or unreviewed branch contains it.
+
+
+## Implemented after the initial gap analysis
+
+The following independent implementations have since been added to the branch and connected to the desktop production tools window:
+
+- Indexed raster-to-vector: connected-component contours, outline/fill modes, horizontal/vertical scanlines and angled zigzag strokes.
+- Generic SVG and generic metric G-code output. G-code is deliberately not machine-ready and contains no device-specific needle, yarn, tension, Z-axis or homing sequence.
+- Greedy travel ordering, open-path reversal, closed-loop start rotation and bounded 2-opt. This is a conservative starter, not equivalent to Booria's Lin-Kernighan family optimizer.
+- Polygon offset with bounded miter/bevel joins and rejection of collapsing/self-intersecting results.
+- Zhang-Suen skeletonization and centerline approximation.
+- Perspective correction by projective homography with indexed nearest-neighbour sampling.
+- Float detection for horizontal and vertical runs and copy-safe replacement.
+- Pile/loop pattern composition; palette ordering by creel slot with grid/yarn-history remapping.
+- Cross-planting frame color-count report.
+- Linear-light sRGB gradients, standard color harmony, named-color dictionary matching and map spot/neighbor cleanup.
+- Text interchange for Booria `.pal` and `.bcd` and metadata-only import for `.brd`.
+
+## Remaining parity work (not yet implemented or not equivalent)
+
+1. **Production-grade path optimization:** replace/augment greedy + bounded 2-opt with a tested Lin-Kernighan or equivalent k-opt solver. The native DLL exports are only evidence of the algorithm family; no vendor source or benchmark data was supplied.
+2. **Spiral fill and advanced vector editing:** angled zigzag is available, but spiral fills, node add/delete/move, join/disjoin, polyline editing, contour tools and path graph UI remain open.
+3. **Machine-specific output:** generic G-code is a review/interchange starting point only. Actual production files need per-machine profiles, origin/axis conventions, safe Z/needle/tension control, yarn-change macros, feed limits and validation against a real controller.
+4. **Exact textile semantics:** pile/loop generation is a visual palette mapping, not a reconstruction of proprietary UCL definitions or physical double-pile weaving behavior.
+5. **Float repair parity:** current replacement is a safe deterministic boundary-majority copy operation. Booria documents user-controlled replacement strategies; exact behavior may differ.
+6. **Cross-planting parity:** current report counts color usage by row frame. It does not allocate plant slots, create frame histograms or optimize frame scheduling.
+7. **Booria libraries and artwork:** `.brd` currently imports metadata only; binary motif resources, brush/texture libraries, vector schemes and Robotuft binary examples are not yet imported.
+8. **Color tooling:** harmony generation and name matching are available; a full vendor color-wheel UI, complete swatch database and all palette transfer/transform operations remain unfinished.
+9. **Material and room simulation:** current 3D relief preview remains a geometric relief, not a photorealistic pile/loop, yarn material, lighting or room-placement simulator.
+10. **Point-paper and advanced raster filters:** current cleanup covers small connected spots and an eight-neighbour majority filter; point-paper removal, edge-aware filters, airbrush, clone, magic-wand/lasso masks and warp/weft insertion are still open.
+
+## Validation status
+
+GitHub Actions run `51816492348` on commit `85458970bdf9904854181750ebf2074511eeb480` completed with build success and 405/405 tests passed. Later commits add perspective-tool UI; this result does not validate those later changes. Run CI again at the latest branch head before considering this PR ready for merge.
