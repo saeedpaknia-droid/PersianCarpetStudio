@@ -164,8 +164,8 @@ public static class CarpetSkeletonizer
             foreach (var next in neighbors)
             {
                 if (visited.Contains(PixelEdge.Create(start, next))) continue;
-                var path = TraceBranch(start, next, graph, visited, width, cancellationToken);
-                AddPath(path, paletteIndex, paths);
+                var path = TraceBranch(start, next, graph, visited, cancellationToken);
+                AddPath(path, paletteIndex, width, paths);
             }
         }
 
