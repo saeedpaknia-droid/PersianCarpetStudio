@@ -1387,9 +1387,12 @@ public sealed class CarpetProductionToolsWindow : Window
                 DefaultExt = ".pcmotif.json"
             };
             if (dialog.ShowDialog(this) != true) return;
-            var json = CarpetMotifLibraryFile.Serialize(_motifName.Text, _document.Grid, _document.Palette);
+            var sourceGrid = _savedMotifGrid ?? _document.Grid;
+            var json = CarpetMotifLibraryFile.Serialize(_motifName.Text, sourceGrid, _document.Palette);
             File.WriteAllText(dialog.FileName, json, new System.Text.UTF8Encoding(false));
-            _motifLibraryResult.Text = $"نقش «{_motifName.Text.Trim()}» با ابعاد {_document.Grid.Width:N0} × {_document.Grid.Height:N0} و {_document.Palette.Count} رنگ ذخیره شد.\n{dialog.FileName}";
+            _savedMotifGrid = sourceGrid;
+            _savedMotifName = _motifName.Text.Trim();
+            _motifLibraryResult.Text = $"نقش «{_motifName.Text.Trim()}» با ابعاد {sourceGrid.Width:N0} × {sourceGrid.Height:N0} و {_document.Palette.Count} رنگ ذخیره شد.\n{dialog.FileName}";
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or OverflowException)
         {
@@ -1463,6 +1466,7 @@ public sealed class CarpetProductionToolsWindow : Window
                 new CarpetRasterMotifImportOptions { UseFloydSteinbergDithering = true });
             _savedMotifGrid = imported.Grid;
             _savedMotifName = Path.GetFileNameWithoutExtension(dialog.FileName);
+            _motifName.Text = _savedMotifName;
             _motifLibraryResult.Text =
                 $"تصویر «{_savedMotifName}» به نقش اندیس‌دار تبدیل شد: {width:N0} × {height:N0} گره. " +
                 $"میانگین اختلاف رنگ Delta E: {imported.MeanDeltaE76:0.##}؛ " +
