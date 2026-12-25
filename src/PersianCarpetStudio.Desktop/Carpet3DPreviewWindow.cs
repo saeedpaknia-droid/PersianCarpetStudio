@@ -18,7 +18,7 @@ public sealed class Carpet3DPreviewWindow : Window
     public Carpet3DPreviewWindow(CarpetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        Title = $"3D carpet preview — {document.Name}";
+        Title = $"پیش‌نمایش سه‌بعدی فرش — {document.Name}";
         Width = 1050;
         Height = 760;
         MinWidth = 640;
@@ -26,7 +26,7 @@ public sealed class Carpet3DPreviewWindow : Window
         Background = new SolidColorBrush(Color.FromRgb(7, 20, 38));
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        var viewport = new Viewport3D { ClipToBounds = true };
+        var viewport = new Viewport3D { ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
         var scene = new Model3DGroup();
         scene.Children.Add(new AmbientLight(Color.FromRgb(95, 95, 95)));
         scene.Children.Add(new DirectionalLight(Colors.White, new Vector3D(-0.4, -0.6, -1)));
@@ -96,26 +96,27 @@ public sealed class Carpet3DPreviewWindow : Window
 
         var info = new TextBlock
         {
-            Text = $"3D relief preview  •  {grid.Width:N0} × {grid.Height:N0} knots  •  preview sampling: every {step} knot(s)",
+            Text = $"نمای برجستهٔ سه‌بعدی • {grid.Width:N0} × {grid.Height:N0} گره • نمونه‌برداری هر {step} گره",
             Foreground = new SolidColorBrush(Color.FromRgb(240, 199, 119)),
             Margin = new Thickness(14),
             FontSize = 13
         };
         var controls = new WrapPanel
         {
+            FlowDirection = FlowDirection.RightToLeft,
             Margin = new Thickness(10, 4, 10, 10),
             HorizontalAlignment = HorizontalAlignment.Center,
             Background = new SolidColorBrush(Color.FromRgb(13, 32, 56))
         };
-        controls.Children.Add(CreateButton("Rotate left", (_, _) => ChangeYaw(-15)));
-        controls.Children.Add(CreateButton("Rotate right", (_, _) => ChangeYaw(15)));
-        controls.Children.Add(CreateButton("Tilt up", (_, _) => ChangePitch(8)));
-        controls.Children.Add(CreateButton("Tilt down", (_, _) => ChangePitch(-8)));
-        controls.Children.Add(CreateButton("Zoom −", (_, _) => ChangeZoom(1.15)));
-        controls.Children.Add(CreateButton("Zoom +", (_, _) => ChangeZoom(1 / 1.15)));
-        controls.Children.Add(CreateButton("Reset view", (_, _) => ResetCamera()));
+        controls.Children.Add(CreateButton("چرخش به چپ", (_, _) => ChangeYaw(-15)));
+        controls.Children.Add(CreateButton("چرخش به راست", (_, _) => ChangeYaw(15)));
+        controls.Children.Add(CreateButton("تمایل به بالا", (_, _) => ChangePitch(8)));
+        controls.Children.Add(CreateButton("تمایل به پایین", (_, _) => ChangePitch(-8)));
+        controls.Children.Add(CreateButton("کوچک‌نمایی −", (_, _) => ChangeZoom(1.15)));
+        controls.Children.Add(CreateButton("بزرگ‌نمایی +", (_, _) => ChangeZoom(1 / 1.15)));
+        controls.Children.Add(CreateButton("بازنشانی نما", (_, _) => ResetCamera()));
 
-        var layout = new DockPanel();
+        var layout = new DockPanel { FlowDirection = FlowDirection.RightToLeft };
         DockPanel.SetDock(info, Dock.Top);
         DockPanel.SetDock(controls, Dock.Bottom);
         layout.Children.Add(info);
