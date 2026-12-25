@@ -153,6 +153,15 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly ComboBox _spiralSymmetry = new();
     private readonly CheckBox _spiralClockwise = new() { Content = "چرخش ساعت‌گرد", IsChecked = true };
     private readonly TextBlock _spiralResult = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _primitiveFirstX = new() { Text = "2" };
+    private readonly TextBox _primitiveFirstY = new() { Text = "2" };
+    private readonly TextBox _primitiveSecondX = new() { Text = "10" };
+    private readonly TextBox _primitiveSecondY = new() { Text = "10" };
+    private readonly ComboBox _primitiveShape = new();
+    private readonly ComboBox _primitiveColor = new();
+    private readonly ComboBox _primitiveSymmetry = new();
+    private readonly CheckBox _primitiveFilled = new() { Content = "شکل توپر (برای مستطیل و بیضی)" };
+    private readonly TextBlock _primitiveResult = new() { TextWrapping = TextWrapping.Wrap };
     private CarpetPolygonSelection? _lassoSelection;
     private readonly ComboBox _mapColorA = new();
     private readonly ComboBox _mapColorB = new();
@@ -299,6 +308,7 @@ public sealed class CarpetProductionToolsWindow : Window
         tabs.Items.Add(CreateSelectionClipboardTab());
         tabs.Items.Add(CreateCurveDrawingTab());
         tabs.Items.Add(CreateSpiralDrawingTab());
+        tabs.Items.Add(CreatePrimitiveDrawingTab());
         tabs.Items.Add(CreateMapColorOperationsTab());
         tabs.Items.Add(CreatePaperRemovalTab());
         tabs.Items.Add(CreatePatternRepeatTab());
@@ -976,6 +986,80 @@ public sealed class CarpetProductionToolsWindow : Window
         }
     }
 
+    private TabItem CreatePrimitiveDrawingTab()
+    {
+        var panel = NewPanel();
+        AddHeading(panel, "ترسیم اشکال هندسی روی نقشه");
+        AddNote(panel, "خط مستقیم، مستطیل و بیضی را با مختصات دو گوشه رسم کنید. مستطیل و بیضی می‌توانند توپر یا فقط دورخط باشند. تقارن چندمحوره روی تمام گره‌های شکل اعمال می‌شود؛ تقارن قطری به نقشهٔ مربع نیاز دارد.");
+        AddEnumItems(_primitiveShape,
+        [
+            ("خط مستقیم", CarpetPrimitiveShape.Line),
+            ("مستطیل", CarpetPrimitiveShape.Rectangle),
+            ("بیضی", CarpetPrimitiveShape.Ellipse)
+        ]);
+        panel.Children.Add(Field("نوع شکل", _primitiveShape));
+        panel.Children.Add(Field("گوشه / نقطهٔ اول X", _primitiveFirstX));
+        panel.Children.Add(Field("گوشه / نقطهٔ اول Y", _primitiveFirstY));
+        panel.Children.Add(Field("گوشه / نقطهٔ دوم X", _primitiveSecondX));
+        panel.Children.Add(Field("گوشه / نقطهٔ دوم Y", _primitiveSecondY));
+        panel.Children.Add(_primitiveFilled);
+        panel.Children.Add(Field("رنگ ترسیم", _primitiveColor));
+        AddEnumItems(_primitiveSymmetry,
+        [
+            ("بدون تقارن", CarpetSymmetryAxes.None),
+            ("محور عمودی", CarpetSymmetryAxes.Vertical),
+            ("محور افقی", CarpetSymmetryAxes.Horizontal),
+            ("عمودی و افقی", CarpetSymmetryAxes.Vertical | CarpetSymmetryAxes.Horizontal),
+            ("قطر اصلی", CarpetSymmetryAxes.MainDiagonal),
+            ("قطر فرعی", CarpetSymmetryAxes.AntiDiagonal),
+            ("هر دو قطر", CarpetSymmetryAxes.MainDiagonal | CarpetSymmetryAxes.AntiDiagonal),
+            ("چهار محور", CarpetSymmetryAxes.Vertical | CarpetSymmetryAxes.Horizontal |
+                CarpetSymmetryAxes.MainDiagonal | CarpetSymmetryAxes.AntiDiagonal)
+        ]);
+        panel.Children.Add(Field("نوع تقارن", _primitiveSymmetry));
+        panel.Children.Add(CreateButton("رسم شکل روی نقشه", DrawPrimitive_Click));
+        panel.Children.Add(ResultCard(_primitiveResult, "گزارش ترسیم شکل"));
+        return Tab("اشکال هندسی", panel);
+    }
+
+    private void DrawPrimitive_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadInt(_primitiveFirstX, "نقطهٔ اول X", out var x1) ||
+            !TryReadInt(_primitiveFirstY, "نقطهٔ اول Y", out var y1) ||
+            !TryReadInt(_primitiveSecondX, "نقطهٔ دوم X", out var x2) ||
+            !TryReadInt(_primitiveSecondY, "نقطهٔ دوم Y", out var y2))
+            return;
+        try
+        {
+            var shape = SelectedEnum<CarpetPrimitiveShape>(_primitiveShape);
+            var symmetry = SelectedEnum<CarpetSymmetryAxes>(_primitiveSymmetry);
+            var color = SelectedInt(_primitiveColor);
+            var filled = _primitiveFilled.IsChecked == true;
+            var grid = shape switch
+            {
+                CarpetPrimitiveShape.Line => CarpetPrimitivePainter.DrawLine(
+                    _document.Grid, x1, y1, x2, y2, color, _document.Palette.Count, symmetry),
+                CarpetPrimitiveShape.Rectangle => CarpetPrimitivePainter.DrawRectangle(
+                    _document.Grid, x1, y1, x2, y2, color, _document.Palette.Count, filled, symmetry),
+                CarpetPrimitiveShape.Ellipse => CarpetPrimitivePainter.DrawEllipse(
+                    _document.Grid, x1, y1, x2, y2, color, _document.Palette.Count, filled, symmetry),
+                _ => throw new ArgumentOutOfRangeException(nameof(shape))
+            };
+            var changed = 0;
+            for (var y = 0; y < grid.Height; y++)
+            for (var x = 0; x < grid.Width; x++)
+                if (grid.GetColorIndex(x, y) != _document.Grid.GetColorIndex(x, y))
+                    changed++;
+            _document = RebuildDocument(grid, _document.Palette);
+            UpdatedDocument = _document;
+            _primitiveResult.Text = $"شکل رسم شد؛ {changed:N0} گره تغییر کرد. نقشهٔ ورودی در محاسبه دست‌نخورده باقی ماند.";
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("ترسیم شکل ناموفق بود", exception);
+        }
+    }
+
     private TabItem CreateLassoTab()
     {
         var panel = NewPanel();
@@ -1517,6 +1601,7 @@ public sealed class CarpetProductionToolsWindow : Window
         PopulatePalette(_clipboardTransparentColor, includeAll: true);
         PopulatePalette(_curveColor);
         PopulatePalette(_spiralColor);
+        PopulatePalette(_primitiveColor);
         PopulatePalette(_mapColorA);
         PopulatePalette(_mapColorB);
         PopulatePalette(_paperColor);
@@ -1540,6 +1625,7 @@ public sealed class CarpetProductionToolsWindow : Window
         _curveColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _clipboardTransparentColor.SelectedIndex = 0;
         _spiralColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _primitiveColor.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
         _regionSelection = null;
         _paperColor.SelectedIndex = 0;
         _edgeColor.SelectedIndex = Math.Min(1, _document.Palette.Count - 1);
