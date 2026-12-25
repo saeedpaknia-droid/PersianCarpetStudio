@@ -520,7 +520,7 @@ public static class CarpetVectorizer
         }
         if (direction == CarpetVectorFillDirection.NestedContours)
         {
-            AddSpiralFillPath(grid, component, colorIndex, output, cancellationToken);
+            AddNestedContourFillPaths(grid, component, colorIndex, output, cancellationToken);
             return;
         }
 
