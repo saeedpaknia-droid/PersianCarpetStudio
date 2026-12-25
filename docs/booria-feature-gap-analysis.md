@@ -111,3 +111,6 @@ GitHub Actions run `51818249039` on commit `fdfa83f497fa34b5e837a42778cb6e221d98
 
 
 - **Perceptual edge detection:** `CarpetEdgeDetector` compares adjacent palette colors in CIE Lab (Delta E 1976), optionally includes diagonal neighbors, and creates a separate two-color indexed edge mask. The WPF cleanup tab exposes the threshold and output palette slots.
+
+
+- **Machine profile persistence:** machine geometry settings now have a versioned JSON format with strict parsing and validation. The WPF production tools can load/save profiles and apply them to generic G-code export. Controller dialect commands remain intentionally out of scope until an actual machine/controller model and safe validation target are supplied.
