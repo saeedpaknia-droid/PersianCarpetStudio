@@ -296,6 +296,7 @@ public sealed class CarpetProductionToolsWindow : Window
 
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
         actions.Children.Add(CreateButton("ساخت مسیرها", Vectorize_Click));
+        actions.Children.Add(CreateButton("اندازه‌گیری دقیق مسیرها", MeasureVectorPaths_Click));
         actions.Children.Add(CreateButton("بهینه‌سازی ترتیب حرکت", Optimize_Click));
         actions.Children.Add(CreateButton("آفست مسیرهای بسته", OffsetPaths_Click));
         actions.Children.Add(CreateButton("استخراج خط مرکزی", ExtractCenterline_Click));
@@ -1236,6 +1237,35 @@ public sealed class CarpetProductionToolsWindow : Window
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OperationCanceledException)
         {
             ShowError("خطا در برداری‌سازی", exception);
+        }
+    }
+
+    private void MeasureVectorPaths_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vectorPaths.Count == 0)
+        {
+            _vectorResult.Text = "ابتدا مسیرها را بسازید.";
+            return;
+        }
+
+        try
+        {
+            var report = CarpetVectorPathMetrics.Analyze(_vectorPaths, _document.Density);
+            var lines = report.Paths.Select(metric =>
+                $"مسیر {metric.PathIndex + 1}: {metric.Kind}، رنگ {metric.PaletteIndex}، " +
+                $"{metric.LengthMillimeters:N2} میلی‌متر، {metric.PointCount} گره، " +
+                $"محدودهٔ X={metric.MinimumX:N2}..{metric.MaximumX:N2} و Y={metric.MinimumY:N2}..{metric.MaximumY:N2}" +
+                (metric.IsClosed ? $"، مساحت {Math.Abs(metric.SignedAreaSquareMillimeters):N2} میلی‌متر مربع" : ""));
+            _vectorResult.Text =
+                $"اندازه‌گیری فیزیکی بر اساس تراکم سند ({_document.Density.Horizontal:N2} × {_document.Density.Vertical:N2} گره در ۷ سانتی‌متر)\n" +
+                $"طول کل مسیرها: {report.TotalLengthMillimeters:N2} میلی‌متر\n" +
+                $"مساحت مجموع کانتورهای بسته: {report.TotalClosedAreaSquareMillimeters:N2} میلی‌متر مربع\n" +
+                $"مسیرهای بسته: {report.ClosedPathCount:N0}؛ مسیرهای باز: {report.OpenPathCount:N0}\n" +
+                string.Join("\n", lines);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("اندازه‌گیری مسیرها ناموفق بود", exception);
         }
     }
 
