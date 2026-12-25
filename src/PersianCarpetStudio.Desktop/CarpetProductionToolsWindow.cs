@@ -433,6 +433,7 @@ public sealed class CarpetProductionToolsWindow : Window
         actions.Children.Add(CreateButton("تقسیم مسیر", SplitVectorPath_Click));
         actions.Children.Add(CreateButton("اتصال دو مسیر", JoinVectorPaths_Click));
         actions.Children.Add(CreateButton("ساده‌سازی مسیر", SimplifyVectorPath_Click));
+        actions.Children.Add(CreateButton("چاپ مسیرهای برداری", PrintVector_Click));
         actions.Children.Add(CreateButton("ذخیرهٔ مسیر SVG", ExportSvg_Click));
         actions.Children.Add(CreateButton("ذخیرهٔ مسیر DXF", ExportDxf_Click));
         actions.Children.Add(CreateButton("ذخیرهٔ G-code عمومی", ExportGCode_Click));
@@ -2098,6 +2099,32 @@ public sealed class CarpetProductionToolsWindow : Window
             });
         }
         if (combo.Items.Count > 0) combo.SelectedIndex = 0;
+    }
+
+    private void PrintVector_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vectorPaths.Count == 0)
+        {
+            _vectorResult.Text = "ابتدا مسیرهای برداری را بسازید.";
+            return;
+        }
+
+        try
+        {
+            new CarpetVectorPrintWindow(
+                _vectorPaths,
+                _document.Palette,
+                _document.Grid.Width,
+                _document.Grid.Height,
+                _document.Density)
+            {
+                Owner = this
+            }.ShowDialog();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            _vectorResult.Text = exception.Message;
+        }
     }
 
     private void Vectorize_Click(object sender, RoutedEventArgs e)
