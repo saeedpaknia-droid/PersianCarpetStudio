@@ -120,6 +120,52 @@ public sealed class CarpetVectorizerTests
     }
 
     [Fact]
+    public void Vectorize_ContinuousSpiralRoutesConnectorsInsideConcaveRegion()
+    {
+        var grid = new KnotGrid(11, 11, 1);
+        var region = new HashSet<(int X, int Y)>();
+        for (var y = 0; y <= 2; y++)
+            for (var x = 0; x < 11; x++)
+                region.Add((x, y));
+        for (var y = 0; y < 11; y++)
+        {
+            for (var x = 0; x <= 2; x++) region.Add((x, y));
+            for (var x = 8; x < 11; x++) region.Add((x, y));
+        }
+        foreach (var (x, y) in region) grid.SetColorIndex(x, y, 0);
+
+        var result = CarpetVectorizer.Vectorize(grid, new CarpetVectorizationOptions
+        {
+            Mode = CarpetVectorizationMode.Fill,
+            PaletteIndex = 0,
+            FillDirection = CarpetVectorFillDirection.ContinuousSpiral
+        });
+
+        var path = Assert.Single(result.Paths);
+        Assert.True(path.Points.Count > 20);
+        for (var index = 1; index < path.Points.Count; index++)
+        {
+            var first = path.Points[index - 1];
+            var second = path.Points[index];
+            foreach (var t in new[] { 0.1, 0.5, 0.9 })
+            {
+                var x = first.X + (second.X - first.X) * t;
+                var y = first.Y + (second.Y - first.Y) * t;
+                var minX = (int)Math.Floor(x - 1e-8);
+                var maxX = (int)Math.Floor(x + 1e-8);
+                var minY = (int)Math.Floor(y - 1e-8);
+                var maxY = (int)Math.Floor(y + 1e-8);
+                var touchesRegion = false;
+                for (var cellY = minY; cellY <= maxY; cellY++)
+                for (var cellX = minX; cellX <= maxX; cellX++)
+                    if (region.Contains((cellX, cellY))) touchesRegion = true;
+                Assert.True(touchesRegion,
+                    $"Path segment {index - 1} leaves the selected region near ({x}, {y}).");
+            }
+        }
+    }
+
+    [Fact]
     public void Vectorize_ContinuousSpiralKeepsSingleContourClosed()
     {
         var grid = new KnotGrid(1, 1, 0);
