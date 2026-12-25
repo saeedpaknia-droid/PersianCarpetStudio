@@ -146,7 +146,6 @@ public static class CarpetToolpathOptimizer
             }
         }
 
-        orderingApplied = best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
         var orderingApplied = best.ProductionTimeSeconds + 1e-9 < before.ProductionTimeSeconds;
         var percentage = before.ProductionTimeSeconds <= 0
             ? 0
