@@ -51,6 +51,8 @@ public sealed class CarpetProductionToolsWindow : Window
     private readonly ComboBox _floatColor = new();
     private readonly ComboBox _floatReplacement = new();
     private readonly ComboBox _floatDirection = new();
+    private readonly ComboBox _floatRepairStrategy = new();
+    private readonly CheckBox _floatIncludeDiagonals = new() { Content = "در رأی همسایه‌ها، قطرها هم محاسبه شوند", IsChecked = true };
     private readonly TextBox _maximumFloat = new() { Text = "4" };
     private readonly TextBlock _floatResult = new() { TextWrapping = TextWrapping.Wrap };
 
@@ -424,6 +426,14 @@ public sealed class CarpetProductionToolsWindow : Window
             ("فقط عمودی", CarpetFloatDirections.Vertical)
         ]);
         panel.Children.Add(Field("رنگ جایگزین برای اصلاح", _floatReplacement));
+        panel.Children.Add(Field("روش اصلاح Float", _floatRepairStrategy));
+        panel.Children.Add(_floatIncludeDiagonals);
+        AddEnumItems(_floatRepairStrategy,
+        [
+            ("رنگ ثابت انتخاب‌شده", CarpetFloatRepairStrategy.ExplicitColor),
+            ("رأی اکثریت همسایه‌ها", CarpetFloatRepairStrategy.NeighborMajority),
+            ("نزدیک‌ترین رنگ در راستای عمود بر Float", CarpetFloatRepairStrategy.NearestPerpendicularBoundary)
+        ]);
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
         actions.Children.Add(CreateButton("بررسی افقی و عمودی", AnalyzeFloats_Click));
         actions.Children.Add(CreateButton("اصلاح Floatهای پیدا شده", RepairFloats_Click));
@@ -1911,6 +1921,7 @@ public sealed class CarpetProductionToolsWindow : Window
         _vectorColor.SelectedIndex = 0;
         _floatColor.SelectedIndex = 0;
         _floatReplacement.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
+        _floatRepairStrategy.SelectedIndex = 0;
         _pileSource.SelectedIndex = 0;
         _pileBackground.SelectedIndex = 0;
         _pileForeground.SelectedIndex = _document.Palette.Count > 1 ? 1 : 0;
@@ -2613,17 +2624,34 @@ public sealed class CarpetProductionToolsWindow : Window
             return;
         }
         var replacement = SelectedInt(_floatReplacement);
-        if (_floatRuns.Any(run => run.PaletteIndex == replacement))
+        var strategy = SelectedEnum<CarpetFloatRepairStrategy>(_floatRepairStrategy);
+        if (strategy == CarpetFloatRepairStrategy.ExplicitColor &&
+            _floatRuns.Any(run => run.PaletteIndex == replacement))
         {
             _floatResult.Text = "رنگ جایگزین باید با رنگی که Float آن بررسی شده متفاوت باشد.";
             return;
         }
 
-        var result = CarpetFloatAnalyzer.ReplaceWithColor(_document.Grid, _floatRuns, replacement);
-        _document = RebuildDocument(result.Grid, _document.Palette);
-        UpdatedDocument = _document;
-        _floatResult.Text = $"{result.ReplacedKnotCount:N0} گره اصلاح شد. نتیجه در نسخهٔ جدید نقشه ثبت شد.";
-        RefreshPaletteControls();
+        try
+        {
+            var result = CarpetFloatAnalyzer.Repair(_document.Grid, _floatRuns,
+                new CarpetFloatRepairOptions
+                {
+                    Strategy = strategy,
+                    ReplacementPaletteIndex = replacement,
+                    IncludeDiagonalNeighbors = _floatIncludeDiagonals.IsChecked == true
+                });
+            _document = RebuildDocument(result.Grid, _document.Palette);
+            UpdatedDocument = _document;
+            _floatResult.Text =
+                $"{result.ReplacedKnotCount:N0} گره با روش «{strategy}» اصلاح شد. " +
+                "نتیجه در نسخهٔ جدید نقشه ثبت شد؛ نقشهٔ ورودی درجا تغییر نکرد.";
+            RefreshPaletteControls();
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("اصلاح Float ناموفق بود", exception);
+        }
     }
 
     private void ApplyCreelMap_Click(object sender, RoutedEventArgs e)
