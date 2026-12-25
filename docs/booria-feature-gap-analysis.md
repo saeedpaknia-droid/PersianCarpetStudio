@@ -148,3 +148,16 @@ The printer dialog still controls the actual device/PDF destination. A physical 
 - The production Float tab now lets the operator inspect horizontal and vertical runs together, or restrict analysis to horizontal-only / vertical-only directions.
 - This exposes the direction filter already supported by the Core analyzer instead of forcing both directions in every inspection.
 - Repair remains a separate explicit action and creates a copied grid; the original document is not modified in place.
+
+
+
+### Per-knot Pile / Loop surface model
+
+- Added `CarpetSurfaceSimulator` as a Core service that resolves every indexed knot to a physical surface category (Pile, Loop or DoublePile) and a configured pile/loop height in millimeters, plus backing thickness.
+- The result contains a per-knot height map, per-knot surface-kind map, min/max/average surface height and exact palette/material coverage counts.
+- Every used palette entry must have a valid explicit profile; missing profiles, mismatched palette indices, invalid surface categories and out-of-range/non-finite heights are rejected rather than guessed.
+- The simulator is deterministic and does not mutate the source knot grid.
+- This is a geometry/material input model for the next 3D rendering stage. It is not yarn-fiber physics, a loom simulator, or proof of physical double-pile behavior.
+- Added tests for Pile/Loop/DoublePile height mapping, coverage totals, min/max height, missing profiles, invalid values and source immutability.
+- Implementation commits: `8142917331df170306d03e88292e10fab0c3e32f` and `2d89febbdc6c11579f8affdfd8ee4ba1126225ef`.
+- Desktop integration and CI validation for these new files are still pending.
