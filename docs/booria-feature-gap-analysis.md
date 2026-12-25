@@ -71,18 +71,20 @@ The following independent implementations have since been added to the branch an
 - Linear-light sRGB gradients, standard color harmony, named-color dictionary matching and map spot/neighbor cleanup.
 - Text interchange for Booria `.pal` and `.bcd` and metadata-only import for `.brd`.
 
-## Remaining parity work (not yet implemented or not equivalent)
+## Remaining parity work and verified independent equivalents
 
-1. **Production-grade path optimization:** replace/augment greedy + bounded 2-opt with a tested Lin-Kernighan or equivalent k-opt solver. The native DLL exports are only evidence of the algorithm family; no vendor source or benchmark data was supplied.
-2. **Advanced vector editing:** node add/move/delete, reverse, split/join and simplification are available, along with angled zigzag and approximate nested-contour spiral fill. Full path-graph editing, polyline drawing from a mouse, contour-specific tools and more production-accurate continuous spiral winding remain open.
-3. **Machine-specific output:** generic G-code is a review/interchange starting point only. Actual production files need per-machine profiles, origin/axis conventions, safe Z/needle/tension control, yarn-change macros, feed limits and validation against a real controller.
-4. **Exact textile semantics:** pile/loop generation is a visual palette mapping, not a reconstruction of proprietary UCL definitions or physical double-pile weaving behavior.
-5. **Float repair parity:** current replacement is a safe deterministic boundary-majority copy operation. Booria documents user-controlled replacement strategies; exact behavior may differ.
-6. **Cross-planting parity:** current report counts color usage by row frame. Plant-slot assignment now uses a deterministic DSATUR conflict-graph heuristic: colors that co-occur in a frame cannot share a slot. It reports required versus available plant slots; it is a heuristic, not a proof of minimum coloring or a physical loom schedule.
-7. **Booria libraries and artwork:** `.brd` currently imports metadata only; binary motif resources, brush/texture libraries, vector schemes and Robotuft binary examples are not yet imported.
-8. **Color tooling:** harmony generation and name matching are available; a full vendor color-wheel UI, complete swatch database and all palette transfer/transform operations remain unfinished.
-9. **Material and room simulation:** current 3D relief preview remains a geometric relief, not a photorealistic pile/loop, yarn material, lighting or room-placement simulator.
-10. **Point-paper and advanced raster filters:** point-paper scan-line removal, small-spot cleanup, eight-neighbour majority filtering and thinning are available. Automatic paper-color inference, edge-aware filters, airbrush, clone, magic-wand/lasso masks and warp/weft insertion remain open.
+The original gap list below is updated to distinguish completed independent implementations from proprietary behaviors that cannot be claimed without Booria source, schemas or production benchmarks.
+
+1. **Path optimization:** greedy ordering, bounded 2-opt/3-opt and Or-opt chain relocation are implemented with production-time estimates and UI reporting. This is a stronger deterministic local-search pipeline, but it is not claimed to be a byte-for-byte or algorithmically identical Lin-Kernighan/LKH implementation. Benchmarking on representative large carpet jobs remains necessary.
+2. **Vector editing:** node add/move/delete, reverse, split/join, simplification, endpoint graph analysis, manual open/closed polylines, outline/fill, scanline and approximate nested-contour fill are available. Mouse-driven freehand capture and production-grade continuous spiral winding remain possible future improvements.
+3. **Machine-specific output:** excluded at the user's request. Generic G-code and controller-neutral geometry profiles remain review/interchange only.
+4. **Textile semantics:** per-knot Pile/Loop/DoublePile surface profiles, yarn family, diameter, roughness, sheen, pile direction and pressure-compression approximation now feed 3D relief and room previews. This is an independent material/geometry model, not a reconstruction of proprietary UCL definitions or calibrated fiber/loom mechanics.
+5. **Float repair:** explicit-color, neighbor-majority and nearest-perpendicular-boundary repair are implemented and exposed in the WPF UI. Repair uses a snapshot and creates a copied grid.
+6. **Cross-planting:** frame analysis, conflict-graph plant-slot assignment, per-frame schedule and validated CSV production report are implemented. The slot coloring remains a deterministic heuristic, not a proof of globally minimum plant count or a real machine schedule.
+7. **Booria libraries and artwork:** documented text .pal and .bcd exchange and .brd metadata exchange are supported. Raster PNG/BMP/JPEG/TIFF images can be quantized into indexed motifs with CIE Lab and Floyd-Steinberg dithering, then saved in the local motif catalog. Undocumented proprietary binary project/brush/texture/report/motif containers remain unsupported until lawful schemas or representative files are available.
+8. **Color tooling:** palette transfer with Hungarian CIE Lab assignment, harmony generation, color dictionary matching and palette management are implemented. The vendor's complete proprietary swatch database and exact wheel presentation are not reproduced.
+9. **Material and room simulation:** physical knot-density conversion, rug placement/rotation/clearance, room floor/walls, yarn appearance and pressure-compressed pile geometry are implemented. The scene is not a photorealistic renderer with calibrated light transport, furniture or fiber-level dynamics.
+10. **Raster cleanup:** point-paper removal now has automatic scan-line-based paper-color suggestions; spot cleanup, neighborhood filters, edge detection, airbrush, clone stamp, Magic Wand and polygon/lasso selection are present. Exact vendor filter thresholds and warp/weft production semantics are not documented and are not claimed identical.
 
 ## Validation status
 
