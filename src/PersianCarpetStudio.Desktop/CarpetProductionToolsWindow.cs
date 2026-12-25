@@ -1978,6 +1978,7 @@ public sealed class CarpetProductionToolsWindow : Window
                 $"بهبود تخمینی: {result.OptimizationPercentage:N2}%\n" +
                 (result.SearchSkippedForPerformance
                     ? "تعداد مسیرها زیاد بود؛ جست‌وجوی ترتیب برای سرعت کنار گذاشته شد."
+                    : result.OrOptApplied ? "بهبود جابه‌جایی زنجیره‌ای Or-opt نیز انجام شد."
                     : result.ThreeOptApplied ? "بهبود تکمیلی 3-opt نیز انجام شد."
                     : result.TwoOptApplied ? "بهبود تکمیلی 2-opt نیز انجام شد."
                     : "بهبود ترتیب با جست‌وجوی نزدیک‌ترین مسیر انجام شد.");
