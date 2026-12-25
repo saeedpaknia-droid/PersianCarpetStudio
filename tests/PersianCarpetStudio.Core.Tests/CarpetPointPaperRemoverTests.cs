@@ -32,6 +32,40 @@ public sealed class CarpetPointPaperRemoverTests
     }
 
     [Fact]
+    public void DetectPaperColors_RanksFullCoverageScanColorAheadOfBackgroundColor()
+    {
+        var grid = new KnotGrid(5, 5, 1);
+        for (var x = 0; x < 5; x++)
+            grid.SetColorIndex(x, 2, 0);
+        for (var y = 0; y < 5; y++)
+            grid.SetColorIndex(2, y, 0);
+
+        var candidates = CarpetPointPaperRemover.DetectPaperColors(
+            grid, paletteCount: 2, minimumLineCoverageRatio: 0.8);
+
+        Assert.Equal(0, candidates[0].PaletteIndex);
+        Assert.Equal(1, candidates[0].HorizontalLineCount);
+        Assert.Equal(1, candidates[0].VerticalLineCount);
+        Assert.Equal(1, candidates[0].Score, 8);
+    }
+
+    [Fact]
+    public void DetectPaperColors_RespectsDirectionAndRejectsInvalidPaletteCount()
+    {
+        var grid = new KnotGrid(4, 4, 1);
+        for (var x = 0; x < 4; x++)
+            grid.SetColorIndex(x, 1, 0);
+
+        var candidates = CarpetPointPaperRemover.DetectPaperColors(
+            grid, 2, 0.9, CarpetPaperGridDirections.Horizontal);
+
+        Assert.Contains(candidates, candidate => candidate.PaletteIndex == 0 &&
+            candidate.HorizontalLineCount == 1 && candidate.VerticalLineCount == 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetPointPaperRemover.DetectPaperColors(grid, 0));
+    }
+
+    [Fact]
     public void Remove_DoesNotRemoveIsolatedPaperColoredMotifDots()
     {
         var grid = new KnotGrid(5, 5, 1);
