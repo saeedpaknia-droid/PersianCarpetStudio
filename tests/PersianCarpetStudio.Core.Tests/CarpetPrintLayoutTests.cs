@@ -210,4 +210,54 @@ public sealed class CarpetPrintLayoutTests
                     $"Knot ({x}, {y}) is missing from the print plan for {width}x{height}.");
         }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Plan_ReservesPointPaperPaddingInsidePrintableBounds(bool landscape)
+    {
+        const double leftPadding = 4.4;
+        const double topPadding = 2.2;
+        var options = new CarpetPrintLayoutOptions
+        {
+            PaperWidthMillimeters = 210,
+            PaperHeightMillimeters = 297,
+            TopMarginMillimeters = 10.2,
+            BottomMarginMillimeters = 5,
+            LeftMarginMillimeters = 5,
+            RightMarginMillimeters = 5,
+            OverlapMillimeters = 5,
+            ScalePercent = 100,
+            Landscape = landscape,
+            MapLeftPaddingMillimeters = leftPadding,
+            MapTopPaddingMillimeters = topPadding
+        };
+
+        var result = CarpetPrintLayout.Plan(400, 500,
+            new CarpetDensity(35, 35), options);
+        var orientedWidth = landscape ? options.PaperHeightMillimeters : options.PaperWidthMillimeters;
+        var orientedHeight = landscape ? options.PaperWidthMillimeters : options.PaperHeightMillimeters;
+        var printableWidth = orientedWidth - options.EffectiveLeftMarginMillimeters -
+            options.EffectiveRightMarginMillimeters;
+        var printableHeight = orientedHeight - options.EffectiveTopMarginMillimeters -
+            options.EffectiveBottomMarginMillimeters - 28;
+
+        Assert.All(result.Tiles, tile =>
+        {
+            Assert.True(tile.PhysicalWidthMillimeters + leftPadding <= printableWidth + 1e-9);
+            Assert.True(tile.PhysicalHeightMillimeters + topPadding <= printableHeight + 1e-9);
+        });
+    }
+
+    [Fact]
+    public void Plan_RejectsNegativePointPaperPadding()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPrintLayout.Plan(
+            10, 10, new CarpetDensity(35, 35),
+            new CarpetPrintLayoutOptions { MapLeftPaddingMillimeters = -0.1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPrintLayout.Plan(
+            10, 10, new CarpetDensity(35, 35),
+            new CarpetPrintLayoutOptions { MapTopPaddingMillimeters = double.NaN }));
+    }
+
 }
