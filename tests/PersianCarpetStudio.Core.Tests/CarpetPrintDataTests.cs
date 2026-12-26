@@ -277,6 +277,33 @@ public sealed class CarpetPrintDataTests
     }
 
     [Fact]
+    public void ReportCsvBuilder_ExportsInvariantSummaryAndEscapesTextFields()
+    {
+        var palette = new CarpetPalette(
+        [
+            new PaletteColor(10, 20, 30),
+            new PaletteColor(200, 210, 220)
+        ]);
+        var grid = new KnotGrid(3, 2);
+        grid.SetColorIndex(1, 0, 1);
+        grid.SetColorIndex(2, 1, 1);
+        var document = new CarpetDocument("Test, \"Design\"", grid, palette, new CarpetDensity(35, 38));
+
+        var csv = CarpetPrintReportCsvBuilder.Build(document, "Designer, One");
+
+        var lines = csv.Split("\\r\\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(4, lines.Length);
+        Assert.StartsWith("record_type,carpet_name,designer,", lines[0]);
+        Assert.Contains("\"Test, \"\"Design\"\"", lines[1]);
+        Assert.Contains("\"Designer, One\"", lines[1]);
+        Assert.StartsWith("summary,", lines[1]);
+        Assert.StartsWith("color,", lines[2]);
+        Assert.StartsWith("color,", lines[3]);
+        Assert.DoesNotContain("NaN", csv, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Infinity", csv, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void PrintDataBuilders_RejectPaletteIndicesCorruptedAfterDocumentCreation()
     {
         var document = CreateDocument();
