@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Text;
 
 namespace PersianCarpetStudio.Core;
@@ -11,15 +12,23 @@ public static class CarpetPrintReportCsvBuilder
 
     public static string Build(CarpetDocument document, string? designer = null)
     {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        Write(writer, document, designer);
+        return writer.ToString();
+    }
+
+    /// <summary>Writes the production report incrementally without buffering the complete CSV.</summary>
+    public static void Write(TextWriter writer, CarpetDocument document, string? designer = null)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(document);
         designer ??= string.Empty;
 
         var report = CarpetPrintPaletteReportBuilder.Build(document);
         var physicalWidth = document.Grid.Width / document.Density.Horizontal * 7d;
         var physicalHeight = document.Grid.Height / document.Density.Vertical * 7d;
-        var builder = new StringBuilder();
-        AppendRow(builder, Header.Split(','));
-        AppendRow(builder,
+        AppendRow(writer, Header.Split(','));
+        AppendRow(writer,
             "summary", SafeText(document.Name), SafeText(designer),
             Number(document.Grid.Width), Number(document.Grid.Height),
             Number(physicalWidth), Number(physicalHeight),
@@ -44,7 +53,7 @@ public static class CarpetPrintReportCsvBuilder
                 purchase = Number(Math.Max(0, grams - balance));
             }
 
-            AppendRow(builder,
+            AppendRow(writer,
                 "color", SafeText(document.Name), SafeText(designer),
                 Number(document.Grid.Width), Number(document.Grid.Height),
                 Number(physicalWidth), Number(physicalHeight),
@@ -55,8 +64,6 @@ public static class CarpetPrintReportCsvBuilder
                 Number(entry.KnotCount), Number(entry.Percentage),
                 consumption, stock, purchase);
         }
-
-        return builder.ToString();
     }
 
     private static string SafeText(string value)
@@ -87,17 +94,23 @@ public static class CarpetPrintReportCsvBuilder
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
     private static string Number(double value) => value.ToString("0.################", CultureInfo.InvariantCulture);
 
-    private static void AppendRow(StringBuilder builder, params string[] fields)
+    private static void AppendRow(TextWriter writer, params string[] fields)
     {
         for (var index = 0; index < fields.Length; index++)
         {
-            if (index > 0) builder.Append(',');
+            if (index > 0) writer.Write(',');
             var field = fields[index] ?? string.Empty;
             if (field.IndexOfAny([',', '"', '\r', '\n']) >= 0)
-                builder.Append('"').Append(field.Replace("\"", "\"\"", StringComparison.Ordinal)).Append('"');
+            {
+                writer.Write('"');
+                writer.Write(field.Replace("\"", "\"\"", StringComparison.Ordinal));
+                writer.Write('"');
+            }
             else
-                builder.Append(field);
+            {
+                writer.Write(field);
+            }
         }
-        builder.Append("\r\n");
+        writer.Write("\r\n");
     }
 }
