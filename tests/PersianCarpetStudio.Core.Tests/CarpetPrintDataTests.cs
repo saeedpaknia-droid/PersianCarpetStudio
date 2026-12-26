@@ -252,6 +252,24 @@ public sealed class CarpetPrintDataTests
         }
     }
 
+    [Fact]
+    public void PrintDataBuilders_RejectPaletteIndicesCorruptedAfterDocumentCreation()
+    {
+        var document = CreateDocument();
+        document.Grid.SetColorIndex(2, 1, 99);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            CarpetPrintMaskBuilder.Build(document, [1]));
+        Assert.Throws<InvalidOperationException>(() =>
+            CarpetPrintIndexPlanner.Plan(document));
+        Assert.Throws<InvalidOperationException>(() =>
+            CarpetPrintRleEncoder.Encode(document));
+        Assert.Throws<InvalidOperationException>(() =>
+            CarpetPrintPaletteReportBuilder.Build(document));
+        Assert.Throws<InvalidOperationException>(() =>
+            CarpetRowColorReportBuilder.Build(document));
+    }
+
     private static CarpetDocument CreateVariedDocument(int width, int height, int paletteSize, int seed)
     {
         var palette = new CarpetPalette(Enumerable.Range(0, paletteSize)
