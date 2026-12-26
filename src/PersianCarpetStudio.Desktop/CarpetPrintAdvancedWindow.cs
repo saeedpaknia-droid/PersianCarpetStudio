@@ -806,6 +806,11 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private FlowDocument BuildIndexDocument()
     {
+        const long maximumPreviewKnots = 100_000;
+        var totalKnots = checked((long)_carpet.Grid.Width * _carpet.Grid.Height);
+        if (totalKnots > maximumPreviewKnots)
+            return SimpleNotice($"پیش‌نمایش Index برای نقشه‌های بیش از {maximumPreviewKnots:N0} گره ساخته نمی‌شود تا حافظهٔ برنامه بیش از حد مصرف نشود. فایل کامل را از دکمهٔ «ذخیرهٔ اندیس‌ها CSV» خروجی بگیر.");
+
         var columns = ReadInt(_indexColumns, "تعداد ستون هر صفحه", 1, 500);
         var rows = ReadInt(_indexRows, "تعداد ردیف هر صفحه", 1, 500);
         var pages = CarpetPrintIndexPlanner.Plan(_carpet, columns, rows);
@@ -860,7 +865,13 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private FlowDocument BuildRleDocument()
     {
-        var runs = CarpetPrintRleEncoder.Encode(_carpet);
+        const int maximumPreviewRuns = 50_000;
+        var runs = CarpetPrintRleEncoder.Enumerate(_carpet)
+            .Take(maximumPreviewRuns + 1)
+            .ToArray();
+        if (runs.Length > maximumPreviewRuns)
+            return SimpleNotice($"پیش‌نمایش RLE بیش از {maximumPreviewRuns:N0} دنباله دارد. برای جلوگیری از مصرف بیش از حد حافظه، از دکمهٔ «ذخیرهٔ RLE به CSV» استفاده کن؛ CSV به‌صورت مرحله‌ای نوشته می‌شود.");
+
         var document = _rleLandscape.IsChecked == true
             ? CreateDocument(297, 210, 10)
             : CreateDocument(210, 297, 10);
