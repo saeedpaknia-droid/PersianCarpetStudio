@@ -146,6 +146,44 @@ public sealed class CarpetPrintDataTests
             Assert.Equal(report.Width, report.Entries.Where(entry => entry.Row == row).Sum(entry => entry.KnotCount));
     }
 
+    [Fact]
+    public void RowColorReport_PreservesExactCountsAcrossDeterministicVariedMaps()
+    {
+        const int width = 31;
+        const int height = 19;
+        const int paletteSize = 7;
+        var palette = new CarpetPalette(Enumerable.Range(0, paletteSize)
+            .Select(index => new PaletteColor(index * 30, 255 - index * 30, index * 17))
+            .ToArray());
+        var grid = new KnotGrid(width, height);
+        var random = new Random(82020);
+        var expected = new long[height, paletteSize];
+
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var index = random.Next(paletteSize);
+            grid.SetColorIndex(x, y, index);
+            expected[y, index]++;
+        }
+
+        var report = CarpetRowColorReportBuilder.Build(
+            new CarpetDocument("Varied", grid, palette, new CarpetDensity(35, 35)));
+
+        Assert.Equal((long)width * height, report.TotalKnots);
+        Assert.Equal(height, report.Entries.Select(entry => entry.Row).Distinct().Count());
+        for (var y = 0; y < height; y++)
+        {
+            var rowEntries = report.Entries.Where(entry => entry.Row == y + 1).ToArray();
+            Assert.Equal(width, rowEntries.Sum(entry => entry.KnotCount));
+            for (var index = 0; index < paletteSize; index++)
+            {
+                var entry = rowEntries.SingleOrDefault(item => item.PaletteIndex == index);
+                Assert.Equal(expected[y, index], entry?.KnotCount ?? 0);
+            }
+        }
+    }
+
     private static CarpetDocument CreateDocument()
     {
         var palette = new CarpetPalette(
