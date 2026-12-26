@@ -171,6 +171,18 @@ public sealed class CarpetPrintDataTests
     }
 
     [Fact]
+    public void RowColorReport_StreamingEnumerationMatchesBufferedReport()
+    {
+        var document = CreateVariedDocument(31, 17, 7, 3117);
+
+        var buffered = CarpetRowColorReportBuilder.Build(document);
+        var streamed = CarpetRowColorReportBuilder.Enumerate(document).ToArray();
+
+        Assert.Equal(buffered.Entries, streamed);
+        Assert.Equal((long)document.Grid.Width * document.Grid.Height, buffered.TotalKnots);
+    }
+
+    [Fact]
     public void RowColorReport_PreservesExactCountsAcrossDeterministicVariedMaps()
     {
         const int width = 31;
@@ -239,6 +251,17 @@ public sealed class CarpetPrintDataTests
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
             Assert.Equal(1, coverage[y, x]);
+    }
+
+    [Fact]
+    public void RleEncoder_StreamingEnumerationMatchesBufferedEncoding()
+    {
+        var document = CreateVariedDocument(29, 13, 6, 2913);
+
+        var buffered = CarpetPrintRleEncoder.Encode(document);
+        var streamed = CarpetPrintRleEncoder.Enumerate(document).ToArray();
+
+        Assert.Equal(buffered, streamed);
     }
 
     [Fact]
