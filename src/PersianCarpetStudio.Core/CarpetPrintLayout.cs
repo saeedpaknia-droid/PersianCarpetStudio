@@ -16,6 +16,7 @@ public sealed record CarpetPrintLayoutOptions
     public double EffectiveBottomMarginMillimeters => BottomMarginMillimeters ?? MarginMillimeters;
     public double EffectiveLeftMarginMillimeters => LeftMarginMillimeters ?? MarginMillimeters;
     public double EffectiveRightMarginMillimeters => RightMarginMillimeters ?? MarginMillimeters;
+    internal const double ReservedPageContentHeightMillimeters = 22;
     public double OverlapMillimeters { get; init; } = 5;
     public double ScalePercent { get; init; } = 100;
     public bool Landscape { get; init; }
@@ -70,7 +71,6 @@ public sealed record CarpetPrintLayoutResult(
 
 public static class CarpetPrintLayout
 {
-    private const double ReservedPageContentHeightMillimeters = 22;
     public static CarpetPrintLayoutResult Plan(
         int widthKnots,
         int heightKnots,
@@ -86,7 +86,7 @@ public static class CarpetPrintLayout
         var paperWidth = options.Landscape ? options.PaperHeightMillimeters : options.PaperWidthMillimeters;
         var paperHeight = options.Landscape ? options.PaperWidthMillimeters : options.PaperHeightMillimeters;
         var printableWidth = paperWidth - options.EffectiveLeftMarginMillimeters - options.EffectiveRightMarginMillimeters;
-        var printableHeight = paperHeight - options.EffectiveTopMarginMillimeters - options.EffectiveBottomMarginMillimeters - ReservedPageContentHeightMillimeters; // reserve headings, tile metadata, caption, footer and calibration bar
+        var printableHeight = paperHeight - options.EffectiveTopMarginMillimeters - options.EffectiveBottomMarginMillimeters - CarpetPrintLayoutOptions.ReservedPageContentHeightMillimeters; // reserve headings, tile metadata, caption, footer and calibration bar
         var scale = options.ScalePercent / 100d;
         var knotWidth = 70d / density.Horizontal * scale;
         var knotHeight = 70d / density.Vertical * scale;
