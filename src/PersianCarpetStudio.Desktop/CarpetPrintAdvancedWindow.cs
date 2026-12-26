@@ -414,6 +414,15 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private FlowDocument BuildMapDocument()
     {
         var options = ReadMapOptions();
+        if (_pointPaper.IsChecked == true)
+        {
+            var scale = options.ScalePercent / 100d;
+            options = options with
+            {
+                MapLeftPaddingMillimeters = 2.2 * (70d / _carpet.Density.Horizontal) * scale,
+                MapTopPaddingMillimeters = 1.1 * (70d / _carpet.Density.Vertical) * scale
+            };
+        }
         var plan = CarpetPrintLayout.Plan(_carpet.Grid.Width, _carpet.Grid.Height, _carpet.Density, options);
         var majorColumns = ReadInt(_majorColumns, "فاصلهٔ خطوط عمودی", 1, 1000);
         var majorRows = ReadInt(_majorRows, "فاصلهٔ خطوط افقی", 1, 1000);
