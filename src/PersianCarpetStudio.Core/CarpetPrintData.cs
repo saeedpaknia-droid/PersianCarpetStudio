@@ -239,3 +239,50 @@ public static class CarpetPrintPaletteReportBuilder
         return new CarpetPrintPaletteReport(total, Array.AsReadOnly(entries));
     }
 }
+
+
+/// <summary>Number of knots of one palette color in one carpet row.</summary>
+public sealed record CarpetRowColorCount(int Row, int PaletteIndex, long KnotCount);
+
+/// <summary>Exact per-row color counts, suitable for a row/color weaving report.</summary>
+public sealed record CarpetRowColorReport(
+    int Width,
+    int Height,
+    long TotalKnots,
+    IReadOnlyList<CarpetRowColorCount> Entries);
+
+public static class CarpetRowColorReportBuilder
+{
+    public static CarpetRowColorReport Build(CarpetDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var entries = new List<CarpetRowColorCount>();
+        long total = 0;
+        for (var y = 0; y < document.Grid.Height; y++)
+        {
+            var counts = new long[document.Palette.Count];
+            for (var x = 0; x < document.Grid.Width; x++)
+            {
+                var index = document.Grid.GetColorIndex(x, y);
+                if ((uint)index >= (uint)counts.Length)
+                    throw new InvalidOperationException($"Knot ({x}, {y}) references invalid palette index {index}.");
+                counts[index] = checked(counts[index] + 1);
+            }
+
+            long rowTotal = 0;
+            for (var index = 0; index < counts.Length; index++)
+            {
+                if (counts[index] == 0) continue;
+                entries.Add(new CarpetRowColorCount(y + 1, index, counts[index]));
+                rowTotal = checked(rowTotal + counts[index]);
+            }
+            if (rowTotal != document.Grid.Width)
+                throw new InvalidOperationException($"Row {y + 1} contains {rowTotal} knots; expected {document.Grid.Width}.");
+            total = checked(total + rowTotal);
+        }
+
+        return new CarpetRowColorReport(
+            document.Grid.Width, document.Grid.Height, total,
+            Array.AsReadOnly(entries.ToArray()));
+    }
+}
