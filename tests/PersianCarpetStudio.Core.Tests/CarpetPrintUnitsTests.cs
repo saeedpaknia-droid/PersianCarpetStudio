@@ -16,7 +16,8 @@ public sealed class CarpetPrintUnitsTests
     [InlineData(-1)]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
-    public void MillimetersToDip_RejectsNegativeOrNonFiniteValues(double value)
+    [InlineData(double.MaxValue)]
+    public void MillimetersToDip_RejectsNegativeOrNonFiniteOrOverflowingValues(double value)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPrintUnits.MillimetersToDip(value));
     }
