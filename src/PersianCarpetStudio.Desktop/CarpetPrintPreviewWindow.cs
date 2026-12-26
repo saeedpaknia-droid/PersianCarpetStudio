@@ -18,7 +18,10 @@ public sealed class CarpetPrintPreviewWindow : Window
     private readonly ComboBox _paper = new() { Width = 110, Margin = new Thickness(4) };
     private readonly TextBox _scale = new() { Text = "100", Width = 58, Margin = new Thickness(4) };
     private readonly TextBox _overlap = new() { Text = "5", Width = 48, Margin = new Thickness(4) };
-    private readonly TextBox _margin = new() { Text = "10", Width = 48, Margin = new Thickness(4) };
+    private readonly TextBox _marginTop = new() { Text = "10.2", Width = 42, Margin = new Thickness(3) };
+    private readonly TextBox _marginBottom = new() { Text = "5", Width = 42, Margin = new Thickness(3) };
+    private readonly TextBox _marginLeft = new() { Text = "5", Width = 42, Margin = new Thickness(3) };
+    private readonly TextBox _marginRight = new() { Text = "5", Width = 42, Margin = new Thickness(3) };
     private readonly CheckBox _landscape = new() { Content = "افقی", Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _grid = new() { Content = "نمایش شبکهٔ گره‌ها", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
     private readonly CheckBox _tenGrid = new() { Content = "نمایش شبکهٔ ضخیم", IsChecked = true, Margin = new Thickness(6), VerticalAlignment = VerticalAlignment.Center };
@@ -80,8 +83,10 @@ public sealed class CarpetPrintPreviewWindow : Window
         toolbar.Children.Add(_scale);
         toolbar.Children.Add(new TextBlock { Text = "هم‌پوشانی (mm)", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 4, 0, 4) });
         toolbar.Children.Add(_overlap);
-        toolbar.Children.Add(new TextBlock { Text = "حاشیه (mm)", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 4, 0, 4) });
-        toolbar.Children.Add(_margin);
+        AddMarginControl(toolbar, "بالا", _marginTop);
+        AddMarginControl(toolbar, "پایین", _marginBottom);
+        AddMarginControl(toolbar, "چپ", _marginLeft);
+        AddMarginControl(toolbar, "راست", _marginRight);
         toolbar.Children.Add(_landscape);
         toolbar.Children.Add(_grid);
         toolbar.Children.Add(_tenGrid);
@@ -109,13 +114,14 @@ public sealed class CarpetPrintPreviewWindow : Window
         var paper = (_paper.SelectedItem as ComboBoxItem)?.Tag?.ToString();
         var scaleText = _scale.Text.Trim().Replace(',', '.');
         var overlapText = _overlap.Text.Trim().Replace(',', '.');
-        var marginText = _margin.Text.Trim().Replace(',', '.');
         if (!double.TryParse(scaleText, NumberStyles.Float, CultureInfo.InvariantCulture, out var scale))
             throw new ArgumentException("مقیاس چاپ باید عدد معتبر باشد.");
         if (!double.TryParse(overlapText, NumberStyles.Float, CultureInfo.InvariantCulture, out var overlap))
             throw new ArgumentException("مقدار هم‌پوشانی باید عدد معتبر باشد.");
-        if (!double.TryParse(marginText, NumberStyles.Float, CultureInfo.InvariantCulture, out var margin))
-            throw new ArgumentException("حاشیهٔ چاپ باید عدد معتبر باشد.");
+        var marginTop = ReadMargin(_marginTop, "بالا");
+        var marginBottom = ReadMargin(_marginBottom, "پایین");
+        var marginLeft = ReadMargin(_marginLeft, "چپ");
+        var marginRight = ReadMargin(_marginRight, "راست");
 
         var isLetter = paper == "Letter";
         var isA3 = paper == "A3";
@@ -123,11 +129,35 @@ public sealed class CarpetPrintPreviewWindow : Window
         {
             PaperWidthMillimeters = isA3 ? 297 : isLetter ? 215.9 : 210,
             PaperHeightMillimeters = isA3 ? 420 : isLetter ? 279.4 : 297,
-            MarginMillimeters = margin,
+            TopMarginMillimeters = marginTop,
+            BottomMarginMillimeters = marginBottom,
+            LeftMarginMillimeters = marginLeft,
+            RightMarginMillimeters = marginRight,
             OverlapMillimeters = overlap,
             ScalePercent = scale,
             Landscape = _landscape.IsChecked == true
         };
+    }
+
+    private static void AddMarginControl(Panel toolbar, string label, TextBox input)
+    {
+        toolbar.Children.Add(new TextBlock
+        {
+            Text = $"حاشیه {label} (mm)",
+            Foreground = Brushes.White,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(5, 4, 0, 4)
+        });
+        toolbar.Children.Add(input);
+    }
+
+    private static double ReadMargin(TextBox input, string label)
+    {
+        var text = input.Text.Trim().Replace(',', '.');
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var margin) ||
+            !double.IsFinite(margin) || margin < 0)
+            throw new ArgumentException($"حاشیهٔ {label} باید عددی معتبر و نامنفی باشد.");
+        return margin;
     }
 
     private static int ReadGridInterval(ComboBox selector, string label)
@@ -176,13 +206,16 @@ public sealed class CarpetPrintPreviewWindow : Window
         const double pointsPerMillimeter = 72d / 25.4d;
         var pageWidth = paperWidthMm * pointsPerMillimeter;
         var pageHeight = paperHeightMm * pointsPerMillimeter;
-        var margin = options.MarginMillimeters * pointsPerMillimeter;
+        var marginLeft = options.EffectiveLeftMarginMillimeters * pointsPerMillimeter;
+        var marginTop = options.EffectiveTopMarginMillimeters * pointsPerMillimeter;
+        var marginRight = options.EffectiveRightMarginMillimeters * pointsPerMillimeter;
+        var marginBottom = options.EffectiveBottomMarginMillimeters * pointsPerMillimeter;
         var document = new FlowDocument
         {
             PageWidth = pageWidth,
             PageHeight = pageHeight,
-            PagePadding = new Thickness(margin),
-            ColumnWidth = pageWidth - 2 * margin,
+            PagePadding = new Thickness(marginLeft, marginTop, marginRight, marginBottom),
+            ColumnWidth = pageWidth - marginLeft - marginRight,
             FontFamily = new FontFamily("Segoe UI"),
             FontSize = 9,
             Background = Brushes.White
