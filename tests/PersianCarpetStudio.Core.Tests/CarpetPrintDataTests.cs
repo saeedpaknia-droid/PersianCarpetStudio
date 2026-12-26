@@ -300,6 +300,18 @@ public sealed class CarpetPrintDataTests
     }
 
     [Fact]
+    public void ReportCsvBuilder_StreamingWriterMatchesBufferedBuild()
+    {
+        var document = CreateVariedDocument(19, 11, 5, 1911);
+        var expected = CarpetPrintReportCsvBuilder.Build(document, "Designer");
+        using var writer = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
+
+        CarpetPrintReportCsvBuilder.Write(writer, document, "Designer");
+
+        Assert.Equal(expected, writer.ToString());
+    }
+
+    [Fact]
     public void ReportCsvBuilder_ExportsInvariantSummaryAndEscapesTextFields()
     {
         var palette = new CarpetPalette(
