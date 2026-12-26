@@ -882,7 +882,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
             FontWeight = FontWeights.Bold
         });
         var rowsPerPage = 45;
-        var pageCount = Math.Max(1, (runs.Count + rowsPerPage - 1) / rowsPerPage);
+        var pageCount = Math.Max(1, (runs.Length + rowsPerPage - 1) / rowsPerPage);
         for (var page = 0; page < pageCount; page++)
         {
             if (page > 0)
