@@ -64,6 +64,40 @@ public sealed class CarpetPrintLayoutTests
     }
 
     [Fact]
+    public void Plan_UsesIndependentBooraStylePageMargins()
+    {
+        var result = CarpetPrintLayout.Plan(100, 131,
+            new CarpetDensity(35, 35),
+            new CarpetPrintLayoutOptions
+            {
+                PaperWidthMillimeters = 210,
+                PaperHeightMillimeters = 297,
+                TopMarginMillimeters = 10.2,
+                BottomMarginMillimeters = 5,
+                LeftMarginMillimeters = 5,
+                RightMarginMillimeters = 5,
+                OverlapMillimeters = 5,
+                ScalePercent = 100
+            });
+
+        Assert.Single(result.Tiles);
+        Assert.Equal(100, result.Tiles[0].WidthKnots);
+        Assert.Equal(131, result.Tiles[0].HeightKnots);
+    }
+
+    [Fact]
+    public void Plan_RejectsMarginsThatConsumePrintableArea()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPrintLayout.Plan(
+            10, 10, new CarpetDensity(35, 35),
+            new CarpetPrintLayoutOptions
+            {
+                LeftMarginMillimeters = 110,
+                RightMarginMillimeters = 100
+            }));
+    }
+
+    [Fact]
     public void Plan_RejectsInvalidScaleAndOverlap()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPrintLayout.Plan(
