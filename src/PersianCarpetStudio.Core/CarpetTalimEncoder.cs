@@ -87,7 +87,7 @@ public static class CarpetTalimEncoder
                 ? custom
                 : DefaultSymbol(index);
             if (string.IsNullOrWhiteSpace(symbol) || symbol.Length > 8 ||
-                symbol.Any(char.IsWhiteSpace) || symbol.Contains('|') ||
+                symbol.Any(char.IsWhiteSpace) || symbol.Contains('|') || symbol.Contains('×') ||
                 symbol.Contains('\r') || symbol.Contains('\n'))
                 throw new ArgumentException($"Symbol for palette index {index} must be 1–8 visible characters without spaces or separators.", nameof(options));
             symbols[index] = symbol;
@@ -200,7 +200,7 @@ public static class CarpetTalimEncoder
                 {
                     if (index > cursor) builder.Append(' ');
                     var item = instructions[index];
-                    builder.Append(item.Symbol).Append(item.Length);
+                    builder.Append(item.Symbol).Append('×').Append(item.Length);
                 }
                 builder.AppendLine();
                 cursor = next;
