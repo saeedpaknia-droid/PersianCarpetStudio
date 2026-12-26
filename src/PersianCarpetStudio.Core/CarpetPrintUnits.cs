@@ -9,6 +9,10 @@ public static class CarpetPrintUnits
         if (!double.IsFinite(millimeters) || millimeters < 0)
             throw new ArgumentOutOfRangeException(nameof(millimeters));
 
-        return millimeters * 96d / 25.4d;
+        var dip = millimeters * 96d / 25.4d;
+        if (!double.IsFinite(dip))
+            throw new ArgumentOutOfRangeException(nameof(millimeters), "The converted WPF length exceeds the supported numeric range.");
+
+        return dip;
     }
 }
