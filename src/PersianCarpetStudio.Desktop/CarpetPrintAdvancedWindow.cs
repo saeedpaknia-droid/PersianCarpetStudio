@@ -458,8 +458,6 @@ public sealed class CarpetPrintAdvancedWindow : Window
             const double leftPad = 2.2;
             const double topPad = 1.1;
             var mapOffset = _pointPaper.IsChecked == true ? new Point(leftPad, topPad) : new Point(0, 0);
-            var outerWidth = tile.WidthKnots + mapOffset.X;
-            var outerHeight = tile.HeightKnots + mapOffset.Y;
             var drawing = new DrawingGroup();
             drawing.Children.Add(new ImageDrawing(crop,
                 new Rect(mapOffset.X, mapOffset.Y, tile.WidthKnots, tile.HeightKnots)));
@@ -564,7 +562,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
             drawing.Children.Add(new GeometryDrawing(null, new Pen(Brushes.Black, 0.08), border));
             drawing.Freeze();
 
-            var pageHeader = ExpandTemplate(_header.Text, tile);
+            var pageHeader = ExpandTemplate(_header.Text, tile, plan.Tiles.Count);
             document.Blocks.Add(new Paragraph(new Run(pageHeader))
             {
                 FontSize = 13,
@@ -602,7 +600,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 Foreground = Brushes.DimGray,
                 Margin = new Thickness(0, 4, 0, 0)
             });
-            document.Blocks.Add(new Paragraph(new Run(ExpandTemplate(_footer.Text, tile)))
+            document.Blocks.Add(new Paragraph(new Run(ExpandTemplate(_footer.Text, tile, plan.Tiles.Count)))
             {
                 FontSize = 8,
                 Foreground = Brushes.DimGray,
@@ -646,12 +644,12 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private static string FormatNumberStatic(int value, bool persian) =>
         persian ? CarpetPrintNumberFormatter.ToPersianDigits(value) : value.ToString(CultureInfo.InvariantCulture);
 
-    private string ExpandTemplate(string? template, CarpetPrintTile tile)
+    private string ExpandTemplate(string? template, CarpetPrintTile tile, int pageCount)
     {
         var value = template ?? string.Empty;
         return value.Replace("{carpet}", _carpet.Name, StringComparison.OrdinalIgnoreCase)
             .Replace("{page}", tile.PageNumber.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
-            .Replace("{pages}", CarpetPrintLayout.Plan(_carpet.Grid.Width, _carpet.Grid.Height, _carpet.Density, ReadMapOptions()).Tiles.Count.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
+            .Replace("{pages}", pageCount.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
             .Replace("{row}", tile.Row.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
             .Replace("{column}", tile.Column.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
     }
