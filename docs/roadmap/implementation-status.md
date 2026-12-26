@@ -110,3 +110,10 @@
 - Added a designer field and a production-report CSV export action to the advanced print window. Regression tests cover quoted/comma-containing names and designers, consistent field counts, and non-finite numeric output.
 - .NET Restore, Build, and Test all passed for the report CSV changes: [run 51984242232](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51984242232). The run is on the current code commit `442aff5fd3cb5db78c6bb5dc4062a7edff631f2d`.
 - The print report CSV is an independent project format; it is not claimed to be byte-for-byte identical to Booria's FR3 report output. Real printer/PDF rendering and Windows UI validation remain separate release checks.
+
+
+## Booria print-grid defaults aligned (2026-12-26)
+- Rechecked the installed Booria 8.20 `Booria_Designer_Pro.ini` reference. Its `[CarpetPrintDefault]` section specifies `GridThin=4`, `GridThick=10`, `XGrid=10`, `YGrid=10`, independent margins `MTop=10.2`, `MBottom=5`, `MLeft=5`, `MRight=5`, X/Y density defaults of 38, and block printing enabled.
+- The advanced print window already used the independently configured 10.2/5/5/5 mm margins and 10-knot major grid intervals. It previously exposed only one grid-line thickness. The UI now exposes independent minor and major line thicknesses with defaults 4 and 10, matching the INI values. The user can adjust both independently.
+- .NET Build and Test passed for commit `b0a79fb65e0aa7cdf4ec997c5b1408ff4e50d26a` in the PR workflow [51984778622](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51984778622); Python syntax/unit tests passed in [51984778643](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51984778643). The push workflow's Test step also completed successfully; its post-job cleanup was still finishing at the time of this note.
+- The current print UI still does not expose every Booria print setting (for example, ruler font formatting, negative grid-line mode, and all color-chip/report formatting options). This change aligns only the verified grid thickness defaults; it does not claim complete print parity.
