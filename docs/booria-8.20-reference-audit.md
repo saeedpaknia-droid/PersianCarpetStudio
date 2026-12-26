@@ -83,3 +83,27 @@ The release history says v8.20 (10 April 2012) improved the main printing dialog
 - Model HITEX as a manifest plus per-layer files, dimensions, mm/pixel ratio, color metadata, and rasterization/import workflow. Do not equate it with the current generic G-code exporter.
 - Do not claim exact Robotuft optimizer equivalence based only on help text.
 - Do not claim exact Booria binary format compatibility for `.BRT` without an authorized format specification or independently validated samples.
+
+
+## Additional Robotuft print and vector-filter details
+
+The extracted Robotuft help text also specifies the Robotuft vector print dialog:
+
+- Vector appearance modes: masked, thin, and thick.
+- Optional direction arrows, untufted travel moves, and contour order on the printed result.
+- Configurable display of vector points.
+- Optional page header, footer, and a customized background.
+- Printer setup, including a print-to-file route that saves the result as an image file.
+
+These Robotuft print controls are distinct from the main carpet map printer. The current independent vector print window supports path color/black selection, configurable line width, start markers, physical scale, and poster tiling; it does not yet reproduce all of the documented Robotuft vector-print presentation controls (direction arrows, untufted moves, contour order, point display, page header/footer/background, or image-file output).
+
+The help text enumerates five Robotuft vector filters:
+1. Cross contours, with an auto-repair option; intersecting shorter contours may be removed and intra-contour interfering nodes repaired.
+2. Sharpen edges, to regularize distorted corners toward perpendicular shapes.
+3. Remove extra nodes on straight lines.
+4. Remove short segments below a user-specified length in millimeters.
+5. Simplify vectors while preserving shape.
+
+Filter operations report statistics and contour-length impact. The current implementation has independent geometry editing and simplification operations, but the help description alone is insufficient to claim algorithmic equivalence with these five Booria filters.
+
+The Robotuft quick-start section further confirms that the X/Y design density is set before opening Robotuft and converted to mm/pixel. Its example uses 40 pixels per centimeter, yielding 2.5 mm/pixel. The conversion ratio is central to physical vector coordinates and should remain distinct from raster knot density or generic G-code feed settings.
