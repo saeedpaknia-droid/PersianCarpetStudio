@@ -105,6 +105,44 @@ public sealed class CarpetTalimEncoderTests
             }));
     }
 
+    [Fact]
+    public void Encode_MultipleWeaversAndBlocksCoverEveryKnotExactlyOnce()
+    {
+        var firstRow = new[] { 0, 1, 1, 0, 0, 1, 0 };
+        var secondRow = new[] { 1, 1, 0, 0, 1, 0, 1 };
+        var document = CreateDocument(firstRow, secondRow);
+
+        var result = CarpetTalimEncoder.Encode(document, new CarpetTalimOptions
+        {
+            WeaverCount = 3,
+            BlockSize = 2
+        });
+
+        var expectedRows = new[] { firstRow, secondRow };
+        var coverage = new int[2, 7];
+        foreach (var instruction in result.Instructions)
+        {
+            var row = instruction.Row - 1;
+            Assert.InRange(row, 0, 1);
+            Assert.InRange(instruction.Weaver, 1, 3);
+            Assert.InRange(instruction.StartColumn, 1, 7);
+            Assert.InRange(instruction.Length, 1, 2);
+            for (var offset = 0; offset < instruction.Length; offset++)
+            {
+                var column = instruction.StartColumn - 1 + offset;
+                Assert.InRange(column, 0, 6);
+                coverage[row, column]++;
+                Assert.Equal(expectedRows[row][column], instruction.PaletteIndex);
+            }
+        }
+
+        for (var row = 0; row < 2; row++)
+        for (var column = 0; column < 7; column++)
+            Assert.Equal(1, coverage[row, column]);
+
+        Assert.Equal(28, result.Instructions.Sum(instruction => instruction.Length));
+    }
+
     private static CarpetDocument CreateDocument(int[] firstRow, int[] secondRow)
     {
         if (firstRow.Length != secondRow.Length)
