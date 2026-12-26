@@ -894,11 +894,10 @@ public sealed class CarpetPrintAdvancedWindow : Window
     {
         try
         {
-            var runs = CarpetPrintRleEncoder.Encode(_carpet);
             SavePrintCsvFile("ذخیرهٔ RLE نقشه", $"{_carpet.Name}-rle.csv", writer =>
             {
                 writer.WriteLine("row,start_column,length,palette_index,rgb");
-                foreach (var run in runs)
+                foreach (var run in CarpetPrintRleEncoder.Enumerate(_carpet))
                 {
                     var color = _carpet.Palette[run.PaletteIndex];
                     writer.Write((run.Row + 1).ToString(CultureInfo.InvariantCulture)); writer.Write(",");
@@ -1211,11 +1210,10 @@ public sealed class CarpetPrintAdvancedWindow : Window
     {
         try
         {
-            var report = CarpetRowColorReportBuilder.Build(_carpet);
             SavePrintCsvFile("ذخیرهٔ گزارش رج و رنگ", "carpet-row-color-report.csv", writer =>
             {
                 writer.WriteLine("row,palette_index,knot_count,red,green,blue");
-                foreach (var entry in report.Entries)
+                foreach (var entry in CarpetRowColorReportBuilder.Enumerate(_carpet))
                 {
                     var color = _carpet.Palette[entry.PaletteIndex];
                     writer.Write(entry.Row.ToString(CultureInfo.InvariantCulture)); writer.Write(",");
