@@ -101,7 +101,7 @@ public sealed class CarpetPrintLayoutTests
             });
 
         Assert.All(result.Tiles, tile => Assert.True(
-            tile.PhysicalHeightMillimeters <= 297 - 10.2 - 5 - CarpetPrintLayoutOptions.ReservedPageContentHeightMillimeters));
+            tile.PhysicalHeightMillimeters <= 297 - 10.2 - 5 - 28));
     }
 
     [Fact]
