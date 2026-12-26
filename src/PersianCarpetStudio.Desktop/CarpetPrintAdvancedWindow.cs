@@ -864,26 +864,27 @@ public sealed class CarpetPrintAdvancedWindow : Window
     {
         try
         {
-            var builder = new StringBuilder();
-            builder.AppendLine("row,column,palette_index,rgb");
-            for (var y = 0; y < _carpet.Grid.Height; y++)
-            for (var x = 0; x < _carpet.Grid.Width; x++)
+            SavePrintCsvFile("ذخیرهٔ اندیس‌های نقشه", $"{_carpet.Name}-indexes.csv", writer =>
             {
-                var index = _carpet.Grid.GetColorIndex(x, y);
-                if ((uint)index >= (uint)_carpet.Palette.Count)
-                    throw new InvalidOperationException($"Knot ({x}, {y}) has invalid palette index {index}.");
-                var color = _carpet.Palette[index];
-                builder.Append(y + 1).Append(',')
-                    .Append(x + 1).Append(',')
-                    .Append(index).Append(',')
-                    .Append('#').Append(color.Red.ToString("X2", CultureInfo.InvariantCulture))
-                    .Append(color.Green.ToString("X2", CultureInfo.InvariantCulture))
-                    .Append(color.Blue.ToString("X2", CultureInfo.InvariantCulture))
-                    .AppendLine();
-            }
-            SavePrintTextFile("ذخیرهٔ اندیس‌های نقشه", $"{_carpet.Name}-indexes.csv", builder.ToString());
+                writer.WriteLine("row,column,palette_index,rgb");
+                for (var y = 0; y < _carpet.Grid.Height; y++)
+                for (var x = 0; x < _carpet.Grid.Width; x++)
+                {
+                    var index = _carpet.Grid.GetColorIndex(x, y);
+                    if ((uint)index >= (uint)_carpet.Palette.Count)
+                        throw new InvalidOperationException($"Knot ({x}, {y}) has invalid palette index {index}.");
+                    var color = _carpet.Palette[index];
+                    writer.Write(y + 1).Write(",");
+                    writer.Write(x + 1).Write(",");
+                    writer.Write(index).Write(",#");
+                    writer.Write(color.Red.ToString("X2", CultureInfo.InvariantCulture));
+                    writer.Write(color.Green.ToString("X2", CultureInfo.InvariantCulture));
+                    writer.Write(color.Blue.ToString("X2", CultureInfo.InvariantCulture));
+                    writer.WriteLine();
+                }
+            });
         }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OverflowException)
         {
             MessageBox.Show(this, exception.Message, "خطا در ذخیرهٔ Index CSV", MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -894,29 +895,30 @@ public sealed class CarpetPrintAdvancedWindow : Window
         try
         {
             var runs = CarpetPrintRleEncoder.Encode(_carpet);
-            var builder = new StringBuilder();
-            builder.AppendLine("row,start_column,length,palette_index,rgb");
-            foreach (var run in runs)
+            SavePrintCsvFile("ذخیرهٔ RLE نقشه", $"{_carpet.Name}-rle.csv", writer =>
             {
-                var color = _carpet.Palette[run.PaletteIndex];
-                builder.Append(run.Row + 1).Append(',')
-                    .Append(run.StartColumn + 1).Append(',')
-                    .Append(run.Length).Append(',')
-                    .Append(run.PaletteIndex).Append(',')
-                    .Append('#').Append(color.Red.ToString("X2", CultureInfo.InvariantCulture))
-                    .Append(color.Green.ToString("X2", CultureInfo.InvariantCulture))
-                    .Append(color.Blue.ToString("X2", CultureInfo.InvariantCulture))
-                    .AppendLine();
-            }
-            SavePrintTextFile("ذخیرهٔ RLE نقشه", $"{_carpet.Name}-rle.csv", builder.ToString());
+                writer.WriteLine("row,start_column,length,palette_index,rgb");
+                foreach (var run in runs)
+                {
+                    var color = _carpet.Palette[run.PaletteIndex];
+                    writer.Write(run.Row + 1).Write(",");
+                    writer.Write(run.StartColumn + 1).Write(",");
+                    writer.Write(run.Length).Write(",");
+                    writer.Write(run.PaletteIndex).Write(",#");
+                    writer.Write(color.Red.ToString("X2", CultureInfo.InvariantCulture));
+                    writer.Write(color.Green.ToString("X2", CultureInfo.InvariantCulture));
+                    writer.Write(color.Blue.ToString("X2", CultureInfo.InvariantCulture));
+                    writer.WriteLine();
+                }
+            });
         }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OverflowException)
         {
             MessageBox.Show(this, exception.Message, "خطا در ذخیرهٔ RLE CSV", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
-    private void SavePrintTextFile(string title, string fileName, string contents)
+    private void SavePrintCsvFile(string title, string fileName, Action<StreamWriter> writeContents)
     {
         var safeName = string.Concat(fileName.Select(character =>
             System.IO.Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
@@ -929,7 +931,10 @@ public sealed class CarpetPrintAdvancedWindow : Window
             AddExtension = true
         };
         if (dialog.ShowDialog(this) != true) return;
-        File.WriteAllText(dialog.FileName, contents, new UTF8Encoding(true));
+
+        using (var writer = new StreamWriter(dialog.FileName, false, new UTF8Encoding(true)))
+            writeContents(writer);
+
         MessageBox.Show(this, "فایل CSV ذخیره شد.", "ذخیرهٔ خروجی", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -1192,27 +1197,21 @@ public sealed class CarpetPrintAdvancedWindow : Window
         try
         {
             var report = CarpetRowColorReportBuilder.Build(_carpet);
-            var dialog = new SaveFileDialog
+            SavePrintCsvFile("ذخیرهٔ گزارش رج و رنگ", "carpet-row-color-report.csv", writer =>
             {
-                Title = "ذخیرهٔ گزارش رج و رنگ",
-                Filter = "CSV UTF-8 (*.csv)|*.csv",
-                FileName = "carpet-row-color-report.csv"
-            };
-            if (dialog.ShowDialog(this) != true) return;
-            var builder = new StringBuilder();
-            builder.AppendLine("row,palette_index,knot_count,red,green,blue");
-            foreach (var entry in report.Entries)
-            {
-                var color = _carpet.Palette[entry.PaletteIndex];
-                builder.Append(entry.Row).Append(',')
-                    .Append(entry.PaletteIndex).Append(',')
-                    .Append(entry.KnotCount).Append(',')
-                    .Append(color.Red).Append(',')
-                    .Append(color.Green).Append(',')
-                    .Append(color.Blue).AppendLine();
-            }
-            File.WriteAllText(dialog.FileName, builder.ToString(), new UTF8Encoding(true));
-            MessageBox.Show(this, "گزارش رج/رنگ ذخیره شد.", "ذخیرهٔ گزارش", MessageBoxButton.OK, MessageBoxImage.Information);
+                writer.WriteLine("row,palette_index,knot_count,red,green,blue");
+                foreach (var entry in report.Entries)
+                {
+                    var color = _carpet.Palette[entry.PaletteIndex];
+                    writer.Write(entry.Row).Write(",");
+                    writer.Write(entry.PaletteIndex).Write(",");
+                    writer.Write(entry.KnotCount).Write(",");
+                    writer.Write(color.Red).Write(",");
+                    writer.Write(color.Green).Write(",");
+                    writer.Write(color.Blue);
+                    writer.WriteLine();
+                }
+            });
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OverflowException)
         {
