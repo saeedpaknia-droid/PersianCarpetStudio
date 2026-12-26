@@ -932,8 +932,23 @@ public sealed class CarpetPrintAdvancedWindow : Window
         };
         if (dialog.ShowDialog(this) != true) return;
 
-        using (var writer = new StreamWriter(dialog.FileName, false, new UTF8Encoding(true)))
-            writeContents(writer);
+        var temporaryPath = dialog.FileName + "." + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture) + ".tmp";
+        try
+        {
+            using (var writer = new StreamWriter(temporaryPath, false, new UTF8Encoding(true)))
+                writeContents(writer);
+            File.Move(temporaryPath, dialog.FileName, true);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
 
         MessageBox.Show(this, "فایل CSV ذخیره شد.", "ذخیرهٔ خروجی", MessageBoxButton.OK, MessageBoxImage.Information);
     }
