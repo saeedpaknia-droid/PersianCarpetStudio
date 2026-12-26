@@ -1184,20 +1184,9 @@ public sealed class CarpetPrintAdvancedWindow : Window
     {
         try
         {
-            var csv = CarpetPrintReportCsvBuilder.Build(_carpet, _reportDesigner.Text);
-            var safeName = string.Concat(_carpet.Name.Select(character =>
-                System.IO.Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
-            var dialog = new SaveFileDialog
-            {
-                Title = "ذخیرهٔ گزارش تولید CSV",
-                Filter = "CSV UTF-8 (*.csv)|*.csv",
-                FileName = $"{(string.IsNullOrWhiteSpace(safeName) ? "carpet" : safeName)}-production-report.csv",
-                DefaultExt = ".csv",
-                AddExtension = true
-            };
-            if (dialog.ShowDialog(this) != true) return;
-            File.WriteAllText(dialog.FileName, csv, new UTF8Encoding(true));
-            MessageBox.Show(this, "گزارش تولید CSV ذخیره شد.", "ذخیرهٔ گزارش", MessageBoxButton.OK, MessageBoxImage.Information);
+            var safeName = string.IsNullOrWhiteSpace(_carpet.Name) ? "carpet" : _carpet.Name;
+            SavePrintCsvFile("ذخیرهٔ گزارش تولید CSV", $"{safeName}-production-report.csv",
+                writer => CarpetPrintReportCsvBuilder.Write(writer, _carpet, _reportDesigner.Text));
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OverflowException)
         {
