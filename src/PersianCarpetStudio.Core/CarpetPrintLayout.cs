@@ -89,8 +89,13 @@ public static class CarpetPrintLayout
         var scale = options.ScalePercent / 100d;
         var knotWidth = 70d / density.Horizontal * scale;
         var knotHeight = 70d / density.Vertical * scale;
-        var capacityX = Math.Max(1, (int)Math.Floor(printableWidth / knotWidth));
-        var capacityY = Math.Max(1, (int)Math.Floor(printableHeight / knotHeight));
+        if (!double.IsFinite(knotWidth) || !double.IsFinite(knotHeight) ||
+            knotWidth > printableWidth || knotHeight > printableHeight)
+            throw new ArgumentOutOfRangeException(nameof(options),
+                "At the selected scale, even one knot does not fit inside the printable page area.");
+
+        var capacityX = (int)Math.Floor(printableWidth / knotWidth);
+        var capacityY = (int)Math.Floor(printableHeight / knotHeight);
         var overlapX = (int)Math.Floor(options.OverlapMillimeters / knotWidth);
         var overlapY = (int)Math.Floor(options.OverlapMillimeters / knotHeight);
         var stepX = Math.Max(1, capacityX - overlapX);
