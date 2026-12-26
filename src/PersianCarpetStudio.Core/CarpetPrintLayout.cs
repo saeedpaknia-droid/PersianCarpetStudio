@@ -16,7 +16,7 @@ public sealed record CarpetPrintLayoutOptions
     public double EffectiveBottomMarginMillimeters => BottomMarginMillimeters ?? MarginMillimeters;
     public double EffectiveLeftMarginMillimeters => LeftMarginMillimeters ?? MarginMillimeters;
     public double EffectiveRightMarginMillimeters => RightMarginMillimeters ?? MarginMillimeters;
-    internal const double ReservedPageContentHeightMillimeters = 22;
+    internal const double ReservedPageContentHeightMillimeters = 28;
     public double OverlapMillimeters { get; init; } = 5;
     public double ScalePercent { get; init; } = 100;
     public bool Landscape { get; init; }
