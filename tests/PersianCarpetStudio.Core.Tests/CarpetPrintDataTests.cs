@@ -88,6 +88,30 @@ public sealed class CarpetPrintDataTests
     }
 
     [Fact]
+    public void RleEncoder_StopsBeforeExceedingConfiguredRunLimit()
+    {
+        var palette = new CarpetPalette(
+        [
+            new PaletteColor(0, 0, 0),
+            new PaletteColor(255, 255, 255)
+        ]);
+        var grid = new KnotGrid(4, 2);
+        for (var y = 0; y < grid.Height; y++)
+        for (var x = 0; x < grid.Width; x++)
+            grid.SetColorIndex(x, y, (x + y) % 2);
+        var document = new CarpetDocument("Alternating", grid, palette, new CarpetDensity(35, 35));
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            CarpetPrintRleEncoder.Encode(document, maximumRuns: 4));
+
+        Assert.Contains("limit of 4 runs", exception.Message);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetPrintRleEncoder.Encode(document, maximumRuns: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CarpetPrintRleEncoder.Encode(document, maximumRuns: 10_000_001));
+    }
+
+    [Fact]
     public void RleEncoder_RejectsInvalidRegions()
     {
         var document = CreateDocument();
