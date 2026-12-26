@@ -1196,7 +1196,14 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private FlowDocument BuildRowColorReportDocument()
     {
-        var report = CarpetRowColorReportBuilder.Build(_carpet);
+        const int maximumPreviewEntries = 100_000;
+        var entries = CarpetRowColorReportBuilder.Enumerate(_carpet)
+            .Take(maximumPreviewEntries + 1)
+            .ToArray();
+        if (entries.Length > maximumPreviewEntries)
+            return SimpleNotice($"پیش‌نمایش گزارش رج/رنگ بیش از {maximumPreviewEntries:N0} ردیف دارد. برای جلوگیری از مصرف بیش از حد حافظه، از دکمهٔ «ذخیرهٔ گزارش رج و رنگ CSV» استفاده کن؛ خروجی CSV به‌صورت مرحله‌ای نوشته می‌شود.");
+
+        var totalKnots = checked((long)_carpet.Grid.Width * _carpet.Grid.Height);
         var document = CreateDocument();
         document.Blocks.Add(new Paragraph(new Run($"گزارش تعداد رنگ در هر رج — {_carpet.Name}"))
         {
@@ -1204,7 +1211,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
             FontWeight = FontWeights.Bold
         });
         document.Blocks.Add(new Paragraph(new Run(
-            $"ابعاد: {report.Width:N0} ستون × {report.Height:N0} رج | مجموع گره‌ها: {report.TotalKnots:N0}"))
+            $"ابعاد: {_carpet.Grid.Width:N0} ستون × {_carpet.Grid.Height:N0} رج | مجموع گره‌ها: {totalKnots:N0}"))
         {
             FontSize = 10
         });
@@ -1223,7 +1230,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
             });
         group.Rows.Add(header);
 
-        foreach (var entry in report.Entries)
+        foreach (var entry in entries)
         {
             var color = _carpet.Palette[entry.PaletteIndex];
             var row = new TableRow();
