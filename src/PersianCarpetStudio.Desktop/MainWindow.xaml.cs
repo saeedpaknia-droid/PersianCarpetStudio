@@ -459,6 +459,7 @@ public partial class MainWindow : Window
             var bitmap = await CarpetRenderer.RenderAsync(_currentDocument, cancellation.Token);
             if (requestId != Volatile.Read(ref _renderRequestId)) return;
             CarpetPreview.Source = bitmap;
+            RefreshPrintSheetStrip(bitmap);
             _thumbnailRefreshTimer.Stop();
             _thumbnailRefreshTimer.Start();
         }
@@ -472,6 +473,81 @@ public partial class MainWindow : Window
         {
             if (ReferenceEquals(Interlocked.CompareExchange(ref _renderCancellation, null, cancellation), cancellation))
                 cancellation.Dispose();
+        }
+    }
+
+    private void RefreshPrintSheetStrip(BitmapSource source)
+    {
+        PrintSheetPanel.Children.Clear();
+        if (_currentDocument is null)
+        {
+            PrintSheetSummary.Text = "ابتدا یک نقشه باز کنید";
+            return;
+        }
+
+        try
+        {
+            var options = new CarpetPrintLayoutOptions
+            {
+                PaperWidthMillimeters = 210,
+                PaperHeightMillimeters = 297,
+                MarginMillimeters = 10,
+                OverlapMillimeters = 5,
+                ScalePercent = 100,
+                Landscape = false
+            };
+            var plan = CarpetPrintLayout.Plan(
+                _currentDocument.Grid.Width,
+                _currentDocument.Grid.Height,
+                _currentDocument.Density,
+                options);
+
+            const int visibleTileLimit = 32;
+            foreach (var tile in plan.Tiles.Take(visibleTileLimit))
+            {
+                var crop = new CroppedBitmap(source,
+                    new Int32Rect(tile.StartX, tile.StartY, tile.WidthKnots, tile.HeightKnots));
+                crop.Freeze();
+                var preview = new Image
+                {
+                    Source = crop,
+                    Width = 104,
+                    Height = 54,
+                    Stretch = Stretch.Uniform,
+                    SnapsToDevicePixels = true
+                };
+                RenderOptions.SetBitmapScalingMode(preview, BitmapScalingMode.Fant);
+                var content = new StackPanel { Width = 112, Margin = new Thickness(2) };
+                content.Children.Add(preview);
+                content.Children.Add(new TextBlock
+                {
+                    Text = $"صفحه {tile.PageNumber}  •  {tile.WidthKnots}×{tile.HeightKnots} گره",
+                    FontSize = 9,
+                    TextAlignment = TextAlignment.Center,
+                    Foreground = new SolidColorBrush(Color.FromRgb(32, 54, 72)),
+                    Margin = new Thickness(0, 3, 0, 0)
+                });
+                var button = new Button
+                {
+                    Content = content,
+                    Padding = new Thickness(4),
+                    Margin = new Thickness(2),
+                    Background = Brushes.White,
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(205, 216, 225)),
+                    ToolTip = $"مبدأ قطعه: X={tile.StartX + 1}, Y={tile.StartY + 1}. برای تنظیم چاپ کلیک کنید."
+                };
+                button.Click += PrintPreview_Click;
+                PrintSheetPanel.Children.Add(button);
+            }
+
+            var remaining = Math.Max(0, plan.Tiles.Count - visibleTileLimit);
+            PrintSheetSummary.Text = remaining > 0
+                ? $"{plan.Tiles.Count:N0} برگه A4 در مقیاس ۱۰۰٪ • نمایش {visibleTileLimit} برگهٔ نخست • {remaining:N0} برگهٔ دیگر"
+                : $"{plan.Tiles.Count:N0} برگه A4 در مقیاس ۱۰۰٪ • برای تنظیمات کامل چاپ روی هر برگه کلیک کنید";
+        }
+        catch (Exception exception) when (exception is ArgumentException or OverflowException or InvalidOperationException)
+        {
+            PrintSheetSummary.Text = $"محاسبهٔ برگه‌های چاپ ممکن نیست: {exception.Message}";
         }
     }
 
@@ -2719,8 +2795,38 @@ public partial class MainWindow : Window
     private void Preview3D_Click(object sender, RoutedEventArgs e)
     {
         if (_currentDocument is null) return;
-        var preview = new Carpet3DPreviewWindow(_currentDocument) { Owner = this };
-        preview.Show();
+        var profileDialog = new CarpetSurfaceProfileWindow(_currentDocument) { Owner = this };
+        if (profileDialog.ShowDialog() != true || profileDialog.Profiles is null) return;
+        try
+        {
+            var preview = new Carpet3DPreviewWindow(
+                _currentDocument, profileDialog.Profiles, profileDialog.AppliedPressureKPa) { Owner = this };
+            preview.Show();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("3D surface preview failed", ex);
+        }
+    }
+
+    private void PreviewRoom_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null) return;
+        var profileDialog = new CarpetSurfaceProfileWindow(_currentDocument) { Owner = this };
+        if (profileDialog.ShowDialog() != true || profileDialog.Profiles is null) return;
+        try
+        {
+            var optionsDialog = new CarpetRoomSceneOptionsWindow(_currentDocument) { Owner = this };
+            if (optionsDialog.ShowDialog() != true || optionsDialog.Options is null) return;
+            var preview = new CarpetRoomPreviewWindow(
+                _currentDocument, profileDialog.Profiles, optionsDialog.Options,
+                profileDialog.AppliedPressureKPa) { Owner = this };
+            preview.Show();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            ShowError("Carpet room preview failed", ex);
+        }
     }
 
     private void Analyze_Click(object sender, RoutedEventArgs e)

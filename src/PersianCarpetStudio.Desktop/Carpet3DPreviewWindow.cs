@@ -15,7 +15,10 @@ public sealed class Carpet3DPreviewWindow : Window
     private double _distance = 1.5;
     private readonly double _extent;
 
-    public Carpet3DPreviewWindow(CarpetDocument document)
+    public Carpet3DPreviewWindow(
+        CarpetDocument document,
+        IReadOnlyDictionary<int, CarpetSurfaceProfile>? surfaceProfiles = null,
+        double appliedPressureKPa = 0)
     {
         ArgumentNullException.ThrowIfNull(document);
         Title = $"3D carpet preview — {document.Name}";
@@ -33,6 +36,8 @@ public sealed class Carpet3DPreviewWindow : Window
         scene.Children.Add(new DirectionalLight(Color.FromRgb(100, 100, 100), new Vector3D(0.7, 0.4, -0.5)));
 
         var grid = document.Grid;
+        var surface = surfaceProfiles is null ? null : CarpetSurfaceSimulator.Simulate(
+            document, surfaceProfiles, appliedPressureKPa: appliedPressureKPa);
         var step = Math.Max(1, (int)Math.Ceiling(Math.Max(grid.Width, grid.Height) / 160d));
         var scale = Math.Max(grid.Width, grid.Height);
         var meshes = new Dictionary<int, MeshGeometry3D>();
@@ -55,7 +60,15 @@ public sealed class Carpet3DPreviewWindow : Window
             var y1 = (grid.Height / 2d - y - cellHeight) / scale;
             var color = document.Palette[paletteIndex];
             var brightness = (color.Red + color.Green + color.Blue) / (3d * 255d);
-            var z = 0.012 + brightness * 0.012;
+            var physicalHeight = surface?.GetHeight(x, y) ?? 6.0;
+            var profileForKnot = surfaceProfiles is not null && surfaceProfiles.TryGetValue(paletteIndex, out var knotProfile)
+                ? knotProfile
+                : null;
+            var pileDirection = (profileForKnot?.PileDirectionDegrees ?? 0) * Math.PI / 180d;
+            var yarnDiameter = profileForKnot?.YarnDiameterMillimeters ?? 0.25;
+            var directionalCoordinate = x * Math.Cos(pileDirection) + y * Math.Sin(pileDirection);
+            var yarnGrainRelief = Math.Sin(directionalCoordinate * Math.PI * 2) * yarnDiameter * 0.04;
+            var z = 0.012 + brightness * 0.004 + (physicalHeight + yarnGrainRelief) * 0.0015;
             var first = mesh.Positions.Count;
             mesh.Positions.Add(new Point3D(x0, y0, z));
             mesh.Positions.Add(new Point3D(x1, y0, z));
@@ -72,7 +85,24 @@ public sealed class Carpet3DPreviewWindow : Window
             brush.Freeze();
             var material = new MaterialGroup();
             material.Children.Add(new DiffuseMaterial(brush));
-            material.Children.Add(new SpecularMaterial(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), 18));
+            var profile = surfaceProfiles is not null && surfaceProfiles.TryGetValue(pair.Key, out var found)
+                ? found
+                : null;
+            var fiberSheen = profile?.Material switch
+            {
+                CarpetYarnMaterialKind.Silk => 1.25,
+                CarpetYarnMaterialKind.Synthetic => 1.1,
+                CarpetYarnMaterialKind.Cotton => 0.7,
+                CarpetYarnMaterialKind.Wool => 0.75,
+                _ => 0.9
+            };
+            var sheen = Math.Clamp((profile?.Sheen ?? 0.15) * fiberSheen, 0, 1);
+            var roughness = profile?.Roughness ?? 0.72;
+            var diameterAdjustment = Math.Clamp((0.3 - (profile?.YarnDiameterMillimeters ?? 0.25)) * 8, -2, 2);
+            var specularAlpha = (byte)Math.Round(sheen * 180);
+            var specularPower = 2 + (1 - roughness) * 38 + diameterAdjustment;
+            material.Children.Add(new SpecularMaterial(
+                new SolidColorBrush(Color.FromArgb(specularAlpha, 255, 255, 255)), specularPower));
             scene.Children.Add(new GeometryModel3D(pair.Value, material) { BackMaterial = material });
         }
 
@@ -96,7 +126,9 @@ public sealed class Carpet3DPreviewWindow : Window
 
         var info = new TextBlock
         {
-            Text = $"3D relief preview  •  {grid.Width:N0} × {grid.Height:N0} knots  •  preview sampling: every {step} knot(s)",
+            Text = surface is null
+                ? $"3D relief preview  •  {grid.Width:N0} × {grid.Height:N0} knots  •  preview sampling: every {step} knot(s)"
+                : $"3D pile/loop relief  •  {grid.Width:N0} × {grid.Height:N0} knots  •  height: {surface.MinimumHeightMillimeters:0.##}–{surface.MaximumHeightMillimeters:0.##} mm  •  sampling: every {step} knot(s)",
             Foreground = new SolidColorBrush(Color.FromRgb(240, 199, 119)),
             Margin = new Thickness(14),
             FontSize = 13

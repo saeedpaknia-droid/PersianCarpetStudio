@@ -3,21 +3,21 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="CanvasBackground" Color="#FF071426"/>
-        <SolidColorBrush x:Key="PanelBackground" Color="#FF0D2038"/>
-        <SolidColorBrush x:Key="PanelBorder" Color="#FF3A5270"/>
-        <SolidColorBrush x:Key="AccentBrush" Color="#FFF0C777"/>
-        <SolidColorBrush x:Key="ControlBackground" Color="#FF142B46"/>
-        <SolidColorBrush x:Key="ControlBorder" Color="#FF526B88"/>
-        <SolidColorBrush x:Key="TextPrimary" Color="#FFF4F0E8"/>
-        <SolidColorBrush x:Key="TextSecondary" Color="#FFB5C2CF"/>
+        <SolidColorBrush x:Key="CanvasBackground" Color="#FFF2F5F8"/>
+        <SolidColorBrush x:Key="PanelBackground" Color="#FFFFFFFF"/>
+        <SolidColorBrush x:Key="PanelBorder" Color="#FFD6DEE7"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#FF147D8A"/>
+        <SolidColorBrush x:Key="ControlBackground" Color="#FFF0F3F6"/>
+        <SolidColorBrush x:Key="ControlBorder" Color="#FFB9C5D1"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#FF172536"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#FF5D6B7A"/>
         <DrawingImage x:Key="StudioWindowIcon">
             <DrawingImage.Drawing>
                 <DrawingGroup>
-                    <GeometryDrawing Brush="#FFF0C777" Geometry="M 32,2 L 62,32 L 32,62 L 2,32 Z"/>
-                    <GeometryDrawing Brush="#FF071426" Geometry="M 32,11 L 53,32 L 32,53 L 11,32 Z"/>
-                    <GeometryDrawing Brush="#FFF0C777" Geometry="M 32,19 L 45,32 L 32,45 L 19,32 Z"/>
-                    <GeometryDrawing Brush="#FF071426" Geometry="M 32,25 L 39,32 L 32,39 L 25,32 Z"/>
+                    <GeometryDrawing Brush="#FF147D8A" Geometry="M 32,2 L 62,32 L 32,62 L 2,32 Z"/>
+                    <GeometryDrawing Brush="#FFF2F5F8" Geometry="M 32,11 L 53,32 L 32,53 L 11,32 Z"/>
+                    <GeometryDrawing Brush="#FF147D8A" Geometry="M 32,19 L 45,32 L 32,45 L 19,32 Z"/>
+                    <GeometryDrawing Brush="#FFF2F5F8" Geometry="M 32,25 L 39,32 L 32,39 L 25,32 Z"/>
                 </DrawingGroup>
             </DrawingImage.Drawing>
         </DrawingImage>
@@ -34,7 +34,7 @@
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
         </Style>
         <Style TargetType="{x:Type ToolTip}">
-            <Setter Property="Background" Value="#FF10243A"/>
+            <Setter Property="Background" Value="#FFFFFFFF"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -73,11 +73,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#FF294967"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="#FFE1F0F1"/>
                                 <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#FF72552D"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="#FFCDE7E9"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
@@ -92,11 +92,11 @@
             </Setter>
         </Style>
         <Style TargetType="{x:Type TextBox}">
-            <Setter Property="Background" Value="#FF0B1C2D"/>
+            <Setter Property="Background" Value="#FFF7F9FB"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
             <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}"/>
-            <Setter Property="SelectionBrush" Value="#FF80602F"/>
+            <Setter Property="SelectionBrush" Value="#FF147D8A"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="7,6"/>
             <Setter Property="MinHeight" Value="32"/>
@@ -112,19 +112,19 @@
             </Style.Triggers>
         </Style>
         <Style TargetType="{x:Type ComboBox}">
-            <Setter Property="Background" Value="#FF152D44"/>
+            <Setter Property="Background" Value="#FFF0F3F6"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
             <Setter Property="Padding" Value="5"/>
             <Setter Property="MinHeight" Value="29"/>
         </Style>
         <Style TargetType="{x:Type ComboBoxItem}">
-            <Setter Property="Background" Value="#FF152D44"/>
+            <Setter Property="Background" Value="#FFF0F3F6"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Setter Property="Padding" Value="7,5"/>
             <Style.Triggers>
                 <Trigger Property="IsHighlighted" Value="True">
-                    <Setter Property="Background" Value="#FF294967"/>
+                    <Setter Property="Background" Value="#FFE1F0F1"/>
                 </Trigger>
                 <Trigger Property="IsSelected" Value="True">
                     <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
@@ -137,7 +137,7 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style TargetType="{x:Type ListBox}">
-            <Setter Property="Background" Value="#FF0B1C2D"/>
+            <Setter Property="Background" Value="#FFF7F9FB"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Setter Property="BorderBrush" Value="{StaticResource ControlBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -147,8 +147,8 @@
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#FF34516C"/>
-                    <Setter Property="Foreground" Value="#FFFFE3A7"/>
+                    <Setter Property="Background" Value="#FFD6EAEC"/>
+                    <Setter Property="Foreground" Value="#FF0F6670"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -178,16 +178,16 @@
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
                     <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
-                    <Setter Property="Background" Value="#FF294967"/>
+                    <Setter Property="Background" Value="#FFE1F0F1"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
         <Style TargetType="{x:Type DataGrid}">
-            <Setter Property="Background" Value="#FF0B1C2D"/>
+            <Setter Property="Background" Value="#FFF7F9FB"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Setter Property="BorderBrush" Value="{StaticResource PanelBorder}"/>
-            <Setter Property="RowBackground" Value="#FF10243A"/>
-            <Setter Property="AlternatingRowBackground" Value="#FF142B46"/>
+            <Setter Property="RowBackground" Value="#FFFFFFFF"/>
+            <Setter Property="AlternatingRowBackground" Value="#FFF0F3F6"/>
             <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource PanelBorder}"/>
             <Setter Property="VerticalGridLinesBrush" Value="{StaticResource PanelBorder}"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
@@ -195,14 +195,14 @@
         </Style>
         <Style TargetType="{x:Type DataGridRow}">
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-            <Setter Property="Background" Value="#FF10243A"/>
+            <Setter Property="Background" Value="#FFFFFFFF"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#FF1B3855"/>
+                    <Setter Property="Background" Value="#FFE6EBF0"/>
                 </Trigger>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#FF34516C"/>
-                    <Setter Property="Foreground" Value="#FFFFE3A7"/>
+                    <Setter Property="Background" Value="#FFD6EAEC"/>
+                    <Setter Property="Foreground" Value="#FF0F6670"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -212,8 +212,8 @@
             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#FF34516C"/>
-                    <Setter Property="Foreground" Value="#FFFFE3A7"/>
+                    <Setter Property="Background" Value="#FFD6EAEC"/>
+                    <Setter Property="Foreground" Value="#FF0F6670"/>
                 </Trigger>
                 <Trigger Property="IsKeyboardFocusWithin" Value="True">
                     <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
@@ -221,7 +221,7 @@
             </Style.Triggers>
         </Style>
         <Style TargetType="{x:Type DataGridColumnHeader}">
-            <Setter Property="Background" Value="#FF1B3855"/>
+            <Setter Property="Background" Value="#FFE6EBF0"/>
             <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="8,6"/>
