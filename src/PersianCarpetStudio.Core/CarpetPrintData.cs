@@ -126,6 +126,16 @@ public static class CarpetPrintRleEncoder
         int startRow = 0,
         int? width = null,
         int? height = null,
+        int maximumRuns = 10_000_000) =>
+        Array.AsReadOnly(Enumerate(document, startColumn, startRow, width, height, maximumRuns).ToArray());
+
+    /// <summary>Enumerates RLE runs without retaining the complete encoded map in memory.</summary>
+    public static IEnumerable<CarpetPrintRleRun> Enumerate(
+        CarpetDocument document,
+        int startColumn = 0,
+        int startRow = 0,
+        int? width = null,
+        int? height = null,
         int maximumRuns = 10_000_000)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -138,8 +148,7 @@ public static class CarpetPrintRleEncoder
             startRow > document.Grid.Height - actualHeight)
             throw new ArgumentOutOfRangeException(nameof(width), "The RLE region must lie inside the carpet map.");
 
-        // Bound memory use for checkerboard-like maps, where every knot becomes a run.
-        var runs = new List<CarpetPrintRleRun>(Math.Min(maximumRuns, Math.Min(actualWidth, 4096)));
+        var runCount = 0;
         for (var y = 0; y < actualHeight; y++)
         {
             var x = 0;
@@ -156,19 +165,18 @@ public static class CarpetPrintRleEncoder
                     length++;
                 }
 
-                if (runs.Count >= maximumRuns)
+                if (runCount >= maximumRuns)
                     throw new InvalidOperationException(
                         $"RLE output exceeds the configured limit of {maximumRuns:N0} runs; export a smaller region.");
-                runs.Add(new CarpetPrintRleRun(
+                runCount++;
+                yield return new CarpetPrintRleRun(
                     startRow + y,
                     startColumn + x,
                     length,
-                    paletteIndex));
+                    paletteIndex);
                 x += length;
             }
         }
-
-        return Array.AsReadOnly(runs.ToArray());
     }
 }
 
@@ -259,7 +267,17 @@ public static class CarpetRowColorReportBuilder
     public static CarpetRowColorReport Build(CarpetDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var entries = new List<CarpetRowColorCount>();
+        var entries = Enumerate(document).ToArray();
+        var total = checked((long)document.Grid.Width * document.Grid.Height);
+        return new CarpetRowColorReport(
+            document.Grid.Width, document.Grid.Height, total,
+            Array.AsReadOnly(entries));
+    }
+
+    /// <summary>Enumerates exact row/color counts without retaining the full report.</summary>
+    public static IEnumerable<CarpetRowColorCount> Enumerate(CarpetDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
         long total = 0;
         for (var y = 0; y < document.Grid.Height; y++)
         {
@@ -276,16 +294,15 @@ public static class CarpetRowColorReportBuilder
             for (var index = 0; index < counts.Length; index++)
             {
                 if (counts[index] == 0) continue;
-                entries.Add(new CarpetRowColorCount(y + 1, index, counts[index]));
                 rowTotal = checked(rowTotal + counts[index]);
+                yield return new CarpetRowColorCount(y + 1, index, counts[index]);
             }
             if (rowTotal != document.Grid.Width)
                 throw new InvalidOperationException($"Row {y + 1} contains {rowTotal} knots; expected {document.Grid.Width}.");
             total = checked(total + rowTotal);
         }
 
-        return new CarpetRowColorReport(
-            document.Grid.Width, document.Grid.Height, total,
-            Array.AsReadOnly(entries.ToArray()));
+        if (total != checked((long)document.Grid.Width * document.Grid.Height))
+            throw new InvalidOperationException("The row/color report does not cover every knot.");
     }
 }
