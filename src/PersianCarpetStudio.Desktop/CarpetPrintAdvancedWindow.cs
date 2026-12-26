@@ -394,17 +394,17 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private FlowDocument CreateDocument(double widthMm = 210, double heightMm = 297, double marginMm = 10, double? topMarginMm = null, double? bottomMarginMm = null, double? leftMarginMm = null, double? rightMarginMm = null)
     {
-        const double pointsPerMillimeter = 96d / 25.4d;
-        var top = (topMarginMm ?? marginMm) * pointsPerMillimeter;
-        var bottom = (bottomMarginMm ?? marginMm) * pointsPerMillimeter;
-        var left = (leftMarginMm ?? marginMm) * pointsPerMillimeter;
-        var right = (rightMarginMm ?? marginMm) * pointsPerMillimeter;
+        var deviceIndependentPixelsPerMillimeter = CarpetPrintUnits.MillimetersToDip(1);
+        var top = (topMarginMm ?? marginMm) * deviceIndependentPixelsPerMillimeter;
+        var bottom = (bottomMarginMm ?? marginMm) * deviceIndependentPixelsPerMillimeter;
+        var left = (leftMarginMm ?? marginMm) * deviceIndependentPixelsPerMillimeter;
+        var right = (rightMarginMm ?? marginMm) * deviceIndependentPixelsPerMillimeter;
         return new FlowDocument
         {
-            PageWidth = widthMm * pointsPerMillimeter,
-            PageHeight = heightMm * pointsPerMillimeter,
+            PageWidth = widthMm * deviceIndependentPixelsPerMillimeter,
+            PageHeight = heightMm * deviceIndependentPixelsPerMillimeter,
             PagePadding = new Thickness(left, top, right, bottom),
-            ColumnWidth = Math.Max(1, (widthMm * pointsPerMillimeter) - left - right),
+            ColumnWidth = Math.Max(1, (widthMm * deviceIndependentPixelsPerMillimeter) - left - right),
             FontFamily = new FontFamily("Segoe UI"),
             FontSize = 9,
             Background = Brushes.White
@@ -571,9 +571,9 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 Margin = new Thickness(0, 0, 0, 5)
             });
 
-            const double pointsPerMillimeter = 96d / 25.4d;
-            var imageWidth = (tile.PhysicalWidthMillimeters + mapOffset.X * plan.KnotWidthMillimeters) * pointsPerMillimeter;
-            var imageHeight = (tile.PhysicalHeightMillimeters + mapOffset.Y * plan.KnotHeightMillimeters) * pointsPerMillimeter;
+            var deviceIndependentPixelsPerMillimeter = CarpetPrintUnits.MillimetersToDip(1);
+            var imageWidth = CarpetPrintUnits.MillimetersToDip(tile.PhysicalWidthMillimeters + mapOffset.X * plan.KnotWidthMillimeters);
+            var imageHeight = CarpetPrintUnits.MillimetersToDip(tile.PhysicalHeightMillimeters + mapOffset.Y * plan.KnotHeightMillimeters);
             document.Blocks.Add(new BlockUIContainer(new Image
             {
                 Source = new DrawingImage(drawing),
@@ -663,7 +663,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private static BlockUIContainer CreateCalibrationBar()
     {
-        const double width = 50 * 96d / 25.4d;
+        var width = CarpetPrintUnits.MillimetersToDip(50);
         var canvas = new Canvas { Width = width, Height = 20, Margin = new Thickness(0, 3, 0, 2) };
         canvas.Children.Add(new Line { X1 = 0, Y1 = 4, X2 = width, Y2 = 4, Stroke = Brushes.Black, StrokeThickness = 1 });
         canvas.Children.Add(new Line { X1 = 0, Y1 = 0, X2 = 0, Y2 = 8, Stroke = Brushes.Black, StrokeThickness = 1 });
