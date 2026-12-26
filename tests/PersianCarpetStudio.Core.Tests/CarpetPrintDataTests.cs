@@ -122,6 +122,30 @@ public sealed class CarpetPrintDataTests
         Assert.Equal(1, report.Entries[2].KnotCount);
     }
 
+
+    [Fact]
+    public void RowColorReport_CountsEachColorExactlyForEveryRow()
+    {
+        var document = CreateDocument();
+
+        var report = CarpetRowColorReportBuilder.Build(document);
+
+        Assert.Equal(4, report.Width);
+        Assert.Equal(3, report.Height);
+        Assert.Equal(12, report.TotalKnots);
+        Assert.Equal(new[]
+        {
+            new CarpetRowColorCount(1, 0, 2),
+            new CarpetRowColorCount(1, 1, 2),
+            new CarpetRowColorCount(2, 0, 2),
+            new CarpetRowColorCount(2, 1, 1),
+            new CarpetRowColorCount(2, 2, 1),
+            new CarpetRowColorCount(3, 0, 4)
+        }, report.Entries);
+        foreach (var row in Enumerable.Range(1, report.Height))
+            Assert.Equal(report.Width, report.Entries.Where(entry => entry.Row == row).Sum(entry => entry.KnotCount));
+    }
+
     private static CarpetDocument CreateDocument()
     {
         var palette = new CarpetPalette(
