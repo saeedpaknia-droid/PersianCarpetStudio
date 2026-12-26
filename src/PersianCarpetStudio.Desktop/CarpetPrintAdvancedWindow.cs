@@ -571,7 +571,6 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 Margin = new Thickness(0, 0, 0, 5)
             });
 
-            var deviceIndependentPixelsPerMillimeter = CarpetPrintUnits.MillimetersToDip(1);
             var imageWidth = CarpetPrintUnits.MillimetersToDip(tile.PhysicalWidthMillimeters + mapOffset.X * plan.KnotWidthMillimeters);
             var imageHeight = CarpetPrintUnits.MillimetersToDip(tile.PhysicalHeightMillimeters + mapOffset.Y * plan.KnotHeightMillimeters);
             document.Blocks.Add(new BlockUIContainer(new Image
