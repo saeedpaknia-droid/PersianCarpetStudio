@@ -304,6 +304,24 @@ public sealed class CarpetPrintDataTests
         Assert.DoesNotContain("Infinity", csv, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData("=1+1", "Designer")]
+    [InlineData("+1+1", "Designer")]
+    [InlineData("-1+1", "Designer")]
+    [InlineData("@SUM(1)", "Designer")]
+    [InlineData("\u200B=1+1", "\t@SUM(1)")]
+    public void ReportCsvBuilder_NeutralizesSpreadsheetFormulaPrefixes(string carpetName, string designer)
+    {
+        var palette = new CarpetPalette([new PaletteColor(10, 20, 30)]);
+        var grid = new KnotGrid(1, 1);
+        var document = new CarpetDocument(carpetName, grid, palette, new CarpetDensity(35, 35));
+
+        var csv = CarpetPrintReportCsvBuilder.Build(document, designer);
+
+        Assert.Contains("summary,'" + carpetName + ",'" + designer + ",", csv);
+        Assert.Contains("color,'" + carpetName + ",'" + designer + ",", csv);
+    }
+
     [Fact]
     public void PrintDataBuilders_RejectPaletteIndicesCorruptedAfterDocumentCreation()
     {
