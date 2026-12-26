@@ -121,4 +121,28 @@ public sealed class CarpetPrintLayoutTests
                 ScalePercent = 100
             }));
     }
+
+    [Fact]
+    public void Plan_ActualOverlapNeverFallsBelowConfiguredMillimeters()
+    {
+        const double requestedOverlap = 5;
+        var density = new CarpetDensity(35, 35);
+        var result = CarpetPrintLayout.Plan(300, 400, density,
+            new CarpetPrintLayoutOptions
+            {
+                PaperWidthMillimeters = 210,
+                PaperHeightMillimeters = 297,
+                MarginMillimeters = 10,
+                OverlapMillimeters = requestedOverlap,
+                ScalePercent = 100
+            });
+
+        var horizontalOverlap = (result.Tiles[0].WidthKnots - result.Tiles[1].StartX)
+            * result.KnotWidthMillimeters;
+        var verticalOverlap = (result.Tiles[0].HeightKnots - result.Tiles[result.Columns].StartY)
+            * result.KnotHeightMillimeters;
+
+        Assert.True(horizontalOverlap >= requestedOverlap);
+        Assert.True(verticalOverlap >= requestedOverlap);
+    }
 }
