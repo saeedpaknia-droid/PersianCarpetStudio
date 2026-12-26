@@ -25,7 +25,7 @@ public static class CarpetPrintReportCsvBuilder
             Number(physicalWidth), Number(physicalHeight),
             Number(document.Density.Horizontal), Number(document.Density.Vertical),
             Number(report.TotalKnots),
-            "", "", "", "", "", "", "", "");
+            "", "", "", "", "", "", "", "", "");
 
         foreach (var entry in report.Entries)
         {
