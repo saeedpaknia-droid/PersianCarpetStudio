@@ -807,7 +807,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private FlowDocument BuildIndexDocument()
     {
-        const long maximumPreviewKnots = 100_000;
+        const long maximumPreviewKnots = 50_000;
         var totalKnots = checked((long)_carpet.Grid.Width * _carpet.Grid.Height);
         if (totalKnots > maximumPreviewKnots)
             return SimpleNotice($"پیش‌نمایش Index برای نقشه‌های بیش از {maximumPreviewKnots:N0} گره ساخته نمی‌شود تا حافظهٔ برنامه بیش از حد مصرف نشود. فایل کامل را از دکمهٔ «ذخیرهٔ اندیس‌ها CSV» خروجی بگیر.");
@@ -866,7 +866,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private FlowDocument BuildRleDocument()
     {
-        const int maximumPreviewRuns = 50_000;
+        const int maximumPreviewRuns = 10_000;
         var runs = CarpetPrintRleEncoder.Enumerate(_carpet)
             .Take(maximumPreviewRuns + 1)
             .ToArray();
@@ -1208,7 +1208,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private FlowDocument BuildRowColorReportDocument()
     {
-        const int maximumPreviewEntries = 100_000;
+        const int maximumPreviewEntries = 10_000;
         var entries = CarpetRowColorReportBuilder.Enumerate(_carpet)
             .Take(maximumPreviewEntries + 1)
             .ToArray();
