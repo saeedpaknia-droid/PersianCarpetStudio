@@ -293,7 +293,7 @@ public sealed class CarpetPrintDataTests
 
         var lines = csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(4, lines.Length);
-        Assert.All(lines, line => Assert.Equal(19, line.Split(',').Length));
+        Assert.All(lines, line => Assert.Equal(19, CountCsvFields(line)));
         Assert.StartsWith("record_type,carpet_name,designer,", lines[0]);
         Assert.Contains("\"Test, \"\"Design\"\"", lines[1]);
         Assert.Contains("\"Designer, One\"", lines[1]);
@@ -320,6 +320,30 @@ public sealed class CarpetPrintDataTests
             CarpetPrintPaletteReportBuilder.Build(document));
         Assert.Throws<InvalidOperationException>(() =>
             CarpetRowColorReportBuilder.Build(document));
+    }
+
+    private static int CountCsvFields(string line)
+    {
+        var count = 1;
+        var quoted = false;
+        for (var index = 0; index < line.Length; index++)
+        {
+            if (line[index] == '"')
+            {
+                if (quoted && index + 1 < line.Length && line[index + 1] == '"')
+                {
+                    index++;
+                    continue;
+                }
+                quoted = !quoted;
+            }
+            else if (line[index] == ',' && !quoted)
+            {
+                count++;
+            }
+        }
+        Assert.False(quoted);
+        return count;
     }
 
     private static CarpetDocument CreateVariedDocument(int width, int height, int paletteSize, int seed)
