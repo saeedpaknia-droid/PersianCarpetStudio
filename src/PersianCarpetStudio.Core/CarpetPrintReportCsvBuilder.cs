@@ -20,7 +20,7 @@ public static class CarpetPrintReportCsvBuilder
         var builder = new StringBuilder();
         AppendRow(builder, Header.Split(','));
         AppendRow(builder,
-            "summary", document.Name, designer,
+            "summary", SafeText(document.Name), SafeText(designer),
             Number(document.Grid.Width), Number(document.Grid.Height),
             Number(physicalWidth), Number(physicalHeight),
             Number(document.Density.Horizontal), Number(document.Density.Vertical),
@@ -45,7 +45,7 @@ public static class CarpetPrintReportCsvBuilder
             }
 
             AppendRow(builder,
-                "color", document.Name, designer,
+                "color", SafeText(document.Name), SafeText(designer),
                 Number(document.Grid.Width), Number(document.Grid.Height),
                 Number(physicalWidth), Number(physicalHeight),
                 Number(document.Density.Horizontal), Number(document.Density.Vertical),
@@ -57,6 +57,30 @@ public static class CarpetPrintReportCsvBuilder
         }
 
         return builder.ToString();
+    }
+
+    private static string SafeText(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+
+        var firstVisible = 0;
+        while (firstVisible < value.Length)
+        {
+            var character = value[firstVisible];
+            if (character is '\t' or '\r' or '\n')
+                return "'" + value;
+            if (char.IsWhiteSpace(character) || char.IsControl(character) ||
+                CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.Format)
+            {
+                firstVisible++;
+                continue;
+            }
+            break;
+        }
+
+        return firstVisible < value.Length && value[firstVisible] is '=' or '+' or '-' or '@'
+            ? "'" + value
+            : value;
     }
 
     private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
