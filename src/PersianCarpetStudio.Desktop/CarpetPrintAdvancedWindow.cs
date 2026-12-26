@@ -394,7 +394,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private FlowDocument CreateDocument(double widthMm = 210, double heightMm = 297, double marginMm = 10, double? topMarginMm = null, double? bottomMarginMm = null, double? leftMarginMm = null, double? rightMarginMm = null)
     {
-        const double pointsPerMillimeter = 72d / 25.4d;
+        const double pointsPerMillimeter = 96d / 25.4d;
         var top = (topMarginMm ?? marginMm) * pointsPerMillimeter;
         var bottom = (bottomMarginMm ?? marginMm) * pointsPerMillimeter;
         var left = (leftMarginMm ?? marginMm) * pointsPerMillimeter;
@@ -571,7 +571,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 Margin = new Thickness(0, 0, 0, 5)
             });
 
-            const double pointsPerMillimeter = 72d / 25.4d;
+            const double pointsPerMillimeter = 96d / 25.4d;
             var imageWidth = (tile.PhysicalWidthMillimeters + mapOffset.X * plan.KnotWidthMillimeters) * pointsPerMillimeter;
             var imageHeight = (tile.PhysicalHeightMillimeters + mapOffset.Y * plan.KnotHeightMillimeters) * pointsPerMillimeter;
             document.Blocks.Add(new BlockUIContainer(new Image
@@ -663,7 +663,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
     private static BlockUIContainer CreateCalibrationBar()
     {
-        const double width = 50 * 72d / 25.4d;
+        const double width = 50 * 96d / 25.4d;
         var canvas = new Canvas { Width = width, Height = 20, Margin = new Thickness(0, 3, 0, 2) };
         canvas.Children.Add(new Line { X1 = 0, Y1 = 4, X2 = width, Y2 = 4, Stroke = Brushes.Black, StrokeThickness = 1 });
         canvas.Children.Add(new Line { X1 = 0, Y1 = 0, X2 = 0, Y2 = 8, Stroke = Brushes.Black, StrokeThickness = 1 });
