@@ -96,8 +96,8 @@ public static class CarpetPrintLayout
 
         var capacityX = (int)Math.Floor(printableWidth / knotWidth);
         var capacityY = (int)Math.Floor(printableHeight / knotHeight);
-        var overlapX = (int)Math.Floor(options.OverlapMillimeters / knotWidth);
-        var overlapY = (int)Math.Floor(options.OverlapMillimeters / knotHeight);
+        var overlapX = (int)Math.Ceiling(options.OverlapMillimeters / knotWidth);
+        var overlapY = (int)Math.Ceiling(options.OverlapMillimeters / knotHeight);
         var stepX = Math.Max(1, capacityX - overlapX);
         var stepY = Math.Max(1, capacityY - overlapY);
         var columns = widthKnots <= capacityX ? 1 : checked((int)Math.Ceiling((widthKnots - capacityX) / (double)stepX) + 1);
