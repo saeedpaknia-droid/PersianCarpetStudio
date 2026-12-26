@@ -762,8 +762,10 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 BreakPageBefore = page.PageNumber > 1
             });
             var table = new Table { CellSpacing = 0 };
+            var printableWidth = document.PageWidth - document.PagePadding.Left - document.PagePadding.Right;
+            var indexCellWidth = printableWidth / page.Width;
             for (var x = 0; x < page.Width; x++)
-                table.Columns.Add(new TableColumn { Width = new GridLength(Math.Max(8, 460d / page.Width)) });
+                table.Columns.Add(new TableColumn { Width = new GridLength(indexCellWidth) });
             var group = new TableRowGroup();
             table.RowGroups.Add(group);
             for (var y = 0; y < page.Height; y++)
