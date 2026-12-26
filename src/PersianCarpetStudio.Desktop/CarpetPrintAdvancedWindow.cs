@@ -272,6 +272,24 @@ public sealed class CarpetPrintAdvancedWindow : Window
             Margin = new Thickness(4)
         });
         _tabs.Items.Add(new TabItem { Header = "Talim / Tallam", Content = talamPanel });
+
+        var rowColorPanel = new StackPanel { Margin = new Thickness(10) };
+        rowColorPanel.Children.Add(new TextBlock
+        {
+            Text = "گزارش رج به رج: تعداد دقیق گره‌های هر رنگ در هر رج. این گزارش مستقل از کدهای نمادین Talim است و جمع رنگ‌های هر رج باید برابر عرض نقشه باشد.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(4)
+        });
+        var saveRowColorCsv = new Button
+        {
+            Content = "ذخیرهٔ گزارش رج/رنگ به CSV",
+            Padding = new Thickness(12, 7, 12, 7),
+            Margin = new Thickness(4),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        saveRowColorCsv.Click += SaveRowColorCsv_Click;
+        rowColorPanel.Children.Add(saveRowColorCsv);
+        _tabs.Items.Add(new TabItem { Header = "گزارش رنگ بر اساس رج", Content = rowColorPanel });
     }
 
     private static void AddField(Panel panel, string label, Control control)
@@ -1068,6 +1086,90 @@ public sealed class CarpetPrintAdvancedWindow : Window
             FontSize = 8
         });
         return document;
+    }
+
+
+    private FlowDocument BuildRowColorReportDocument()
+    {
+        var report = CarpetRowColorReportBuilder.Build(_carpet);
+        var document = CreateDocument();
+        document.Blocks.Add(new Paragraph(new Run($"گزارش تعداد رنگ در هر رج — {_carpet.Name}"))
+        {
+            FontSize = 16,
+            FontWeight = FontWeights.Bold
+        });
+        document.Blocks.Add(new Paragraph(new Run(
+            $"ابعاد: {report.Width:N0} ستون × {report.Height:N0} رج | مجموع گره‌ها: {report.TotalKnots:N0}"))
+        {
+            FontSize = 10
+        });
+
+        var table = new Table { CellSpacing = 0 };
+        foreach (var width in new[] { 48d, 55d, 75d, 95d, 95d, 95d })
+            table.Columns.Add(new TableColumn { Width = new GridLength(width) });
+        var group = new TableRowGroup();
+        table.RowGroups.Add(group);
+        var header = new TableRow();
+        foreach (var label in new[] { "رج", "اندیس رنگ", "تعداد گره", "R", "G", "B" })
+            header.Cells.Add(new TableCell(new Paragraph(new Run(label)))
+            {
+                FontWeight = FontWeights.Bold,
+                Padding = new Thickness(2)
+            });
+        group.Rows.Add(header);
+
+        foreach (var entry in report.Entries)
+        {
+            var color = _carpet.Palette[entry.PaletteIndex];
+            var row = new TableRow();
+            row.Cells.Add(TextCell(entry.Row.ToString(CultureInfo.InvariantCulture)));
+            row.Cells.Add(TextCell(entry.PaletteIndex.ToString(CultureInfo.InvariantCulture)));
+            row.Cells.Add(TextCell(entry.KnotCount.ToString("N0", CultureInfo.InvariantCulture)));
+            row.Cells.Add(TextCell(color.Red.ToString(CultureInfo.InvariantCulture)));
+            row.Cells.Add(TextCell(color.Green.ToString(CultureInfo.InvariantCulture)));
+            row.Cells.Add(TextCell(color.Blue.ToString(CultureInfo.InvariantCulture)));
+            group.Rows.Add(row);
+        }
+        document.Blocks.Add(table);
+        document.Blocks.Add(new Paragraph(new Run("کنترل صحت: مجموع تعداد رنگ‌ها در هر رج دقیقاً برابر تعداد ستون‌های نقشه است."))
+        {
+            FontSize = 8,
+            Foreground = Brushes.DarkGreen
+        });
+        return document;
+    }
+
+    private void SaveRowColorCsv_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var report = CarpetRowColorReportBuilder.Build(_carpet);
+            var dialog = new SaveFileDialog
+            {
+                Title = "ذخیرهٔ گزارش رج و رنگ",
+                Filter = "CSV UTF-8 (*.csv)|*.csv",
+                FileName = "carpet-row-color-report.csv"
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            var builder = new StringBuilder();
+            builder.AppendLine("row,palette_index,knot_count,red,green,blue");
+            foreach (var entry in report.Entries)
+            {
+                var color = _carpet.Palette[entry.PaletteIndex];
+                builder.Append(entry.Row).Append(',')
+                    .Append(entry.PaletteIndex).Append(',')
+                    .Append(entry.KnotCount).Append(',')
+                    .Append(color.Red).Append(',')
+                    .Append(color.Green).Append(',')
+                    .Append(color.Blue).AppendLine();
+            }
+            File.WriteAllText(dialog.FileName, builder.ToString(), new UTF8Encoding(true));
+            MessageBox.Show(this, "گزارش رج/رنگ ذخیره شد.", "ذخیرهٔ گزارش", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException)
+        {
+            MessageBox.Show(this, exception.Message, "خطا در ذخیرهٔ گزارش", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private CarpetTalimOptions ReadTalimOptions()
