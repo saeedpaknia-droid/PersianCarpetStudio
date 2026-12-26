@@ -34,7 +34,10 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private readonly TextBox _paperHeight = new() { Text = "297", Width = 55, Margin = new Thickness(4) };
     private readonly TextBox _scale = new() { Text = "100", Width = 55, Margin = new Thickness(4) };
     private readonly TextBox _overlap = new() { Text = "5", Width = 50, Margin = new Thickness(4) };
-    private readonly TextBox _margin = new() { Text = "10", Width = 50, Margin = new Thickness(4) };
+    private readonly TextBox _topMargin = new() { Text = "10.2", Width = 50, Margin = new Thickness(4) };
+    private readonly TextBox _bottomMargin = new() { Text = "5", Width = 50, Margin = new Thickness(4) };
+    private readonly TextBox _leftMargin = new() { Text = "5", Width = 50, Margin = new Thickness(4) };
+    private readonly TextBox _rightMargin = new() { Text = "5", Width = 50, Margin = new Thickness(4) };
     private readonly CheckBox _landscape = new() { Content = "افقی", Margin = new Thickness(5) };
     private readonly CheckBox _showGrid = new() { Content = "شبکهٔ گره‌ها", IsChecked = true, Margin = new Thickness(5) };
     private readonly CheckBox _blackWhiteMap = new() { Content = "چاپ خاکستری / Black & White", Margin = new Thickness(5) };
@@ -145,7 +148,10 @@ public sealed class CarpetPrintAdvancedWindow : Window
         AddField(mapPanel, "ارتفاع کاغذ (mm)", _paperHeight);
         AddField(mapPanel, "مقیاس (%)", _scale);
         AddField(mapPanel, "هم‌پوشانی (mm)", _overlap);
-        AddField(mapPanel, "حاشیه (mm)", _margin);
+        AddField(mapPanel, "حاشیهٔ بالا (mm)", _topMargin);
+        AddField(mapPanel, "حاشیهٔ پایین (mm)", _bottomMargin);
+        AddField(mapPanel, "حاشیهٔ چپ (mm)", _leftMargin);
+        AddField(mapPanel, "حاشیهٔ راست (mm)", _rightMargin);
         mapPanel.Children.Add(_landscape);
         mapPanel.Children.Add(_showGrid);
         mapPanel.Children.Add(_blackWhiteMap);
@@ -311,7 +317,11 @@ public sealed class CarpetPrintAdvancedWindow : Window
         {
             PaperWidthMillimeters = width,
             PaperHeightMillimeters = height,
-            MarginMillimeters = ReadDouble(_margin, "حاشیه"),
+            MarginMillimeters = 10.2,
+            TopMarginMillimeters = ReadDouble(_topMargin, "حاشیهٔ بالا"),
+            BottomMarginMillimeters = ReadDouble(_bottomMargin, "حاشیهٔ پایین"),
+            LeftMarginMillimeters = ReadDouble(_leftMargin, "حاشیهٔ چپ"),
+            RightMarginMillimeters = ReadDouble(_rightMargin, "حاشیهٔ راست"),
             OverlapMillimeters = ReadDouble(_overlap, "هم‌پوشانی"),
             ScalePercent = ReadDouble(_scale, "مقیاس"),
             Landscape = _landscape.IsChecked == true
@@ -362,15 +372,19 @@ public sealed class CarpetPrintAdvancedWindow : Window
         }
     }
 
-    private FlowDocument CreateDocument(double widthMm = 210, double heightMm = 297, double marginMm = 10)
+    private FlowDocument CreateDocument(double widthMm = 210, double heightMm = 297, double marginMm = 10, double? topMarginMm = null, double? bottomMarginMm = null, double? leftMarginMm = null, double? rightMarginMm = null)
     {
         const double pointsPerMillimeter = 72d / 25.4d;
+        var top = (topMarginMm ?? marginMm) * pointsPerMillimeter;
+        var bottom = (bottomMarginMm ?? marginMm) * pointsPerMillimeter;
+        var left = (leftMarginMm ?? marginMm) * pointsPerMillimeter;
+        var right = (rightMarginMm ?? marginMm) * pointsPerMillimeter;
         return new FlowDocument
         {
             PageWidth = widthMm * pointsPerMillimeter,
             PageHeight = heightMm * pointsPerMillimeter,
-            PagePadding = new Thickness(marginMm * pointsPerMillimeter),
-            ColumnWidth = Math.Max(1, (widthMm - 2 * marginMm) * pointsPerMillimeter),
+            PagePadding = new Thickness(left, top, right, bottom),
+            ColumnWidth = Math.Max(1, (widthMm * pointsPerMillimeter) - left - right),
             FontFamily = new FontFamily("Segoe UI"),
             FontSize = 9,
             Background = Brushes.White
@@ -400,7 +414,11 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
         var document = CreateDocument(options.Landscape ? options.PaperHeightMillimeters : options.PaperWidthMillimeters,
             options.Landscape ? options.PaperWidthMillimeters : options.PaperHeightMillimeters,
-            options.MarginMillimeters);
+            options.MarginMillimeters,
+            options.EffectiveTopMarginMillimeters,
+            options.EffectiveBottomMarginMillimeters,
+            options.EffectiveLeftMarginMillimeters,
+            options.EffectiveRightMarginMillimeters);
 
         foreach (var tile in plan.Tiles)
         {
