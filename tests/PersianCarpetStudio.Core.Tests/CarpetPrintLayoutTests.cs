@@ -145,4 +145,12 @@ public sealed class CarpetPrintLayoutTests
         Assert.True(horizontalOverlap >= requestedOverlap);
         Assert.True(verticalOverlap >= requestedOverlap);
     }
+
+    [Fact]
+    public void Plan_RejectsDensityOutsideSupportedPageCoordinateRange()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPrintLayout.Plan(
+            10, 10, new CarpetDensity(1e308, 1e308),
+            new CarpetPrintLayoutOptions()));
+    }
 }
