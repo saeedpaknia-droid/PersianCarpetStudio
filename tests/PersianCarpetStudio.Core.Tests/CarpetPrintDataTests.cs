@@ -293,6 +293,7 @@ public sealed class CarpetPrintDataTests
 
         var lines = csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(4, lines.Length);
+        Assert.All(lines, line => Assert.Equal(19, line.Split(',').Length));
         Assert.StartsWith("record_type,carpet_name,designer,", lines[0]);
         Assert.Contains("\"Test, \"\"Design\"\"", lines[1]);
         Assert.Contains("\"Designer, One\"", lines[1]);
