@@ -184,6 +184,87 @@ public sealed class CarpetPrintDataTests
         }
     }
 
+    [Fact]
+    public void IndexPlanner_CoversEveryKnotExactlyOnceAcrossAllPages()
+    {
+        const int width = 43;
+        const int height = 29;
+        const int paletteSize = 9;
+        var document = CreateVariedDocument(width, height, paletteSize, 43029);
+
+        var pages = CarpetPrintIndexPlanner.Plan(document, columnsPerPage: 11, rowsPerPage: 8);
+
+        Assert.Equal(checked((int)Math.Ceiling(width / 11d) * (int)Math.Ceiling(height / 8d)), pages.Count);
+        var coverage = new int[height, width];
+        foreach (var page in pages)
+        {
+            Assert.True(page.StartColumn >= 0 && page.StartRow >= 0);
+            Assert.True(page.Width is >= 1 and <= 11);
+            Assert.True(page.Height is >= 1 and <= 8);
+            Assert.Equal(page.Width * page.Height, page.PaletteIndices.Count);
+            for (var y = 0; y < page.Height; y++)
+            for (var x = 0; x < page.Width; x++)
+            {
+                var mapX = page.StartColumn + x;
+                var mapY = page.StartRow + y;
+                coverage[mapY, mapX]++;
+                Assert.Equal(document.Grid.GetColorIndex(mapX, mapY), page.PaletteIndices[y * page.Width + x]);
+            }
+        }
+
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+            Assert.Equal(1, coverage[y, x]);
+    }
+
+    [Fact]
+    public void RleEncoder_RoundTripsVariedMapAndProducesMaximalRuns()
+    {
+        const int width = 47;
+        const int height = 23;
+        const int paletteSize = 8;
+        var document = CreateVariedDocument(width, height, paletteSize, 47023);
+
+        var runs = CarpetPrintRleEncoder.Encode(document);
+        var reconstructed = new int[height, width];
+        var runsByRow = runs.GroupBy(run => run.Row).ToDictionary(group => group.Key, group => group.ToArray());
+
+        Assert.Equal(height, runsByRow.Count);
+        for (var y = 0; y < height; y++)
+        {
+            var rowRuns = runsByRow[y];
+            var expectedStart = 0;
+            foreach (var run in rowRuns)
+            {
+                Assert.Equal(expectedStart, run.StartColumn);
+                Assert.InRange(run.Length, 1, width - expectedStart);
+                Assert.InRange(run.PaletteIndex, 0, paletteSize - 1);
+                for (var x = run.StartColumn; x < run.StartColumn + run.Length; x++)
+                    reconstructed[y, x] = run.PaletteIndex;
+                if (expectedStart > 0)
+                    Assert.NotEqual(rowRuns[Array.IndexOf(rowRuns, run) - 1].PaletteIndex, run.PaletteIndex);
+                expectedStart += run.Length;
+            }
+
+            Assert.Equal(width, expectedStart);
+            for (var x = 0; x < width; x++)
+                Assert.Equal(document.Grid.GetColorIndex(x, y), reconstructed[y, x]);
+        }
+    }
+
+    private static CarpetDocument CreateVariedDocument(int width, int height, int paletteSize, int seed)
+    {
+        var palette = new CarpetPalette(Enumerable.Range(0, paletteSize)
+            .Select(index => new PaletteColor(index * 20, 255 - index * 20, index * 13))
+            .ToArray());
+        var grid = new KnotGrid(width, height);
+        var random = new Random(seed);
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+            grid.SetColorIndex(x, y, random.Next(paletteSize));
+        return new CarpetDocument("Varied", grid, palette, new CarpetDensity(35, 35));
+    }
+
     private static CarpetDocument CreateDocument()
     {
         var palette = new CarpetPalette(
