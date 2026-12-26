@@ -172,4 +172,42 @@ public sealed class CarpetPrintLayoutTests
             10, 10, new CarpetDensity(1e308, 1e308),
             new CarpetPrintLayoutOptions()));
     }
+
+    [Fact]
+    public void Plan_CoversEveryKnotAcrossTilesWithoutLeavingMapBounds()
+    {
+        var options = new CarpetPrintLayoutOptions
+        {
+            PaperWidthMillimeters = 100,
+            PaperHeightMillimeters = 120,
+            MarginMillimeters = 5,
+            OverlapMillimeters = 3,
+            ScalePercent = 100
+        };
+
+        for (var width = 1; width <= 90; width += 7)
+        for (var height = 1; height <= 75; height += 9)
+        {
+            var result = CarpetPrintLayout.Plan(width, height,
+                new CarpetDensity(35, 35), options);
+            var covered = new bool[height, width];
+
+            foreach (var tile in result.Tiles)
+            {
+                Assert.True(tile.StartX >= 0 && tile.StartY >= 0);
+                Assert.True(tile.WidthKnots > 0 && tile.HeightKnots > 0);
+                Assert.True(tile.StartX + tile.WidthKnots <= width);
+                Assert.True(tile.StartY + tile.HeightKnots <= height);
+
+                for (var y = tile.StartY; y < tile.StartY + tile.HeightKnots; y++)
+                for (var x = tile.StartX; x < tile.StartX + tile.WidthKnots; x++)
+                    covered[y, x] = true;
+            }
+
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+                Assert.True(covered[y, x],
+                    $"Knot ({x}, {y}) is missing from the print plan for {width}x{height}.");
+        }
+    }
 }
