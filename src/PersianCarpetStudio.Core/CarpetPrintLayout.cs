@@ -18,6 +18,9 @@ public sealed record CarpetPrintLayoutOptions
     public double EffectiveRightMarginMillimeters => RightMarginMillimeters ?? MarginMillimeters;
     internal const double ReservedPageContentHeightMillimeters = 28;
     public double OverlapMillimeters { get; init; } = 5;
+    // Extra space occupied by point-paper labels around the knot image.
+    public double MapLeftPaddingMillimeters { get; init; }
+    public double MapTopPaddingMillimeters { get; init; }
     public double ScalePercent { get; init; } = 100;
     public bool Landscape { get; init; }
 
@@ -39,10 +42,14 @@ public sealed record CarpetPrintLayoutOptions
 
         var orientedWidth = Landscape ? PaperHeightMillimeters : PaperWidthMillimeters;
         var orientedHeight = Landscape ? PaperWidthMillimeters : PaperHeightMillimeters;
-        var printableWidth = orientedWidth - EffectiveLeftMarginMillimeters - EffectiveRightMarginMillimeters;
-        var printableHeight = orientedHeight - EffectiveTopMarginMillimeters - EffectiveBottomMarginMillimeters - ReservedPageContentHeightMillimeters;
+        var printableWidth = orientedWidth - EffectiveLeftMarginMillimeters - EffectiveRightMarginMillimeters - MapLeftPaddingMillimeters;
+        var printableHeight = orientedHeight - EffectiveTopMarginMillimeters - EffectiveBottomMarginMillimeters - ReservedPageContentHeightMillimeters - MapTopPaddingMillimeters;
         if (printableWidth <= 0 || printableHeight <= 0)
             throw new ArgumentOutOfRangeException(nameof(MarginMillimeters), "Page margins leave no printable area.");
+        if (!double.IsFinite(MapLeftPaddingMillimeters) || MapLeftPaddingMillimeters < 0)
+            throw new ArgumentOutOfRangeException(nameof(MapLeftPaddingMillimeters));
+        if (!double.IsFinite(MapTopPaddingMillimeters) || MapTopPaddingMillimeters < 0)
+            throw new ArgumentOutOfRangeException(nameof(MapTopPaddingMillimeters));
         if (!double.IsFinite(OverlapMillimeters) || OverlapMillimeters < 0 ||
             OverlapMillimeters >= Math.Min(printableWidth, printableHeight))
             throw new ArgumentOutOfRangeException(nameof(OverlapMillimeters));
@@ -85,8 +92,8 @@ public static class CarpetPrintLayout
 
         var paperWidth = options.Landscape ? options.PaperHeightMillimeters : options.PaperWidthMillimeters;
         var paperHeight = options.Landscape ? options.PaperWidthMillimeters : options.PaperHeightMillimeters;
-        var printableWidth = paperWidth - options.EffectiveLeftMarginMillimeters - options.EffectiveRightMarginMillimeters;
-        var printableHeight = paperHeight - options.EffectiveTopMarginMillimeters - options.EffectiveBottomMarginMillimeters - CarpetPrintLayoutOptions.ReservedPageContentHeightMillimeters; // reserve headings, tile metadata, caption, footer and calibration bar
+        var printableWidth = paperWidth - options.EffectiveLeftMarginMillimeters - options.EffectiveRightMarginMillimeters - options.MapLeftPaddingMillimeters;
+        var printableHeight = paperHeight - options.EffectiveTopMarginMillimeters - options.EffectiveBottomMarginMillimeters - CarpetPrintLayoutOptions.ReservedPageContentHeightMillimeters - options.MapTopPaddingMillimeters; // reserve page furniture and point-paper labels
         var scale = options.ScalePercent / 100d;
         var knotWidth = 70d / density.Horizontal * scale;
         var knotHeight = 70d / density.Vertical * scale;
