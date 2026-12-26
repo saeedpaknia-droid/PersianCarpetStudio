@@ -125,9 +125,12 @@ public static class CarpetPrintRleEncoder
         int startColumn = 0,
         int startRow = 0,
         int? width = null,
-        int? height = null)
+        int? height = null,
+        int maximumRuns = 10_000_000)
     {
         ArgumentNullException.ThrowIfNull(document);
+        if (maximumRuns is < 1 or > 10_000_000)
+            throw new ArgumentOutOfRangeException(nameof(maximumRuns), "Maximum RLE runs must be between 1 and 10,000,000.");
         var actualWidth = width ?? (document.Grid.Width - startColumn);
         var actualHeight = height ?? (document.Grid.Height - startRow);
         if (startColumn < 0 || startRow < 0 || actualWidth < 1 || actualHeight < 1 ||
@@ -135,11 +138,8 @@ public static class CarpetPrintRleEncoder
             startRow > document.Grid.Height - actualHeight)
             throw new ArgumentOutOfRangeException(nameof(width), "The RLE region must lie inside the carpet map.");
 
-        var runCountUpperBound = checked((long)actualWidth * actualHeight);
-        if (runCountUpperBound > int.MaxValue)
-            throw new InvalidOperationException("The selected RLE region is too large to encode in memory.");
-
-        var runs = new List<CarpetPrintRleRun>();
+        // Bound memory use for checkerboard-like maps, where every knot becomes a run.
+        var runs = new List<CarpetPrintRleRun>(Math.Min(maximumRuns, Math.Min(actualWidth, 4096)));
         for (var y = 0; y < actualHeight; y++)
         {
             var x = 0;
@@ -156,6 +156,9 @@ public static class CarpetPrintRleEncoder
                     length++;
                 }
 
+                if (runs.Count >= maximumRuns)
+                    throw new InvalidOperationException(
+                        $"RLE output exceeds the configured limit of {maximumRuns:N0} runs; export a smaller region.");
                 runs.Add(new CarpetPrintRleRun(
                     startRow + y,
                     startColumn + x,
