@@ -143,6 +143,53 @@ public sealed class CarpetTalimEncoderTests
         Assert.Equal(14, result.Instructions.Sum(instruction => instruction.Length));
     }
 
+    [Fact]
+    public void Encode_OddAndNarrowWidthsCoverEveryKnotForEverySupportedWeaverCount()
+    {
+        for (var width = 1; width <= 35; width++)
+        for (var weavers = 1; weavers <= 32; weavers++)
+        {
+            var palette = new CarpetPalette(
+            [
+                new PaletteColor(180, 20, 20),
+                new PaletteColor(20, 40, 180),
+                new PaletteColor(20, 160, 40)
+            ]);
+            var grid = new KnotGrid(width, 3);
+            for (var y = 0; y < grid.Height; y++)
+            for (var x = 0; x < grid.Width; x++)
+                grid.SetColorIndex(x, y, (x * 7 + y * 5 + width) % palette.Count);
+            var document = new CarpetDocument("Weaver edge cases", grid, palette, new CarpetDensity(35, 35));
+
+            var result = CarpetTalimEncoder.Encode(document, new CarpetTalimOptions
+            {
+                WeaverCount = weavers,
+                BlockSize = 3
+            });
+            var coverage = new int[grid.Height, grid.Width];
+
+            foreach (var instruction in result.Instructions)
+            {
+                Assert.InRange(instruction.Row, 1, grid.Height);
+                Assert.InRange(instruction.Weaver, 1, weavers);
+                Assert.InRange(instruction.StartColumn, 1, grid.Width);
+                Assert.InRange(instruction.Length, 1, 3);
+                for (var offset = 0; offset < instruction.Length; offset++)
+                {
+                    var x = instruction.StartColumn - 1 + offset;
+                    var y = instruction.Row - 1;
+                    Assert.InRange(x, 0, grid.Width - 1);
+                    coverage[y, x]++;
+                    Assert.Equal(grid.GetColorIndex(x, y), instruction.PaletteIndex);
+                }
+            }
+
+            for (var y = 0; y < grid.Height; y++)
+            for (var x = 0; x < grid.Width; x++)
+                Assert.Equal(1, coverage[y, x]);
+        }
+    }
+
     private static CarpetDocument CreateDocument(int[] firstRow, int[] secondRow)
     {
         if (firstRow.Length != secondRow.Length)
