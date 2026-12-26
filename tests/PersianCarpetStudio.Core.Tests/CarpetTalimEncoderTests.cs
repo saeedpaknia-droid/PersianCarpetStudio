@@ -76,6 +76,25 @@ public sealed class CarpetTalimEncoderTests
     }
 
     [Fact]
+    public void Encode_SeparatesNumericSymbolsFromKnotCounts()
+    {
+        var document = CreateDocument([0, 0, 0, 1, 1, 1], [1, 1, 1, 0, 0, 0]);
+
+        var result = CarpetTalimEncoder.Encode(document, new CarpetTalimOptions
+        {
+            ColorSymbols = new Dictionary<int, string> { [0] = "12", [1] = "34" }
+        });
+
+        Assert.Contains("12×3", result.Text);
+        Assert.Contains("34×3", result.Text);
+        Assert.Throws<ArgumentException>(() => CarpetTalimEncoder.Encode(document,
+            new CarpetTalimOptions
+            {
+                ColorSymbols = new Dictionary<int, string> { [0] = "A×", [1] = "B" }
+            }));
+    }
+
+    [Fact]
     public void Encode_OffsetIsDeterministicAndPreservesEveryKnot()
     {
         var document = CreateDocument(Enumerable.Repeat(0, 40).ToArray(), Enumerable.Repeat(0, 40).ToArray());
