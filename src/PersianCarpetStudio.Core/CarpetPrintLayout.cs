@@ -94,8 +94,14 @@ public static class CarpetPrintLayout
             throw new ArgumentOutOfRangeException(nameof(options),
                 "At the selected scale, even one knot does not fit inside the printable page area.");
 
-        var capacityX = (int)Math.Floor(printableWidth / knotWidth);
-        var capacityY = (int)Math.Floor(printableHeight / knotHeight);
+        var capacityXValue = Math.Floor(printableWidth / knotWidth);
+        var capacityYValue = Math.Floor(printableHeight / knotHeight);
+        if (capacityXValue > int.MaxValue || capacityYValue > int.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(density),
+                "The selected knot density exceeds the supported per-page coordinate range.");
+
+        var capacityX = (int)capacityXValue;
+        var capacityY = (int)capacityYValue;
         var overlapX = (int)Math.Ceiling(options.OverlapMillimeters / knotWidth);
         var overlapY = (int)Math.Ceiling(options.OverlapMillimeters / knotHeight);
         var stepX = Math.Max(1, capacityX - overlapX);
