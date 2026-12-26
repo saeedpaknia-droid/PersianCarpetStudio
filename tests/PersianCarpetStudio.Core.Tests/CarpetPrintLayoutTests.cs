@@ -66,7 +66,7 @@ public sealed class CarpetPrintLayoutTests
     [Fact]
     public void Plan_UsesIndependentBooraStylePageMargins()
     {
-        var result = CarpetPrintLayout.Plan(100, 131,
+        var result = CarpetPrintLayout.Plan(100, 126,
             new CarpetDensity(35, 35),
             new CarpetPrintLayoutOptions
             {
@@ -82,7 +82,26 @@ public sealed class CarpetPrintLayoutTests
 
         Assert.Single(result.Tiles);
         Assert.Equal(100, result.Tiles[0].WidthKnots);
-        Assert.Equal(131, result.Tiles[0].HeightKnots);
+        Assert.Equal(126, result.Tiles[0].HeightKnots);
+    }
+
+    [Fact]
+    public void Plan_ReservesVerticalSpaceForPageFurniture()
+    {
+        var result = CarpetPrintLayout.Plan(100, 400,
+            new CarpetDensity(35, 35),
+            new CarpetPrintLayoutOptions
+            {
+                PaperWidthMillimeters = 210,
+                PaperHeightMillimeters = 297,
+                TopMarginMillimeters = 10.2,
+                BottomMarginMillimeters = 5,
+                OverlapMillimeters = 5,
+                ScalePercent = 100
+            });
+
+        Assert.All(result.Tiles, tile => Assert.True(
+            tile.PhysicalHeightMillimeters <= 297 - 10.2 - 5 - CarpetPrintLayoutOptions.ReservedPageContentHeightMillimeters));
     }
 
     [Fact]
