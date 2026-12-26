@@ -140,7 +140,7 @@ public sealed class CarpetTalimEncoderTests
         for (var column = 0; column < 7; column++)
             Assert.Equal(1, coverage[row, column]);
 
-        Assert.Equal(28, result.Instructions.Sum(instruction => instruction.Length));
+        Assert.Equal(14, result.Instructions.Sum(instruction => instruction.Length));
     }
 
     private static CarpetDocument CreateDocument(int[] firstRow, int[] secondRow)
