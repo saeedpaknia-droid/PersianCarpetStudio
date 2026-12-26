@@ -72,6 +72,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private readonly CheckBox _rleLandscape = new() { Content = "چاپ افقی", Margin = new Thickness(5) };
     private readonly ComboBox _paletteStyle = new() { Width = 150, Margin = new Thickness(4) };
     private readonly CheckBox _usedPaletteOnly = new() { Content = "فقط رنگ‌های استفاده‌شده", IsChecked = true, Margin = new Thickness(5) };
+    private readonly TextBox _reportDesigner = new() { Width = 180, Margin = new Thickness(4) };
     private readonly TextBox _talamWeavers = new() { Text = "1", Width = 48, Margin = new Thickness(4) };
     private readonly TextBox _talamBlockSize = new() { Text = "20", Width = 48, Margin = new Thickness(4) };
     private readonly TextBox _talamOffset = new() { Text = "0", Width = 48, Margin = new Thickness(4) };
@@ -238,6 +239,12 @@ public sealed class CarpetPrintAdvancedWindow : Window
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(4)
         });
+        var reportOptions = new WrapPanel();
+        AddField(reportOptions, "نام طراح", _reportDesigner);
+        var saveReportCsv = new Button { Content = "ذخیرهٔ گزارش تولید CSV", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(4) };
+        saveReportCsv.Click += SaveReportCsv_Click;
+        reportOptions.Children.Add(saveReportCsv);
+        reportPanel.Children.Add(reportOptions);
         _tabs.Items.Add(new TabItem { Header = "Print Carpet Report", Content = reportPanel });
 
         var talamPanel = new StackPanel { Margin = new Thickness(10) };
@@ -1037,6 +1044,8 @@ public sealed class CarpetPrintAdvancedWindow : Window
             FontSize = 16,
             FontWeight = FontWeights.Bold
         });
+        if (!string.IsNullOrWhiteSpace(_reportDesigner.Text))
+            document.Blocks.Add(new Paragraph(new Run($"طراح: {_reportDesigner.Text.Trim()}")) { FontSize = 10 });
         foreach (var line in new[]
         {
             $"ابعاد نقشه: {_carpet.Grid.Width:N0} × {_carpet.Grid.Height:N0} گره",
@@ -1098,6 +1107,31 @@ public sealed class CarpetPrintAdvancedWindow : Window
         return document;
     }
 
+
+    private void SaveReportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var csv = CarpetPrintReportCsvBuilder.Build(_carpet, _reportDesigner.Text);
+            var safeName = string.Concat(_carpet.Name.Select(character =>
+                System.IO.Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+            var dialog = new SaveFileDialog
+            {
+                Title = "ذخیرهٔ گزارش تولید CSV",
+                Filter = "CSV UTF-8 (*.csv)|*.csv",
+                FileName = $"{(string.IsNullOrWhiteSpace(safeName) ? "carpet" : safeName)}-production-report.csv",
+                DefaultExt = ".csv",
+                AddExtension = true
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            File.WriteAllText(dialog.FileName, csv, new UTF8Encoding(true));
+            MessageBox.Show(this, "گزارش تولید CSV ذخیره شد.", "ذخیرهٔ گزارش", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OverflowException)
+        {
+            MessageBox.Show(this, exception.Message, "خطا در ذخیرهٔ گزارش تولید", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 
     private FlowDocument BuildRowColorReportDocument()
     {
