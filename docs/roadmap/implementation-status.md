@@ -102,3 +102,11 @@
 - Verified portable ZIP SHA-256: `2803de78e3291cd278f8e438407f31f9d55dff7edd072b5eae1402676072172b`.
 - The portable ZIP contains six entries, including `PersianCarpetStudio.Desktop.exe`, `Models/carpet-reconstruction.onnx`, and its manifest. The model SHA-256 `dcbc3ceff0450a29420253e0b49b681f00adce337c79b726c63ff8877e1fad1d` matches the manifest exactly.
 - The package is unsigned. Physical Windows 10/11 installation, interactive UI automation, accessibility, and code signing remain outstanding.
+
+
+## Print hardening and production-report CSV (2026-12-26)
+- RLE export now enforces a 10,000,000-run ceiling before appending each run. This protects checkerboard-like large maps from unbounded list growth and provides a clear error directing the user to export a smaller region. Regression coverage verifies the limit and invalid limit values. Commit: `2c93ec247f9e7216da5c55575312d45c625e4011`; .NET push/PR and Python workflow passed: [51983949230](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51983949230), [51983953252](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51983953252), [51983953171](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51983953171).
+- Added `CarpetPrintReportCsvBuilder` with a stable 19-column schema: one design-summary row followed by one row per used palette color. Numeric values use invariant culture, text fields are CSV-escaped, and calibrated yarn consumption, current stock, and purchase estimates are included only when a yarn profile exists.
+- Added a designer field and a production-report CSV export action to the advanced print window. Regression tests cover quoted/comma-containing names and designers, consistent field counts, and non-finite numeric output.
+- .NET Restore, Build, and Test all passed for the report CSV changes: [run 51984242232](https://github.com/saeedpaknia-droid/PersianCarpetStudio/actions/runs/51984242232). The run is on the current code commit `442aff5fd3cb5db78c6bb5dc4062a7edff631f2d`.
+- The print report CSV is an independent project format; it is not claimed to be byte-for-byte identical to Booria's FR3 report output. Real printer/PDF rendering and Windows UI validation remain separate release checks.
