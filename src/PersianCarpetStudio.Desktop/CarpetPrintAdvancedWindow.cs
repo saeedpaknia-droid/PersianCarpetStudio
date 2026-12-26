@@ -439,7 +439,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private FlowDocument BuildMapDocument()
     {
         var options = ReadMapOptions();
-        if (_pointPaper.IsChecked == true)
+        if (_pointPaper.IsChecked == true || _showRuler.IsChecked == true)
         {
             var scale = options.ScalePercent / 100d;
             options = options with
@@ -484,7 +484,8 @@ public sealed class CarpetPrintAdvancedWindow : Window
 
             const double leftPad = 2.2;
             const double topPad = 1.1;
-            var mapOffset = _pointPaper.IsChecked == true ? new Point(leftPad, topPad) : new Point(0, 0);
+            var mapOffset = _pointPaper.IsChecked == true || _showRuler.IsChecked == true
+                ? new Point(leftPad, topPad) : new Point(0, 0);
             var drawing = new DrawingGroup();
             drawing.Children.Add(new ImageDrawing(crop,
                 new Rect(mapOffset.X, mapOffset.Y, tile.WidthKnots, tile.HeightKnots)));
@@ -581,7 +582,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 }
             }
 
-            if (_pointPaper.IsChecked == true && _showRuler.IsChecked == true)
+            if (_showRuler.IsChecked == true)
             {
                 var rulerFontSize = ReadInt(_rulerFontSize, "اندازهٔ قلم خط‌کش", 1, 72);
                 var rulerFontName = _rulerFontName.Text.Trim();
