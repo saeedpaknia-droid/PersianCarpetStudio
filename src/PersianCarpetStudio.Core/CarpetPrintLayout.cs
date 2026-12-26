@@ -5,7 +5,17 @@ public sealed record CarpetPrintLayoutOptions
 {
     public double PaperWidthMillimeters { get; init; } = 210;
     public double PaperHeightMillimeters { get; init; } = 297;
+    // MarginMillimeters remains as a backwards-compatible fallback for callers
+    // that do not specify individual page edges.
     public double MarginMillimeters { get; init; } = 10;
+    public double? TopMarginMillimeters { get; init; }
+    public double? BottomMarginMillimeters { get; init; }
+    public double? LeftMarginMillimeters { get; init; }
+    public double? RightMarginMillimeters { get; init; }
+    public double EffectiveTopMarginMillimeters => TopMarginMillimeters ?? MarginMillimeters;
+    public double EffectiveBottomMarginMillimeters => BottomMarginMillimeters ?? MarginMillimeters;
+    public double EffectiveLeftMarginMillimeters => LeftMarginMillimeters ?? MarginMillimeters;
+    public double EffectiveRightMarginMillimeters => RightMarginMillimeters ?? MarginMillimeters;
     public double OverlapMillimeters { get; init; } = 5;
     public double ScalePercent { get; init; } = 100;
     public bool Landscape { get; init; }
@@ -16,11 +26,24 @@ public sealed record CarpetPrintLayoutOptions
             throw new ArgumentOutOfRangeException(nameof(PaperWidthMillimeters));
         if (!double.IsFinite(PaperHeightMillimeters) || PaperHeightMillimeters is < 50 or > 2000)
             throw new ArgumentOutOfRangeException(nameof(PaperHeightMillimeters));
-        if (!double.IsFinite(MarginMillimeters) || MarginMillimeters < 0 ||
-            MarginMillimeters * 2 >= Math.Min(PaperWidthMillimeters, PaperHeightMillimeters))
+        var margins = new[]
+        {
+            EffectiveTopMarginMillimeters,
+            EffectiveBottomMarginMillimeters,
+            EffectiveLeftMarginMillimeters,
+            EffectiveRightMarginMillimeters
+        };
+        if (margins.Any(margin => !double.IsFinite(margin) || margin < 0))
             throw new ArgumentOutOfRangeException(nameof(MarginMillimeters));
+
+        var orientedWidth = Landscape ? PaperHeightMillimeters : PaperWidthMillimeters;
+        var orientedHeight = Landscape ? PaperWidthMillimeters : PaperHeightMillimeters;
+        var printableWidth = orientedWidth - EffectiveLeftMarginMillimeters - EffectiveRightMarginMillimeters;
+        var printableHeight = orientedHeight - EffectiveTopMarginMillimeters - EffectiveBottomMarginMillimeters - 18;
+        if (printableWidth <= 0 || printableHeight <= 0)
+            throw new ArgumentOutOfRangeException(nameof(MarginMillimeters), "Page margins leave no printable area.");
         if (!double.IsFinite(OverlapMillimeters) || OverlapMillimeters < 0 ||
-            OverlapMillimeters >= Math.Min(PaperWidthMillimeters, PaperHeightMillimeters) - 2 * MarginMillimeters)
+            OverlapMillimeters >= Math.Min(printableWidth, printableHeight))
             throw new ArgumentOutOfRangeException(nameof(OverlapMillimeters));
         if (!double.IsFinite(ScalePercent) || ScalePercent is < 1 or > 1000)
             throw new ArgumentOutOfRangeException(nameof(ScalePercent));
@@ -61,8 +84,8 @@ public static class CarpetPrintLayout
 
         var paperWidth = options.Landscape ? options.PaperHeightMillimeters : options.PaperWidthMillimeters;
         var paperHeight = options.Landscape ? options.PaperWidthMillimeters : options.PaperHeightMillimeters;
-        var printableWidth = paperWidth - 2 * options.MarginMillimeters;
-        var printableHeight = paperHeight - 2 * options.MarginMillimeters - 18; // reserve title and tile metadata
+        var printableWidth = paperWidth - options.EffectiveLeftMarginMillimeters - options.EffectiveRightMarginMillimeters;
+        var printableHeight = paperHeight - options.EffectiveTopMarginMillimeters - options.EffectiveBottomMarginMillimeters - 18; // reserve title and tile metadata
         var scale = options.ScalePercent / 100d;
         var knotWidth = 70d / density.Horizontal * scale;
         var knotHeight = 70d / density.Vertical * scale;
