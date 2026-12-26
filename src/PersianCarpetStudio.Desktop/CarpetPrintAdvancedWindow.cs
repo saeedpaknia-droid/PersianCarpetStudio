@@ -381,6 +381,8 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 _viewer.Document = BuildReportDocument();
             else if (_tabs.SelectedIndex == 6)
                 _viewer.Document = BuildTalimPreview();
+            else if (_tabs.SelectedIndex == 7)
+                _viewer.Document = BuildRowColorReportDocument();
             else
                 _viewer.Document = BuildMapDocument();
         }
