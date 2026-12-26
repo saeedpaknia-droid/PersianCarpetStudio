@@ -47,6 +47,14 @@ public sealed class CarpetPrintAdvancedWindow : Window
     private readonly TextBox _gridColor = new() { Text = "#505050", Width = 72, Margin = new Thickness(4) };
     private readonly CheckBox _halfGrid = new() { Content = "Half Grid / نیم‌خانه", Margin = new Thickness(5) };
     private readonly CheckBox _pointPaper = new() { Content = "Point Paper / شماره‌گذاری", Margin = new Thickness(5) };
+    private readonly CheckBox _showRuler = new() { Content = "خط‌کش / Ruler", IsChecked = true, Margin = new Thickness(5) };
+    private readonly TextBox _rulerFontName = new() { Text = "Tahoma", Width = 90, Margin = new Thickness(4) };
+    private readonly TextBox _rulerFontSize = new() { Text = "8", Width = 42, Margin = new Thickness(4) };
+    private readonly CheckBox _rulerFontBold = new() { Content = "Bold", Margin = new Thickness(4) };
+    private readonly CheckBox _rulerFontItalic = new() { Content = "Italic", Margin = new Thickness(4) };
+    private readonly CheckBox _rulerFontUnderline = new() { Content = "Underline", Margin = new Thickness(4) };
+    private readonly CheckBox _rulerFontStrikeOut = new() { Content = "Strikeout", Margin = new Thickness(4) };
+    private readonly TextBox _rulerFontColor = new() { Text = "#000008", Width = 72, Margin = new Thickness(4) };
     private readonly CheckBox _persianNumbers = new() { Content = "اعداد فارسی", IsChecked = true, Margin = new Thickness(5) };
     private readonly TextBox _majorColumns = new() { Text = "10", Width = 45, Margin = new Thickness(4) };
     private readonly TextBox _majorRows = new() { Text = "10", Width = 45, Margin = new Thickness(4) };
@@ -163,6 +171,14 @@ public sealed class CarpetPrintAdvancedWindow : Window
         AddField(mapPanel, "رنگ خطوط شبکه", _gridColor);
         mapPanel.Children.Add(_halfGrid);
         mapPanel.Children.Add(_pointPaper);
+        mapPanel.Children.Add(_showRuler);
+        AddField(mapPanel, "نام قلم خط‌کش", _rulerFontName);
+        AddField(mapPanel, "اندازهٔ قلم (pt)", _rulerFontSize);
+        mapPanel.Children.Add(_rulerFontBold);
+        mapPanel.Children.Add(_rulerFontItalic);
+        mapPanel.Children.Add(_rulerFontUnderline);
+        mapPanel.Children.Add(_rulerFontStrikeOut);
+        AddField(mapPanel, "رنگ قلم", _rulerFontColor);
         mapPanel.Children.Add(_persianNumbers);
         AddField(mapPanel, "خط اصلی عمودی هر چند ستون؟", _majorColumns);
         AddField(mapPanel, "خط اصلی افقی هر چند ردیف؟", _majorRows);
@@ -565,8 +581,19 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 }
             }
 
-            if (_pointPaper.IsChecked == true)
-                AddPointPaperLabels(drawing, tile, mapOffset, pointInterval, _persianNumbers.IsChecked == true);
+            if (_pointPaper.IsChecked == true && _showRuler.IsChecked == true)
+            {
+                var rulerFontSize = ReadInt(_rulerFontSize, "اندازهٔ قلم خط‌کش", 1, 72);
+                var rulerFontName = _rulerFontName.Text.Trim();
+                if (rulerFontName.Length == 0)
+                    throw new ArgumentException("نام قلم خط‌کش نباید خالی باشد.");
+                var rulerFontBrush = ParseBrush(_rulerFontColor.Text);
+                var rulerFontSizeKnots = rulerFontSize * 25.4 / (72d * Math.Min(plan.KnotWidthMillimeters, plan.KnotHeightMillimeters));
+                AddPointPaperLabels(drawing, tile, mapOffset, pointInterval, _persianNumbers.IsChecked == true,
+                    rulerFontName, rulerFontSizeKnots, _rulerFontBold.IsChecked == true,
+                    _rulerFontItalic.IsChecked == true, _rulerFontUnderline.IsChecked == true,
+                    _rulerFontStrikeOut.IsChecked == true, rulerFontBrush);
+            }
 
             var border = new GeometryGroup();
             border.Children.Add(new RectangleGeometry(new Rect(mapOffset.X, mapOffset.Y, tile.WidthKnots, tile.HeightKnots)));
@@ -623,10 +650,30 @@ public sealed class CarpetPrintAdvancedWindow : Window
         return document;
     }
 
-    private static void AddPointPaperLabels(DrawingGroup drawing, CarpetPrintTile tile, Point mapOffset, int interval, bool persian)
+    private static void AddPointPaperLabels(
+        DrawingGroup drawing,
+        CarpetPrintTile tile,
+        Point mapOffset,
+        int interval,
+        bool persian,
+        string fontName,
+        double fontSizeKnots,
+        bool bold,
+        bool italic,
+        bool underline,
+        bool strikeOut,
+        Brush fontBrush)
     {
         var labels = new GeometryGroup();
-        var typeface = new Typeface("Segoe UI");
+        var typeface = new Typeface(
+            new FontFamily(fontName),
+            italic ? FontStyles.Italic : FontStyles.Normal,
+            bold ? FontWeights.Bold : FontWeights.Normal,
+            FontStretches.Normal);
+        var decorations = new TextDecorationCollection();
+        if (underline) decorations.Add(TextDecorations.Underline[0]);
+        if (strikeOut) decorations.Add(TextDecorations.Strikethrough[0]);
+
         var firstColumn = ((tile.StartX + interval - 1) / interval) * interval;
         for (var globalX = firstColumn; globalX <= tile.StartX + tile.WidthKnots; globalX += interval)
         {
@@ -634,7 +681,8 @@ public sealed class CarpetPrintAdvancedWindow : Window
             var text = FormatNumberStatic(globalX + 1, persian);
             var formatted = new FormattedText(text, CultureInfo.InvariantCulture,
                 persian ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
-                typeface, 0.42, Brushes.Black, 1d);
+                typeface, fontSizeKnots, fontBrush, 1d);
+            if (decorations.Count > 0) formatted.SetTextDecorations(decorations);
             labels.Children.Add(formatted.BuildGeometry(new Point(x - formatted.Width / 2, 0.05)));
         }
 
@@ -645,11 +693,12 @@ public sealed class CarpetPrintAdvancedWindow : Window
             var text = FormatNumberStatic(globalY + 1, persian);
             var formatted = new FormattedText(text, CultureInfo.InvariantCulture,
                 persian ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
-                typeface, 0.42, Brushes.Black, 1d);
+                typeface, fontSizeKnots, fontBrush, 1d);
+            if (decorations.Count > 0) formatted.SetTextDecorations(decorations);
             labels.Children.Add(formatted.BuildGeometry(new Point(0.05, y - formatted.Height / 2)));
         }
         if (labels.Children.Count > 0)
-            drawing.Children.Add(new GeometryDrawing(Brushes.Black, null, labels));
+            drawing.Children.Add(new GeometryDrawing(fontBrush, null, labels));
     }
 
     private static string FormatNumberStatic(int value, bool persian) =>
