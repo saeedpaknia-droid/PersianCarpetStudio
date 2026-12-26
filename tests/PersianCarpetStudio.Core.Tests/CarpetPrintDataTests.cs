@@ -291,7 +291,7 @@ public sealed class CarpetPrintDataTests
 
         var csv = CarpetPrintReportCsvBuilder.Build(document, "Designer, One");
 
-        var lines = csv.Split("\\r\\n", StringSplitOptions.RemoveEmptyEntries);
+        var lines = csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(4, lines.Length);
         Assert.StartsWith("record_type,carpet_name,designer,", lines[0]);
         Assert.Contains("\"Test, \"\"Design\"\"", lines[1]);
