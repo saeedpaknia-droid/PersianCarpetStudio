@@ -2,7 +2,7 @@ name: Cross-platform .NET CI (Windows WPF target)
 
 on:
   push:
-    branches: [ main, work/carpet-training-dataset-pipeline, feature/booria-parity-toolpath, feature/bod-parity-toolpath ]
+    branches: [ main, work/carpet-training-dataset-pipeline, feature/booria-print-parity, feature/booria-parity-toolpath, feature/bod-parity-toolpath ]
     paths:
       - "src/**"
       - "tests/**"
