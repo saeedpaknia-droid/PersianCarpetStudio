@@ -107,4 +107,18 @@ public sealed class CarpetPrintLayoutTests
             10, 10, new CarpetDensity(35, 35),
             new CarpetPrintLayoutOptions { OverlapMillimeters = 500 }));
     }
+
+    [Fact]
+    public void Plan_RejectsScaleWhereEvenOneKnotCannotFitOnPaper()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => CarpetPrintLayout.Plan(
+            1, 1, new CarpetDensity(1, 1),
+            new CarpetPrintLayoutOptions
+            {
+                PaperWidthMillimeters = 100,
+                PaperHeightMillimeters = 100,
+                MarginMillimeters = 10,
+                ScalePercent = 100
+            }));
+    }
 }
