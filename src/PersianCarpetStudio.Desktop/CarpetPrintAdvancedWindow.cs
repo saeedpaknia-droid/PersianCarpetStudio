@@ -1168,7 +1168,7 @@ public sealed class CarpetPrintAdvancedWindow : Window
             File.WriteAllText(dialog.FileName, builder.ToString(), new UTF8Encoding(true));
             MessageBox.Show(this, "گزارش رج/رنگ ذخیره شد.", "ذخیرهٔ گزارش", MessageBoxButton.OK, MessageBoxImage.Information);
         }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or OverflowException)
         {
             MessageBox.Show(this, exception.Message, "خطا در ذخیرهٔ گزارش", MessageBoxButton.OK, MessageBoxImage.Error);
         }
