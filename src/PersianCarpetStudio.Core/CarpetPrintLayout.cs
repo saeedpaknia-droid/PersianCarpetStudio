@@ -39,7 +39,7 @@ public sealed record CarpetPrintLayoutOptions
         var orientedWidth = Landscape ? PaperHeightMillimeters : PaperWidthMillimeters;
         var orientedHeight = Landscape ? PaperWidthMillimeters : PaperHeightMillimeters;
         var printableWidth = orientedWidth - EffectiveLeftMarginMillimeters - EffectiveRightMarginMillimeters;
-        var printableHeight = orientedHeight - EffectiveTopMarginMillimeters - EffectiveBottomMarginMillimeters - 18;
+        var printableHeight = orientedHeight - EffectiveTopMarginMillimeters - EffectiveBottomMarginMillimeters - ReservedPageContentHeightMillimeters;
         if (printableWidth <= 0 || printableHeight <= 0)
             throw new ArgumentOutOfRangeException(nameof(MarginMillimeters), "Page margins leave no printable area.");
         if (!double.IsFinite(OverlapMillimeters) || OverlapMillimeters < 0 ||
@@ -70,6 +70,7 @@ public sealed record CarpetPrintLayoutResult(
 
 public static class CarpetPrintLayout
 {
+    private const double ReservedPageContentHeightMillimeters = 22;
     public static CarpetPrintLayoutResult Plan(
         int widthKnots,
         int heightKnots,
@@ -85,7 +86,7 @@ public static class CarpetPrintLayout
         var paperWidth = options.Landscape ? options.PaperHeightMillimeters : options.PaperWidthMillimeters;
         var paperHeight = options.Landscape ? options.PaperWidthMillimeters : options.PaperHeightMillimeters;
         var printableWidth = paperWidth - options.EffectiveLeftMarginMillimeters - options.EffectiveRightMarginMillimeters;
-        var printableHeight = paperHeight - options.EffectiveTopMarginMillimeters - options.EffectiveBottomMarginMillimeters - 18; // reserve title and tile metadata
+        var printableHeight = paperHeight - options.EffectiveTopMarginMillimeters - options.EffectiveBottomMarginMillimeters - ReservedPageContentHeightMillimeters; // reserve headings, tile metadata, caption, footer and calibration bar
         var scale = options.ScalePercent / 100d;
         var knotWidth = 70d / density.Horizontal * scale;
         var knotHeight = 70d / density.Vertical * scale;
