@@ -318,8 +318,9 @@ public sealed class CarpetPrintDataTests
 
         var csv = CarpetPrintReportCsvBuilder.Build(document, designer);
 
-        Assert.Contains("summary,'" + carpetName + "," + designer + ",", csv);
-        Assert.Contains("color,'" + carpetName + "," + designer + ",", csv);
+        var safeDesigner = designer.StartsWith('\t') ? "'" + designer : designer;
+        Assert.Contains("summary,'" + carpetName + "," + safeDesigner + ",", csv);
+        Assert.Contains("color,'" + carpetName + "," + safeDesigner + ",", csv);
     }
 
     [Fact]
