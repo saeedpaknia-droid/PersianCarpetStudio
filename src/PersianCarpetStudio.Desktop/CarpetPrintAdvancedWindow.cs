@@ -874,9 +874,9 @@ public sealed class CarpetPrintAdvancedWindow : Window
                     if ((uint)index >= (uint)_carpet.Palette.Count)
                         throw new InvalidOperationException($"Knot ({x}, {y}) has invalid palette index {index}.");
                     var color = _carpet.Palette[index];
-                    writer.Write(y + 1); writer.Write(",");
-                    writer.Write(x + 1); writer.Write(",");
-                    writer.Write(index); writer.Write(",#");
+                    writer.Write((y + 1).ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write((x + 1).ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write(index.ToString(CultureInfo.InvariantCulture)); writer.Write(",#");
                     writer.Write(color.Red.ToString("X2", CultureInfo.InvariantCulture));
                     writer.Write(color.Green.ToString("X2", CultureInfo.InvariantCulture));
                     writer.Write(color.Blue.ToString("X2", CultureInfo.InvariantCulture));
@@ -901,10 +901,10 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 foreach (var run in runs)
                 {
                     var color = _carpet.Palette[run.PaletteIndex];
-                    writer.Write(run.Row + 1); writer.Write(",");
-                    writer.Write(run.StartColumn + 1); writer.Write(",");
-                    writer.Write(run.Length); writer.Write(",");
-                    writer.Write(run.PaletteIndex); writer.Write(",#");
+                    writer.Write((run.Row + 1).ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write((run.StartColumn + 1).ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write(run.Length.ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write(run.PaletteIndex.ToString(CultureInfo.InvariantCulture)); writer.Write(",#");
                     writer.Write(color.Red.ToString("X2", CultureInfo.InvariantCulture));
                     writer.Write(color.Green.ToString("X2", CultureInfo.InvariantCulture));
                     writer.Write(color.Blue.ToString("X2", CultureInfo.InvariantCulture));
@@ -1203,12 +1203,12 @@ public sealed class CarpetPrintAdvancedWindow : Window
                 foreach (var entry in report.Entries)
                 {
                     var color = _carpet.Palette[entry.PaletteIndex];
-                    writer.Write(entry.Row); writer.Write(",");
-                    writer.Write(entry.PaletteIndex); writer.Write(",");
-                    writer.Write(entry.KnotCount); writer.Write(",");
-                    writer.Write(color.Red); writer.Write(",");
-                    writer.Write(color.Green); writer.Write(",");
-                    writer.Write(color.Blue);
+                    writer.Write(entry.Row.ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write(entry.PaletteIndex.ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write(entry.KnotCount.ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write(color.Red.ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write(color.Green.ToString(CultureInfo.InvariantCulture)); writer.Write(",");
+                    writer.Write(color.Blue.ToString(CultureInfo.InvariantCulture));
                     writer.WriteLine();
                 }
             });
