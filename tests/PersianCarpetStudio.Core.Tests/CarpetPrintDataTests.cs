@@ -153,7 +153,7 @@ public sealed class CarpetPrintDataTests
         const int height = 19;
         const int paletteSize = 7;
         var palette = new CarpetPalette(Enumerable.Range(0, paletteSize)
-            .Select(index => new PaletteColor(index * 30, 255 - index * 30, index * 17))
+            .Select(index => new PaletteColor((byte)(index * 30), (byte)(255 - index * 30), (byte)(index * 17)))
             .ToArray());
         var grid = new KnotGrid(width, height);
         var random = new Random(82020);
@@ -255,7 +255,7 @@ public sealed class CarpetPrintDataTests
     private static CarpetDocument CreateVariedDocument(int width, int height, int paletteSize, int seed)
     {
         var palette = new CarpetPalette(Enumerable.Range(0, paletteSize)
-            .Select(index => new PaletteColor(index * 20, 255 - index * 20, index * 13))
+            .Select(index => new PaletteColor((byte)(index * 20), (byte)(255 - index * 20), (byte)(index * 13)))
             .ToArray());
         var grid = new KnotGrid(width, height);
         var random = new Random(seed);
